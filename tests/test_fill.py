@@ -59,6 +59,11 @@ class FillFromLibrary(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'changed'):
             lesson_fill.apply(self.store, {'request': self.week, 'receipt': result['receipt']})
 
+    def test_first_day_is_held_only_before_the_first_break(self):
+        import lesson_library
+        first = [s for s in lesson_library.term_slots(self.store.snapshot(), '6A-NST', 1) if s['date'] == '2027-01-13']
+        self.assertTrue(first and all(s['held'] == (s['start'] < '09:45') for s in first))
+
 
 if __name__ == '__main__':
     unittest.main()

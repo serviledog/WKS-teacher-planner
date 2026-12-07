@@ -11,13 +11,16 @@ def term_slots(p,code,term):
  draft=p.data['lesson_sequences'].get(f'{code}-T{term}',{})
  held=draft.get('held_slots')
  end=date.fromisoformat(t['end']);buffer=end-timedelta(days=end.weekday());day=date.fromisoformat(t['start']);items=[]
+ # On the first day of the school year, periods before the first break are for settling learners in.
+ settling=p.seed['terms'][0]['start'];weekday=date.fromisoformat(settling).weekday()
+ first_break=next((b['start'] for b in p.bells(weekday) if b['activity']),'00:00') if weekday<5 else '00:00'
  while day<=end:
   key=day.isoformat()
   if not p.non_teaching(key):
    for item in p.lesson_on(key):
     if item.get('code')==code:
      minute=lambda s:int(s[:2])*60+int(s[3:])
-     items.append(dict(id=item['id'],date=key,start=item['start'],end=item['end'],minutes=minute(item['end'])-minute(item['start']),plan=item.get('plan'),buffer=day>=buffer,held=(item['id'] in held if held is not None else p.year==2027 and key=='2027-01-13'),assessments=item.get('assessment_tasks',[])))
+     items.append(dict(id=item['id'],date=key,start=item['start'],end=item['end'],minutes=minute(item['end'])-minute(item['start']),plan=item.get('plan'),buffer=day>=buffer,held=(item['id'] in held if held is not None else key==settling and item['start']<first_break),assessments=item.get('assessment_tasks',[])))
   day+=timedelta(days=1)
  return items
 
