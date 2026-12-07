@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123532">
+  <meta name="description" content="Your local WKS timetable, teaching plans and assessment planner.">
+  <title>WKS Staff Planner</title>
+  <link rel="stylesheet" href="/app.css">
+  <link rel="icon" href="/crest.png">
+  <script src="/app.js" defer></script>
+  <script src="/staff.js" defer></script>
+  <script src="/subject.js" defer></script>
+  <link rel="stylesheet" href="/subject.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Application sidebar">
+      <a class="brand" href="#week" aria-label="Staff Planner home">
+        <img class="school-crest" src="/crest.png" alt="">
+        <span><strong>Staff Planner</strong><small>WARTBURG KIRCHDORF SCHOOL</small></span>
+      </a>
+      <nav id="nav" aria-label="Main navigation"></nav>
+      <div class="sidebar-bottom">
+        <a href="#settings/profile" class="profile"><span class="avatar" aria-hidden="true">W</span><span><strong>Staff profile</strong><small>My profile</small></span></a>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="crumb"><button type="button" class="icon-button" id="fold" aria-label="Compact sidebar" title="Toggle compact sidebar" aria-controls="nav">☰</button><a href="#week" aria-label="My Week" data-icon="school"></a><button class="button" id="back">Back</button><span>WKS</span><span class="slash" aria-hidden="true">/</span><strong id="breadcrumb">My Week</strong></div>
+        <div class="topbar-tools"><button type="button" class="button no-print" data-action="history">History / undo</button>
+
+          <span id="quick"></span>
+          <a class="icon-button topbar-settings" href="#settings" aria-label="Workspace settings" title="Workspace settings">
+            <span data-icon="settings" aria-hidden="true"></span>
+          </a>
+          <button type="button" class="icon-button no-print" id="theme-toggle" aria-label="Switch theme"></button>
+        </div>
+      </header>
+      <main id="main" tabindex="-1" aria-busy="true"><section class="panel startup"><h1>Opening Staff Planner</h1><p>Loading your timetable and saved plans.</p></section></main>
+    </div>
+  </div>
+  <dialog id="editor" aria-labelledby="editor-title"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="noscript">Enable JavaScript in your browser to use WKS Staff Planner.</p></noscript>
+</body>
+</html>

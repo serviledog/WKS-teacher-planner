@@ -1,0 +1,8 @@
+__pycache__/
+data/
+*.sqlite3
+*.wks.json
+*.key
+*.port
+# Local-only: raw conversation extract from Codex sessions
+docs/codex-history.md

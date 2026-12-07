@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=WKS Staff Planner
+Comment=Wartburg Kirchdorf School staff workspace
+Exec=AppRun
+Icon=wks-staff-planner
+Terminal=false
+Categories=Education;
