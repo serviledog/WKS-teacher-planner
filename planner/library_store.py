@@ -368,7 +368,7 @@ def review(doc, planners=()):
                 classes.append(f'{planner.year} · {activity.get("group", "")} · {activity.get("name", code)}')
     if not classes:
         warnings.append(f'None of your classes is a Grade {doc["grade"]} "{doc["subject_template"]}" class, '
-                        'so this library will not appear until one is added under My teaching subjects.')
+                        'so this library will not appear until one is added under Settings → Subjects and activities.')
     missing = [s['title'] for s in doc['sources'] if not find_source(s)]
     if missing:
         warnings.append(f'{len(missing)} source PDF(s) were not found in the resource folder. '
