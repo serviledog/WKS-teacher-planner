@@ -6,12 +6,12 @@ Teacher planning app for Wartburg Kirchdorf School (CAPS, South Africa). Built w
 - `app/` this repository: the source of truth from 7 Dec 2026. Taken from the 5 Dec release zip.
   - `planner/` Python 3 standard-library HTTP server + SQLite; `planner/web/` plain JS/CSS, no build step.
   - `planner/library_store.py` lesson library loading, validation and import. `lesson-library.json` is the built-in Grade 6 NST library.
-  - `AppRun`, `packaging/build.sh` builds `dist/*.AppImage` (needs the Python runtime and appimagetool in `../work/`).
+  - `AppRun`, `packaging/build.sh` builds `dist/*.AppImage` (the Python runtime and appimagetool are in `packaging/toolchain/`, not in git; `packaging/open-planner.c` is the source of the release folder's "Open WKS Staff Planner" launcher).
   - `tests/` run with `python3 -B -m unittest discover -s tests`.
-  - `docs/chat-kit/` current prompt for creating libraries (supersedes `outputs/Lesson-Library-Chat-Kit`).
+  - `docs/chat-kit/` earlier library prompt. Current kit: `outputs/Lesson-Library-Kit-2027` (built by `outputs/Year-plans-2027/source/library_kit.py`; one pack per subject, lessons follow the year plans).
 - `resources/WKS-Resources/` curriculum and teaching files. `originals/` (collected PDFs), `documents/` (converted page-cited text).
-- `outputs/` released builds, planning packs, proposals. `outputs/Subject-Planner-Proposal.txt` is the integration design.
-- `work/` Codex scratch space and old copies. Not source. `outputs/teacher-planner*` are older editions.
+- `outputs/`: `WKS Staff Planner/` (release), `WKS-Resource-Converter/`, `Year-plans-2027/` (year plans, sources and scripts), `ATPs-2027.zip`, `Lesson-Library-Kit-2027/`, 2027 assessment tasks, `WKS-private-backups/`.
+- Older files (Codex `work/` folder, earlier planner editions, Term 1 packs, old kits, the integration proposal) are in `../Archive/Old-files-2026-12-07.tar.gz`.
 - `app/docs/EVALUATION.md` current state and priorities. `app/docs/codex-history.md` conversation extract (untracked, truncated messages).
 
 ## Run safely

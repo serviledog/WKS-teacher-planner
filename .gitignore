@@ -7,3 +7,4 @@ data/
 # Local-only: raw conversation extract from Codex sessions
 docs/codex-history.md
 dist/
+packaging/toolchain/
