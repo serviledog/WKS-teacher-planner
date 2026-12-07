@@ -227,7 +227,7 @@ function weekPage() {
   const term = week.term ? `Term ${week.term} · Week ${week.week_number}` : "Outside term";
   const importing = state.data_catalog ? dataLink("lesson-plans")
     : state.lesson_import ? button("Import plans", "plan-import") : "";
-  const weekReport = button("Print week", "show-report", {icon: "print", value: "weekly"});
+  const weekReport = fillButton("week") + button("Print week", "show-report", {icon: "print", value: "weekly"});
   return `${title("My Week", "Plan lessons, track progress and see what’s due.", weekReport)}
     <section class="hero week-hero" aria-label="Selected school week"><div class="week-hero-details">
       <h2>${weekLabel()}</h2><p class="meta">${term}</p>
@@ -825,7 +825,7 @@ async function printBatch(f) {
 
 function weeklyPage() {
   const printing = button("Print / Save as PDF", "print-options", {value:"weekly", icon: "print", primary: true});
-  return `${weeklyScreenHeader(colourToggle("planner")+dataLink("lesson-plans") + excelLink("weekly") + printing)}
+  return `${weeklyScreenHeader(fillButton("week")+colourToggle("planner")+dataLink("lesson-plans") + excelLink("weekly") + printing)}
     <article class="report paper-${week.form ? "portrait weekly-preview-report" : "landscape"}" id="print-report">
       ${week.form ? "" : paperHeader("Weekly lesson plan", weekLabel())}${weeklyPreview()}</article>${birthdayPanel()}`;
 }
@@ -1771,7 +1771,7 @@ function dailyPage() {
       </div></article>`;
   }).join("");
   return `${title("Daily Planner", "Prepare each lesson, keep track of deadlines and record what to follow up.",
-    dataLink("daily-notes") + button("Print lesson plans", "print-options", {value: "daily", icon: "print"}))}
+    fillButton("day") + dataLink("daily-notes") + button("Print lesson plans", "print-options", {value: "daily", icon: "print"}))}
     <section class="hero daily-hero"><div><p class="meta">${term ? `Term ${term.number} · Week ${week.week_number} · Week ${week.rotation}` : "Outside term"}</p>
     <h2>${dateFormat(day.date, fullDate)}</h2>
     ${!day.closed && dayObject(day.date).getUTCDay() === 5 ? `<p class="meta">School day ends at ${safe(day.bells.at(-1).end)}</p>` : ""}</div><div class="hero-controls">${dateControl("day")}</div></section>

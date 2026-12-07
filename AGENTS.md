@@ -38,3 +38,7 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   hours are in `planner/school.py`. `required` is hours per two-week cycle. Duties are typed names per term
   (`term_duties`). Lesson colours come from `planner/colours.py`; the editor is `planner/web/timetable.js`.
 - The page's security policy blocks `style="…"` attributes: set colours with `data-colour` / `data-bg` (see staff.js).
+- Lesson libraries fill plans through `planner/lesson_fill.py` (preview/apply with a receipt; rows per period with
+  Add/Skip/Merge/Overwrite; sequence = saved Subject Planner sequence, else library order) and `planner/web/fill.js`.
+  A library lesson may carry `weekly` {topic 50, outline 72, activities 72, homework 45}; otherwise one is made
+  from the lesson. Libraries match classes by template, short code (`school.ALIASES`) and class or catalogue group.

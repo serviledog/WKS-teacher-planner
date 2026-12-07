@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 import catalogue
+import school
 
 ROOT = Path(__file__).resolve().parent
 SCHEMA = 'wks.lesson-library.v1'
@@ -19,6 +20,7 @@ GRADES = ('R', *map(str, range(1, 13)))
 SCOPES = ('core', 'conditional_caps_content')
 KINDS = ('teaching', 'practical', 'assessment_draft')
 FIELD_LIMIT, TITLE_LIMIT = 3000, 140
+WEEKLY_LIMITS = {'topic': 50, 'outline': 72, 'activities': 72, 'homework': 45}  # cells of the printed weekly plan
 # Subject codes used by the original planner, before the school catalogue existed.
 LEGACY_CODES = {'ENG': ('ENG-HL',), 'CART': ('CA', 'VA')}
 
@@ -71,12 +73,15 @@ def _plain(name):
 
 def matches(code, activity, library):
     """Whether this timetable activity is a class the library was written for."""
-    group = activity.get('catalogue_group') or activity.get('group') or ''
     grade, subject = library['grade'], library['subject_template']
-    if not re.search(rf'(?:^|\b)(?:Grade\s*)?{grade}[A-Za-z]*(?:$|\b)', group, re.I):
+    groups = (activity.get('group') or '', activity.get('catalogue_group') or '')
+    if not any(re.search(rf'(?:^|\b)(?:Grade\s*)?{grade}[A-Za-z]*(?:$|\b)', group, re.I) for group in groups):
         return False
     if activity.get('template'):
         return activity['template'] == subject
+    short = activity.get('short_code') or ''
+    if short and (short == subject or subject in school.ALIASES.get(short, ())):
+        return True
     known = catalogue.library.get(subject)
     return bool(code in (subject, subject + grade) or subject in LEGACY_CODES.get(code, ())
                 or known and _plain(activity.get('name', '')) == _plain(known['name']))
@@ -271,6 +276,21 @@ def check(doc):
     if errors:
         return errors, warnings
 
+    for lesson in lessons.values():
+        summary = lesson.get('weekly')
+        if summary is None:
+            continue
+        if not isinstance(summary, dict) or set(summary) - set(WEEKLY_LIMITS) or any(
+                not _text(summary.get(k, ''), limit, empty=True) for k, limit in WEEKLY_LIMITS.items()):
+            bad(f'{lesson["id"]}: "weekly" holds topic (up to 50 characters), outline (72), activities (72) and homework (45).')
+    if errors:
+        return errors, warnings
+    missing = sum('weekly' not in l for l in lessons.values())
+    if missing:
+        warnings.append(f'{missing} lesson(s) have no weekly summary; the planner will shorten the lesson text for the weekly plan.')
+    long = sum(len(''.join(s['instructions'] for s in l['stages'])) > 1800 for l in lessons.values())
+    if long:
+        warnings.append(f'{long} lesson(s) have more than 1,800 characters of stage instructions. Daily plans read best when brief.')
     uncovered = len(set(requirements) - covered)
     if uncovered:
         warnings.append(f'{uncovered} curriculum requirement(s) have no lesson.')

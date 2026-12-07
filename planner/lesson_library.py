@@ -102,7 +102,9 @@ def prepare(p,v):
    warnings.append(f'{target}: {mins} minutes of draft material in a {slot["minutes"]}-minute period; edit before teaching.')
   module_ids={chosen[k]['module_id'] for k in group};used=[libs.LESSONS[k][0] for k in group]
   suggested_topic=topic_id(code,used[0],next(iter(module_ids))) if len(module_ids)==1 else ''
-  draft={'id':target,'topic':suggested_topic if suggested_topic in p.data['topics'] else '','status':'Planned','auto_weekly':'true',**fields(group)}
+  import lesson_fill
+  summary={name:lesson_fill.clip(' / '.join(lesson_fill.weekly(chosen[k])[name] for k in group),limit) for name,_,limit in lesson_fill.WEEKLY_FIELDS}
+  draft={'id':target,'topic':suggested_topic if suggested_topic in p.data['topics'] else '','status':'Planned',**fields(group),**summary}
   # Validation checks every field limit; an overlong combination is never silently truncated.
   rec,_=p.validate_change('plans',draft)
   rec.update(library_ids=group,library_revision=used[0]['revision'],library_basis=used[0]['id'])

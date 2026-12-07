@@ -1330,3 +1330,25 @@ summary{cursor:pointer}.welcome-card details[open] summary,.subject-panel detail
 .grade-form{padding:8px 0 16px}
 .grade-form .actions{margin-top:8px}
 [data-collection=activities] [hidden]{display:none!important}
+
+#fill-dialog{width:min(1180px,96vw);max-width:none;padding:0}
+#fill-dialog .dialog-body{display:grid;gap:10px}
+.fill-controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.fill-controls label{display:flex;gap:8px;align-items:center}
+.fill-rows{max-height:58vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.fill-table{width:100%;border-collapse:collapse}
+.fill-table th,.fill-table td{padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+.fill-table thead th{position:sticky;top:0;background:var(--paper);z-index:1}
+.fill-table .fill-day th{background:var(--soft);font-size:.82rem}
+.fill-table td:nth-child(4){width:46%}
+.fill-table td:nth-child(4) select{width:100%}
+.fill-subject{display:inline-block;padding:2px 7px;border-radius:5px;font-weight:700;background:var(--swatch,var(--soft));color:var(--swatch-ink,var(--ink))}
+.fill-table td small{display:block;color:var(--muted)}
+.fill-saved.empty{color:var(--muted)}
+.fill-skip td{opacity:.7}
+.fill-skip td:last-child{opacity:1}
+.fill-preview{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:6px;font-size:.84rem}
+.fill-preview h4{margin:0 0 4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.fill-preview p{margin:0 0 4px;white-space:pre-line}
+.fill-note{color:#8a5a00}
+.fill-bulk{gap:4px}

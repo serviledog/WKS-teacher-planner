@@ -8,7 +8,7 @@ import errno
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
-import lesson_library, library_store, data_admin
+import lesson_library, library_store, data_admin, lesson_fill
 import catalogue, workspace, secrets, hmac, time, threading, integration
 from http.cookies import SimpleCookie, CookieError
 import os
@@ -35,6 +35,7 @@ STATIC = {
     '/subject.css': ('subject.css','text/css; charset=utf-8'),
     '/staff.js': ('staff.js','text/javascript; charset=utf-8'),
     '/timetable.js': ('timetable.js','text/javascript; charset=utf-8'),
+    '/fill.js': ('fill.js','text/javascript; charset=utf-8'),
     '/crest.png': ('crest.png','image/png'),
     '/app.css': ('app.css', 'text/css; charset=utf-8'),
     '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
@@ -207,6 +208,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,lesson_library.preview(self.active_store(),record));return
             if route=='/api/change/library-apply':
                 self.reply(200,lesson_library.apply(self.active_store(),record));return
+            if route=='/api/change/library-fill-preview':
+                self.reply(200,lesson_fill.preview(self.active_store(),record));return
+            if route=='/api/change/library-fill-apply':
+                self.reply(200,lesson_fill.apply(self.active_store(),record));return
             if route=='/api/change/library-sequence':
                 self.reply(200,lesson_library.save_sequence(self.active_store(),record));return
             if route=='/api/change/teaching-choices':

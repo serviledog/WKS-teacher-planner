@@ -157,53 +157,41 @@
         "water and carbon dioxide are inputs"
       ],
       "objectives": [
-        "Explain or demonstrate plants make food rather than taking ready-made food from soil.",
-        "Apply the content through this task: Sort input cards into energy and materials; label a plant sketch with the route of each input"
+        "Explain that green plants make their own food using sunlight, water and carbon dioxide."
       ],
       "success_criteria": [
-        "Use the lesson vocabulary accurately when explaining plants and food.",
-        "Provide an independent response to the check: Is soil a plant's food?"
+        "Learners sort inputs into energy and materials and say why soil is not food."
       ],
       "stages": [
         {
           "minutes": 5,
-          "title": "Retrieve and diagnose",
-          "instructions": "Use a short prior-knowledge prompt about plants and food. Identify one initial explanation to revisit."
+          "title": "Recall",
+          "instructions": "Ask: \"Where does a plant get its food?\" Note answers on the board to revisit."
         },
         {
-          "minutes": 12,
-          "title": "Explain precise content",
-          "instructions": "Explain the following with a diagram or concrete example: Plants make food rather than taking ready-made food from soil; sunlight supplies energy."
+          "minutes": 15,
+          "title": "Teach",
+          "instructions": "Draw a plant. Label sunlight (energy), water from roots and carbon dioxide through leaves (materials). Stress: the plant makes food; soil gives water and minerals, not food."
         },
         {
-          "minutes": 8,
-          "title": "Model and question",
-          "instructions": "Model one response about plants and food and ask learners to justify it. Show the original textbook diagram where the text alone is insufficient."
+          "minutes": 30,
+          "title": "Learners work",
+          "instructions": "Pairs sort input cards into energy and materials, then label their own plant sketch with the route of each input (LB p. 2)."
         },
         {
-          "minutes": 25,
-          "title": "Guided and independent application",
-          "instructions": "Sort input cards into energy and materials; label a plant sketch with the route of each input Require a written or diagrammatic record and an explanation tied to the stated content."
-        },
-        {
-          "minutes": 7,
-          "title": "Check understanding",
-          "instructions": "Is soil a plant's food? No: the plant makes glucose; roots absorb water and minerals."
-        },
-        {
-          "minutes": 3,
-          "title": "Consolidate and prepare",
-          "instructions": "Record whether learners met the lesson objectives. Carry unfinished requirements forward. Set the short follow-up task and prepare for the next lesson in this section."
+          "minutes": 10,
+          "title": "Check and close",
+          "instructions": "Ask the check question. Learners correct their first answer from the board."
         }
       ],
-      "activities": "Sort input cards into energy and materials; label a plant sketch with the route of each input",
-      "assessment": "Is soil a plant's food? No: the plant makes glucose; roots absorb water and minerals.",
+      "activities": "Sort input cards into energy and materials; label a plant sketch with the route of each input.",
+      "assessment": "Is soil a plant's food? No: the plant makes glucose; roots take in water and minerals.",
       "differentiation": {
-        "support": "Provide a labelled visual, vocabulary cards and a partially completed recording frame. Rehearse an oral explanation before writing.",
-        "extension": "Apply the same principle to a different example of plants and food, justify the conclusion and identify one limit of the evidence or model."
+        "support": "Labelled diagram and word cards.",
+        "extension": "Explain why a plant in a dark cupboard grows pale."
       },
-      "homework": "Review the cited passage on plants and food. Write three key ideas and one question; do not copy long textbook passages.",
-      "safety": "Use photographs or cards instead of real food where hygiene or allergy constraints apply. No tasting of investigation materials.",
+      "homework": "LB p. 2: write three key ideas.",
+      "safety": "None.",
       "materials_note": "Prepare the referenced textbook figures and school-approved materials needed for the stated task. Substitute a teacher demonstration, photographs or supplied data if apparatus is unavailable.",
       "resources": "Platinum NST Grade 6 (2013), printed pp. 1-2; physical PDF pp. 5–6",
       "textbook_activities": [
@@ -220,7 +208,13 @@
         "equipment and safety",
         "class needs",
         "source figures/tables"
-      ]
+      ],
+      "weekly": {
+        "topic": "What do green plants need?",
+        "outline": "Plants make food from sunlight, water and carbon dioxide",
+        "activities": "Sort input cards; label plant sketch",
+        "homework": "LB p. 2: three key ideas"
+      }
     }
   ],
   "capacity": [
