@@ -41,11 +41,10 @@ def bounds(p, request):
 
 
 def library_for(p, code):
-    """The library already used for this class, otherwise an imported one before the built-in one."""
+    """The library already used for this class, otherwise the first that matches it."""
     available = libs.libraries_for(p, code)
     used = [plan.get('library_basis') for key, plan in p.data['plans'].items() if key.endswith(':' + code)]
     return (next((lib for lib in available if lib['id'] in used), None)
-            or next((lib for lib in available if lib['id'] != libs.BUNDLED['id']), None)
             or (available[0] if available else None))
 
 

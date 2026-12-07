@@ -35,4 +35,4 @@ Lesson moving/merging, undo history, import preview, printing layouts, themes, l
 - Grade 6 NST requirements: reviewed in `nst6-review/`. 30 covered, 16 partly, 2 not covered, 3 awaiting a decision
   (food processing). Open: formal assessment programme (Circular S33 of 2022 not held), lesson gaps,
   textbook page citations not re-checked.
-- The built-in library is unchanged and still cites the wrong ATP pages; `nst6-review/library.json` corrects them.
+- The built-in library was removed on 7 December 2026; every library is now imported.

@@ -2,7 +2,7 @@ import json, sys, tempfile, unittest
 from pathlib import Path
 APP = Path(__file__).resolve().parent.parent / 'planner'
 sys.path.insert(0, str(APP))
-import grids, lesson_fill
+import grids, lesson_fill, library_store
 from planner import Store
 
 
@@ -10,6 +10,10 @@ class FillFromLibrary(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
+        library_store.configure(folder.name)
+        self.addCleanup(library_store.configure, tempfile.gettempdir() + '/no-libraries-here')
+        fixture = json.loads((Path(__file__).parent / 'fixtures' / 'nst6-library.json').read_text())
+        library_store.install(fixture, library_store.review(fixture)['receipt'])
         self.store = Store(Path(folder.name) / 'p.sqlite3', json.loads((APP / 'seed.json').read_text()))
         self.store.initialize()
         self.store.change('add-class', {'name': '6A', 'teaches': ['NST']})

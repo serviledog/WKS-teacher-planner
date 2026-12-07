@@ -1,0 +1,2424 @@
+{
+ "schema": "wks.lesson-library.v1",
+ "notice": "2026 ATP source basis · Teacher-review draft. Assessment task type, marks and dates need school approval. The 2023/24 ATP is excluded.",
+ "topic_defaults": {
+  "source": "library-nst6",
+  "source_edition": "2026",
+  "source_note": "Source basis: 2026 ATP; 2027 applicability requires confirmation.",
+  "skills": "Use source evidence; observe, classify, model, investigate, explain and evaluate as appropriate.",
+  "prerequisites": "Use the preceding section and the lesson prior-knowledge checks.",
+  "resources": "Platinum Grade 6 NST (2013), chapter references in linked library lessons.",
+  "formal": "Draft placeholders only. Confirm the school POA, scope and marks; CAPS and active ATP differ."
+ },
+ "id": "TEST-NST6",
+ "revision": 1,
+ "title": "Test Grade 6 NST library",
+ "subject_template": "NST",
+ "grade": "6",
+ "language": "English",
+ "review_status": "draft_for_teacher_review",
+ "source_year": 2026,
+ "planning_year": 2027,
+ "year_approval": "2027 applicability not verified; use the active supplied 2026 ATP as the source basis.",
+ "sources": [
+  {
+   "id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+   "title": "CAPS IP  NATURAL SCIENCES & TECHNOLOGY  web.pdf",
+   "sha256": "4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+   "pdf_pages": 80,
+   "edition": "CAPS Grades 4–6, edition printed in original",
+   "role": "curriculum requirements"
+  },
+  {
+   "id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+   "title": "grade-6-natural-sciences-and-technology-atp-2026.pdf",
+   "sha256": "9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+   "pdf_pages": 6,
+   "edition": "2026",
+   "role": "active departmental pacing and content source"
+  },
+  {
+   "id": "pdf-fd64b1c00dc32f5d7d382c3be3bcbf64ddb66269c98a130e844415ecfe8b7899",
+   "title": "846469369-Grade-6-Platinum-Natural-Sciences-and-Technology-Grade-6-Learners-Book.pdf",
+   "sha256": "fd64b1c00dc32f5d7d382c3be3bcbf64ddb66269c98a130e844415ecfe8b7899",
+   "pdf_pages": 227,
+   "edition": "2013, first publication; Print ISBN 978-0-636-13556-7",
+   "role": "supporting learner resource"
+  }
+ ],
+ "modules": [
+  {
+   "id": "NST6-T1-PHOTO",
+   "term": 1,
+   "title": "Photosynthesis",
+   "caps_pdf_pages": [
+    52
+   ],
+   "textbook_topic": 1,
+   "atp_indicative_weeks": 2.5,
+   "allocation_note": "2026 ATP indication; this is not a confirmed 2027 allocation.",
+   "scope": "core",
+   "sections": [
+    {
+     "id": "NST6-T1-PHOTO-S01",
+     "title": "Plants and food"
+    },
+    {
+     "id": "NST6-T1-PHOTO-S02",
+     "title": "Plants and air"
+    }
+   ]
+  }
+ ],
+ "requirements": [
+  {
+   "id": "NST6-T1-PHOTO-L01-R",
+   "module_id": "NST6-T1-PHOTO",
+   "section_id": "NST6-T1-PHOTO-S01",
+   "title": "What do green plants need?",
+   "content_points": [
+    "Plants make food rather than taking ready-made food from soil",
+    "sunlight supplies energy",
+    "water and carbon dioxide are inputs"
+   ],
+   "sources": [
+    {
+     "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+     "source": "caps",
+     "pdf_pages": [
+      52
+     ],
+     "printed_pages": [
+      "47"
+     ],
+     "purpose": "Curriculum topic and associated content/assessment guidance"
+    },
+    {
+     "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+     "source": "atp",
+     "pdf_pages": [
+      1
+     ],
+     "printed_pages": [],
+     "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+    }
+   ],
+   "scope": "core",
+   "review_status": "draft_source_linked",
+   "note": "Teacher-authored paraphrase and lesson focus; source pages checked for topic alignment, not official approved wording."
+  },
+  {
+   "id": "NST6-T1-PHOTO-L02-R",
+   "module_id": "NST6-T1-PHOTO",
+   "section_id": "NST6-T1-PHOTO-S01",
+   "title": "Explain photosynthesis with an input-output model",
+   "content_points": [
+    "Photosynthesis occurs mainly in green leaves",
+    "chlorophyll absorbs light",
+    "glucose and oxygen are products"
+   ],
+   "sources": [
+    {
+     "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+     "source": "caps",
+     "pdf_pages": [
+      52
+     ],
+     "printed_pages": [
+      "47"
+     ],
+     "purpose": "Curriculum topic and associated content/assessment guidance"
+    },
+    {
+     "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+     "source": "atp",
+     "pdf_pages": [
+      1
+     ],
+     "printed_pages": [],
+     "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+    }
+   ],
+   "scope": "core",
+   "review_status": "draft_source_linked",
+   "note": "Teacher-authored paraphrase and lesson focus; source pages checked for topic alignment, not official approved wording."
+  },
+  {
+   "id": "NST6-T1-PHOTO-L03-R",
+   "module_id": "NST6-T1-PHOTO",
+   "section_id": "NST6-T1-PHOTO-S01",
+   "title": "From glucose to stored starch",
+   "content_points": [
+    "Some glucose is changed to starch for storage",
+    "stored food occurs in roots stems leaves fruits and seeds"
+   ],
+   "sources": [
+    {
+     "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+     "source": "caps",
+     "pdf_pages": [
+      52
+     ],
+     "printed_pages": [
+      "47"
+     ],
+     "purpose": "Curriculum topic and associated content/assessment guidance"
+    },
+    {
+     "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+     "source": "atp",
+     "pdf_pages": [
+      1
+     ],
+     "printed_pages": [],
+     "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+    }
+   ],
+   "scope": "core",
+   "review_status": "draft_source_linked",
+   "note": "Teacher-authored paraphrase and lesson focus; source pages checked for topic alignment, not official approved wording."
+  },
+  {
+   "id": "NST6-T1-PHOTO-L04-R",
+   "module_id": "NST6-T1-PHOTO",
+   "section_id": "NST6-T1-PHOTO-S01",
+   "title": "Observe a starch test safely",
+   "content_points": [
+    "Iodine is an indicator for starch",
+    "a blue-black result indicates starch",
+    "observations differ from conclusions"
+   ],
+   "sources": [
+    {
+     "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+     "source": "caps",
+     "pdf_pages": [
+      52
+     ],
+     "printed_pages": [
+      "47"
+     ],
+     "purpose": "Curriculum topic and associated content/assessment guidance"
+    },
+    {
+     "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+     "source": "atp",
+     "pdf_pages": [
+      1
+     ],
+     "printed_pages": [],
+     "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+    }
+   ],
+   "scope": "core",
+   "review_status": "draft_source_linked",
+   "note": "Teacher-authored paraphrase and lesson focus; source pages checked for topic alignment, not official approved wording."
+  },
+  {
+   "id": "NST6-T1-PHOTO-L05-R",
+   "module_id": "NST6-T1-PHOTO",
+   "section_id": "NST6-T1-PHOTO-S01",
+   "title": "Plan a fair comparison of food samples",
+   "content_points": [
+    "A question must be testable",
+    "comparable sample amounts and iodine drops support a fair comparison",
+    "predictions are not results"
+   ],
+   "sources": [
+    {
+     "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+     "source": "caps",
+     "pdf_pages": [
+      52
+     ],
+     "printed_pages": [
+      "47"
+     ],
+     "purpose": "Curriculum topic and associated content/assessment guidance"
+    },
+    {
+     "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+     "source": "atp",
+     "pdf_pages": [
+      1
+     ],
+     "printed_pages": [],
+     "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+    }
+   ],
+   "scope": "core",
+   "review_status": "draft_source_linked",
+   "note": "Teacher-authored paraphrase and lesson focus; source pages checked for topic alignment, not official approved wording."
+  },
+  {
+   "id": "NST6-T1-PHOTO-L06-R",
+   "module_id": "NST6-T1-PHOTO",
+   "section_id": "NST6-T1-PHOTO-S01",
+   "title": "Collect evidence from starch tests",
+   "content_points": [
+    "Record observations before drawing conclusions",
+    "compare outcomes with predictions",
+    "explain limits of an indicator test"
+   ],
+   "sources": [
+    {
+     "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+     "source": "caps",
+     "pdf_pages": [
+      52
+     ],
+     "printed_pages": [
+      "47"
+     ],
+     "purpose": "Curriculum topic and associated content/assessment guidance"
+    },
+    {
+     "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+     "source": "atp",
+     "pdf_pages": [
+      1
+     ],
+     "printed_pages": [],
+     "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+    }
+   ],
+   "scope": "core",
+   "review_status": "draft_source_linked",
+   "note": "Teacher-authored paraphrase and lesson focus; source pages checked for topic alignment, not official approved wording."
+  },
+  {
+   "id": "NST6-T1-PHOTO-L07-R",
+   "module_id": "NST6-T1-PHOTO",
+   "section_id": "NST6-T1-PHOTO-S02",
+   "title": "Plants and animals exchange gases",
+   "content_points": [
+    "Photosynthesis uses carbon dioxide and releases oxygen",
+    "animals use oxygen and release carbon dioxide",
+    "sunlight energy enters food"
+   ],
+   "sources": [
+    {
+     "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+     "source": "caps",
+     "pdf_pages": [
+      52
+     ],
+     "printed_pages": [
+      "47"
+     ],
+     "purpose": "Curriculum topic and associated content/assessment guidance"
+    },
+    {
+     "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+     "source": "atp",
+     "pdf_pages": [
+      1
+     ],
+     "printed_pages": [],
+     "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+    }
+   ],
+   "scope": "core",
+   "review_status": "draft_source_linked",
+   "note": "Teacher-authored paraphrase and lesson focus; source pages checked for topic alignment, not official approved wording."
+  },
+  {
+   "id": "NST6-T1-PHOTO-L08-R",
+   "module_id": "NST6-T1-PHOTO",
+   "section_id": "NST6-T1-PHOTO-S02",
+   "title": "Use evidence to explain the role of plants",
+   "content_points": [
+    "Plants supply food directly or indirectly",
+    "stored food and gas exchange connect plants to other organisms",
+    "distinguish input from product"
+   ],
+   "sources": [
+    {
+     "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+     "source": "caps",
+     "pdf_pages": [
+      52
+     ],
+     "printed_pages": [
+      "47"
+     ],
+     "purpose": "Curriculum topic and associated content/assessment guidance"
+    },
+    {
+     "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+     "source": "atp",
+     "pdf_pages": [
+      1
+     ],
+     "printed_pages": [],
+     "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+    }
+   ],
+   "scope": "core",
+   "review_status": "draft_source_linked",
+   "note": "Teacher-authored paraphrase and lesson focus; source pages checked for topic alignment, not official approved wording."
+  }
+ ],
+ "lessons": [
+  {
+   "id": "NST6-T1-PHOTO-L01",
+   "revision": 1,
+   "module_id": "NST6-T1-PHOTO",
+   "section_id": "NST6-T1-PHOTO-S01",
+   "subject_template": "NST",
+   "grade": "6",
+   "term": 1,
+   "order": 1,
+   "title": "What do green plants need?",
+   "estimated_minutes": 60,
+   "scope": "core",
+   "kind": "teaching",
+   "requirement_ids": [
+    "NST6-T1-PHOTO-L01-R"
+   ],
+   "sources": [
+    {
+     "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+     "source": "caps",
+     "pdf_pages": [
+      52
+     ],
+     "printed_pages": [
+      "47"
+     ],
+     "purpose": "Curriculum topic and associated content/assessment guidance"
+    },
+    {
+     "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+     "source": "atp",
+     "pdf_pages": [
+      1
+     ],
+     "printed_pages": [],
+     "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+    },
+    {
+     "document_id": "pdf-fd64b1c00dc32f5d7d382c3be3bcbf64ddb66269c98a130e844415ecfe8b7899",
+     "source": "book",
+     "pdf_pages": [
+      5,
+      6
+     ],
+     "printed_pages": [
+      "1",
+      "2"
+     ],
+     "purpose": "Supporting textbook passage or source assessment; authored lesson instructions are not textbook quotations"
+    }
+   ],
+   "review_status": "draft_for_teacher_review",
+   "source_basis": "2026 ATP + CAPS + Platinum 2013",
+   "content_points": [
+    "Plants make food rather than taking ready-made food from soil",
+    "sunlight supplies energy",
+    "water and carbon dioxide are inputs"
+   ],
+   "objectives": [
+    "Explain or demonstrate plants make food rather than taking ready-made food from soil.",
+    "Apply the content through this task: Sort input cards into energy and materials; label a plant sketch with the route of each input"
+   ],
+   "success_criteria": [
+    "Use the lesson vocabulary accurately when explaining plants and food.",
+    "Provide an independent response to the check: Is soil a plant's food?"
+   ],
+   "stages": [
+    {
+     "minutes": 5,
+     "title": "Retrieve and diagnose",
+     "instructions": "Use a short prior-knowledge prompt about plants and food. Identify one initial explanation to revisit."
+    },
+    {
+     "minutes": 12,
+     "title": "Explain precise content",
+     "instructions": "Explain the following with a diagram or concrete example: Plants make food rather than taking ready-made food from soil; sunlight supplies energy."
+    },
+    {
+     "minutes": 8,
+     "title": "Model and question",
+     "instructions": "Model one response about plants and food and ask learners to justify it. Show the original textbook diagram where the text alone is insufficient."
+    },
+    {
+     "minutes": 25,
+     "title": "Guided and independent application",
+     "instructions": "Sort input cards into energy and materials; label a plant sketch with the route of each input Require a written or diagrammatic record and an explanation tied to the stated content."
+    },
+    {
+     "minutes": 7,
+     "title": "Check understanding",
+     "instructions": "Is soil a plant's food? No: the plant makes glucose; roots absorb water and minerals."
+    },
+    {
+     "minutes": 3,
+     "title": "Consolidate and prepare",
+     "instructions": "Record whether learners met the lesson objectives. Carry unfinished requirements forward. Set the short follow-up task and prepare for the next lesson in this section."
+    }
+   ],
+   "activities": "Sort input cards into energy and materials; label a plant sketch with the route of each input",
+   "assessment": "Is soil a plant's food? No: the plant makes glucose; roots absorb water and minerals.",
+   "differentiation": {
+    "support": "Provide a labelled visual, vocabulary cards and a partially completed recording frame. Rehearse an oral explanation before writing.",
+    "extension": "Apply the same principle to a different example of plants and food, justify the conclusion and identify one limit of the evidence or model."
+   },
+   "homework": "Review the cited passage on plants and food. Write three key ideas and one question; do not copy long textbook passages.",
+   "safety": "Use photographs or cards instead of real food where hygiene or allergy constraints apply. No tasting of investigation materials.",
+   "materials_note": "Prepare the referenced textbook figures and school-approved materials needed for the stated task. Substitute a teacher demonstration, photographs or supplied data if apparatus is unavailable.",
+   "resources": "Platinum NST Grade 6 (2013), printed pp. 1-2; physical PDF pp. 5–6",
+   "textbook_activities": [
+    {
+     "number": "1",
+     "title_fragment": "Discuss plants",
+     "pdf_page": 5,
+     "printed_page": "1",
+     "assignment": "Available source activity; teacher selects appropriate questions after visual review."
+    }
+   ],
+   "teacher_note": "Teacher-authored draft. Check prior knowledge, equipment availability and source figures before teaching. Adjust stages to actual period length. No source document or school policy has been marked approved.",
+   "approval_required": [
+    "equipment and safety",
+    "class needs",
+    "source figures/tables"
+   ]
+  },
+  {
+   "id": "NST6-T1-PHOTO-L02",
+   "revision": 1,
+   "module_id": "NST6-T1-PHOTO",
+   "section_id": "NST6-T1-PHOTO-S01",
+   "subject_template": "NST",
+   "grade": "6",
+   "term": 1,
+   "order": 2,
+   "title": "Explain photosynthesis with an input-output model",
+   "estimated_minutes": 60,
+   "scope": "core",
+   "kind": "teaching",
+   "requirement_ids": [
+    "NST6-T1-PHOTO-L02-R"
+   ],
+   "sources": [
+    {
+     "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+     "source": "caps",
+     "pdf_pages": [
+      52
+     ],
+     "printed_pages": [
+      "47"
+     ],
+     "purpose": "Curriculum topic and associated content/assessment guidance"
+    },
+    {
+     "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+     "source": "atp",
+     "pdf_pages": [
+      1
+     ],
+     "printed_pages": [],
+     "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+    },
+    {
+     "document_id": "pdf-fd64b1c00dc32f5d7d382c3be3bcbf64ddb66269c98a130e844415ecfe8b7899",
+     "source": "book",
+     "pdf_pages": [
+      6,
+      7
+     ],
+     "printed_pages": [
+      "2",
+      "3"
+     ],
+     "purpose": "Supporting textbook passage or source assessment; authored lesson instructions are not textbook quotations"
+    }
+   ],
+   "review_status": "draft_for_teacher_review",
+   "source_basis": "2026 ATP + CAPS + Platinum 2013",
+   "content_points": [
+    "Photosynthesis occurs mainly in green leaves",
+    "chlorophyll absorbs light",
+    "glucose and oxygen are products"
+   ],
+   "objectives": [
+    "Explain or demonstrate photosynthesis occurs mainly in green leaves.",
+    "Apply the content through this task: Construct and explain a labelled input-output diagram using words rather than an unbalanced chemical equation"
+   ],
+   "success_criteria": [
+    "Use the lesson vocabulary accurately when explaining plants and food.",
+    "Provide an independent response to the check: Name two materials and two products. Water and carbon dioxide; glucose and oxygen. Light provides energy.?"
+   ],
+   "stages": [
+    {
+     "minutes": 5,
+     "title": "Retrieve and diagnose",
+     "instructions": "Use a short prior-knowledge prompt about plants and food. Identify one initial explanation to revisit."
+    },
+    {
+     "minutes": 12,
+     "title": "Explain precise content",
+     "instructions": "Explain the following with a diagram or concrete example: Photosynthesis occurs mainly in green leaves; chlorophyll absorbs light."
+    },
+    {
+     "minutes": 8,
+     "title": "Model and question",
+     "instructions": "Model one response about plants and food and ask learners to justify it. Show the original textbook diagram where the text alone is insufficient."
+    },
+    {
+     "minutes": 25,
+     "title": "Guided and independent application",
+     "instructions": "Construct and explain a labelled input-output diagram using words rather than an unbalanced chemical equation Require a written or diagrammatic record and an explanation tied to the stated content."
+    },
+    {
+     "minutes": 7,
+     "title": "Check understanding",
+     "instructions": "Name two materials and two products. Water and carbon dioxide; glucose and oxygen. Light provides energy."
+    },
+    {
+     "minutes": 3,
+     "title": "Consolidate and prepare",
+     "instructions": "Record whether learners met the lesson objectives. Carry unfinished requirements forward. Set the short follow-up task and prepare for the next lesson in this section."
+    }
+   ],
+   "activities": "Construct and explain a labelled input-output diagram using words rather than an unbalanced chemical equation",
+   "assessment": "Name two materials and two products. Water and carbon dioxide; glucose and oxygen. Light provides energy.",
+   "differentiation": {
+    "support": "Provide a labelled visual, vocabulary cards and a partially completed recording frame. Rehearse an oral explanation before writing.",
+    "extension": "Apply the same principle to a different example of plants and food, justify the conclusion and identify one limit of the evidence or model."
+   },
+   "homework": "Review the cited passage on plants and food. Write three key ideas and one question; do not copy long textbook passages.",
+   "safety": "Use photographs or cards instead of real food where hygiene or allergy constraints apply. No tasting of investigation materials.",
+   "materials_note": "Prepare the referenced textbook figures and school-approved materials needed for the stated task. Substitute a teacher demonstration, photographs or supplied data if apparatus is unavailable.",
+   "resources": "Platinum NST Grade 6 (2013), printed pp. 2-3; physical PDF pp. 6–7",
+   "textbook_activities": [
+    {
+     "number": "2",
+     "title_fragment": "Write and draw about",
+     "pdf_page": 7,
+     "printed_page": "3",
+     "assignment": "Available source activity; teacher selects appropriate questions after visual review."
+    }
+   ],
+   "teacher_note": "Teacher-authored draft. Check prior knowledge, equipment availability and source figures before teaching. Adjust stages to actual period length. No source document or school policy has been marked approved.",
+   "approval_required": [
+    "equipment and safety",
+    "class needs",
+    "source figures/tables"
+   ]
+  },
+  {
+   "id": "NST6-T1-PHOTO-L03",
+   "revision": 1,
+   "module_id": "NST6-T1-PHOTO",
+   "section_id": "NST6-T1-PHOTO-S01",
+   "subject_template": "NST",
+   "grade": "6",
+   "term": 1,
+   "order": 3,
+   "title": "From glucose to stored starch",
+   "estimated_minutes": 60,
+   "scope": "core",
+   "kind": "teaching",
+   "requirement_ids": [
+    "NST6-T1-PHOTO-L03-R"
+   ],
+   "sources": [
+    {
+     "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+     "source": "caps",
+     "pdf_pages": [
+      52
+     ],
+     "printed_pages": [
+      "47"
+     ],
+     "purpose": "Curriculum topic and associated content/assessment guidance"
+    },
+    {
+     "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+     "source": "atp",
+     "pdf_pages": [
+      1
+     ],
+     "printed_pages": [],
+     "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+    },
+    {
+     "document_id": "pdf-fd64b1c00dc32f5d7d382c3be3bcbf64ddb66269c98a130e844415ecfe8b7899",
+     "source": "book",
+     "pdf_pages": [
+      7,
+      8
+     ],
+     "printed_pages": [
+      "3",
+      "4"
+     ],
+     "purpose": "Supporting textbook passage or source assessment; authored lesson instructions are not textbook quotations"
+    }
+   ],
+   "review_status": "draft_for_teacher_review",
+   "source_basis": "2026 ATP + CAPS + Platinum 2013",
+   "content_points": [
+    "Some glucose is changed to starch for storage",
+    "stored food occurs in roots stems leaves fruits and seeds"
+   ],
+   "objectives": [
+    "Explain or demonstrate some glucose is changed to starch for storage.",
+    "Apply the content through this task: Classify familiar plant parts using photographs; explain why a storage organ is useful when light is unavailable"
+   ],
+   "success_criteria": [
+    "Use the lesson vocabulary accurately when explaining plants and food.",
+    "Provide an independent response to the check: Why is a potato relevant to photosynthesis?"
+   ],
+   "stages": [
+    {
+     "minutes": 5,
+     "title": "Retrieve and diagnose",
+     "instructions": "Use a short prior-knowledge prompt about plants and food. Identify one initial explanation to revisit."
+    },
+    {
+     "minutes": 12,
+     "title": "Explain precise content",
+     "instructions": "Explain the following with a diagram or concrete example: Some glucose is changed to starch for storage; stored food occurs in roots stems leaves fruits and seeds."
+    },
+    {
+     "minutes": 8,
+     "title": "Model and question",
+     "instructions": "Model one response about plants and food and ask learners to justify it. Show the original textbook diagram where the text alone is insufficient."
+    },
+    {
+     "minutes": 25,
+     "title": "Guided and independent application",
+     "instructions": "Classify familiar plant parts using photographs; explain why a storage organ is useful when light is unavailable Require a written or diagrammatic record and an explanation tied to the stated content."
+    },
+    {
+     "minutes": 7,
+     "title": "Check understanding",
+     "instructions": "Why is a potato relevant to photosynthesis? Its plant stored some manufactured food as starch in a tuber."
+    },
+    {
+     "minutes": 3,
+     "title": "Consolidate and prepare",
+     "instructions": "Record whether learners met the lesson objectives. Carry unfinished requirements forward. Set the short follow-up task and prepare for the next lesson in this section."
+    }
+   ],
+   "activities": "Classify familiar plant parts using photographs; explain why a storage organ is useful when light is unavailable",
+   "assessment": "Why is a potato relevant to photosynthesis? Its plant stored some manufactured food as starch in a tuber.",
+   "differentiation": {
+    "support": "Provide a labelled visual, vocabulary cards and a partially completed recording frame. Rehearse an oral explanation before writing.",
+    "extension": "Apply the same principle to a different example of plants and food, justify the conclusion and identify one limit of the evidence or model."
+   },
+   "homework": "Review the cited passage on plants and food. Write three key ideas and one question; do not copy long textbook passages.",
+   "safety": "Use photographs or cards instead of real food where hygiene or allergy constraints apply. No tasting of investigation materials.",
+   "materials_note": "Prepare the referenced textbook figures and school-approved materials needed for the stated task. Substitute a teacher demonstration, photographs or supplied data if apparatus is unavailable.",
+   "resources": "Platinum NST Grade 6 (2013), printed pp. 3-4; physical PDF pp. 7–8",
+   "textbook_activities": [
+    {
+     "number": "2",
+     "title_fragment": "Write and draw about",
+     "pdf_page": 7,
+     "printed_page": "3",
+     "assignment": "Available source activity; teacher selects appropriate questions after visual review."
+    },
+    {
+     "number": "3",
+     "title_fragment": "Compare glucose sugar and starch",
+     "pdf_page": 8,
+     "printed_page": "4",
+     "assignment": "Available source activity; teacher selects appropriate questions after visual review."
+    }
+   ],
+   "teacher_note": "Teacher-authored draft. Check prior knowledge, equipment availability and source figures before teaching. Adjust stages to actual period length. No source document or school policy has been marked approved.",
+   "approval_required": [
+    "equipment and safety",
+    "class needs",
+    "source figures/tables"
+   ]
+  },
+  {
+   "id": "NST6-T1-PHOTO-L04",
+   "revision": 1,
+   "module_id": "NST6-T1-PHOTO",
+   "section_id": "NST6-T1-PHOTO-S01",
+   "subject_template": "NST",
+   "grade": "6",
+   "term": 1,
+   "order": 4,
+   "title": "Observe a starch test safely",
+   "estimated_minutes": 60,
+   "scope": "core",
+   "kind": "teaching",
+   "requirement_ids": [
+    "NST6-T1-PHOTO-L04-R"
+   ],
+   "sources": [
+    {
+     "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+     "source": "caps",
+     "pdf_pages": [
+      52
+     ],
+     "printed_pages": [
+      "47"
+     ],
+     "purpose": "Curriculum topic and associated content/assessment guidance"
+    },
+    {
+     "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+     "source": "atp",
+     "pdf_pages": [
+      1
+     ],
+     "printed_pages": [],
+     "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+    },
+    {
+     "document_id": "pdf-fd64b1c00dc32f5d7d382c3be3bcbf64ddb66269c98a130e844415ecfe8b7899",
+     "source": "book",
+     "pdf_pages": [
+      9,
+      10
+     ],
+     "printed_pages": [
+      "5",
+      "6"
+     ],
+     "purpose": "Supporting textbook passage or source assessment; authored lesson instructions are not textbook quotations"
+    }
+   ],
+   "review_status": "draft_for_teacher_review",
+   "source_basis": "2026 ATP + CAPS + Platinum 2013",
+   "content_points": [
+    "Iodine is an indicator for starch",
+    "a blue-black result indicates starch",
+    "observations differ from conclusions"
+   ],
+   "objectives": [
+    "Explain or demonstrate iodine is an indicator for starch.",
+    "Apply the content through this task: Watch a teacher-controlled demonstration with known starch and a comparison sample; record before-and-after colour"
+   ],
+   "success_criteria": [
+    "Use the lesson vocabulary accurately when explaining plants and food.",
+    "Provide an independent response to the check: Does blue-black iodine prove that a food contains every nutrient?"
+   ],
+   "stages": [
+    {
+     "minutes": 5,
+     "title": "Retrieve and diagnose",
+     "instructions": "Use a short prior-knowledge prompt about plants and food. Identify one initial explanation to revisit."
+    },
+    {
+     "minutes": 12,
+     "title": "Explain precise content",
+     "instructions": "Explain the following with a diagram or concrete example: Iodine is an indicator for starch; a blue-black result indicates starch."
+    },
+    {
+     "minutes": 8,
+     "title": "Model and question",
+     "instructions": "Model one response about plants and food and ask learners to justify it. Show the original textbook diagram where the text alone is insufficient."
+    },
+    {
+     "minutes": 25,
+     "title": "Guided and independent application",
+     "instructions": "Watch a teacher-controlled demonstration with known starch and a comparison sample; record before-and-after colour Require a written or diagrammatic record and an explanation tied to the stated content."
+    },
+    {
+     "minutes": 7,
+     "title": "Check understanding",
+     "instructions": "Does blue-black iodine prove that a food contains every nutrient? No: it indicates starch only."
+    },
+    {
+     "minutes": 3,
+     "title": "Consolidate and prepare",
+     "instructions": "Record whether learners met the lesson objectives. Carry unfinished requirements forward. Set the short follow-up task and prepare for the next lesson in this section."
+    }
+   ],
+   "activities": "Watch a teacher-controlled demonstration with known starch and a comparison sample; record before-and-after colour",
+   "assessment": "Does blue-black iodine prove that a food contains every nutrient? No: it indicates starch only.",
+   "differentiation": {
+    "support": "Provide a labelled visual, vocabulary cards and a partially completed recording frame. Rehearse an oral explanation before writing.",
+    "extension": "Apply the same principle to a different example of plants and food, justify the conclusion and identify one limit of the evidence or model."
+   },
+   "homework": "Review the cited passage on plants and food. Write three key ideas and one question; do not copy long textbook passages.",
+   "safety": "Use photographs or cards instead of real food where hygiene or allergy constraints apply. No tasting of investigation materials.",
+   "materials_note": "Prepare the referenced textbook figures and school-approved materials needed for the stated task. Substitute a teacher demonstration, photographs or supplied data if apparatus is unavailable.",
+   "resources": "Platinum NST Grade 6 (2013), printed pp. 5-6; physical PDF pp. 9–10",
+   "textbook_activities": [
+    {
+     "number": "4",
+     "title_fragment": "Test starch with iodine solution",
+     "pdf_page": 9,
+     "printed_page": "5",
+     "assignment": "Available source activity; teacher selects appropriate questions after visual review."
+    },
+    {
+     "number": "5",
+     "title_fragment": "Test different foods for starch",
+     "pdf_page": 10,
+     "printed_page": "6",
+     "assignment": "Available source activity; teacher selects appropriate questions after visual review."
+    }
+   ],
+   "teacher_note": "Teacher-authored draft. Check prior knowledge, equipment availability and source figures before teaching. Adjust stages to actual period length. No source document or school policy has been marked approved.",
+   "approval_required": [
+    "equipment and safety",
+    "class needs",
+    "source figures/tables"
+   ]
+  },
+  {
+   "id": "NST6-T1-PHOTO-L05",
+   "revision": 1,
+   "module_id": "NST6-T1-PHOTO",
+   "section_id": "NST6-T1-PHOTO-S01",
+   "subject_template": "NST",
+   "grade": "6",
+   "term": 1,
+   "order": 5,
+   "title": "Plan a fair comparison of food samples",
+   "estimated_minutes": 60,
+   "scope": "core",
+   "kind": "teaching",
+   "requirement_ids": [
+    "NST6-T1-PHOTO-L05-R"
+   ],
+   "sources": [
+    {
+     "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+     "source": "caps",
+     "pdf_pages": [
+      52
+     ],
+     "printed_pages": [
+      "47"
+     ],
+     "purpose": "Curriculum topic and associated content/assessment guidance"
+    },
+    {
+     "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+     "source": "atp",
+     "pdf_pages": [
+      1
+     ],
+     "printed_pages": [],
+     "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+    },
+    {
+     "document_id": "pdf-fd64b1c00dc32f5d7d382c3be3bcbf64ddb66269c98a130e844415ecfe8b7899",
+     "source": "book",
+     "pdf_pages": [
+      10,
+      11
+     ],
+     "printed_pages": [
+      "6",
+      "7"
+     ],
+     "purpose": "Supporting textbook passage or source assessment; authored lesson instructions are not textbook quotations"
+    }
+   ],
+   "review_status": "draft_for_teacher_review",
+   "source_basis": "2026 ATP + CAPS + Platinum 2013",
+   "content_points": [
+    "A question must be testable",
+    "comparable sample amounts and iodine drops support a fair comparison",
+    "predictions are not results"
+   ],
+   "objectives": [
+    "Explain or demonstrate a question must be testable.",
+    "Apply the content through this task: Plan a table and method for testing school-approved food samples; identify what to keep constant"
+   ],
+   "success_criteria": [
+    "Use the lesson vocabulary accurately when explaining plants and food.",
+    "Provide an independent response to the check: What must stay constant?"
+   ],
+   "stages": [
+    {
+     "minutes": 5,
+     "title": "Retrieve and diagnose",
+     "instructions": "Use a short prior-knowledge prompt about plants and food. Identify one initial explanation to revisit."
+    },
+    {
+     "minutes": 12,
+     "title": "Explain precise content",
+     "instructions": "Explain the following with a diagram or concrete example: A question must be testable; comparable sample amounts and iodine drops support a fair comparison."
+    },
+    {
+     "minutes": 8,
+     "title": "Model and question",
+     "instructions": "Model one response about plants and food and ask learners to justify it. Show the original textbook diagram where the text alone is insufficient."
+    },
+    {
+     "minutes": 25,
+     "title": "Guided and independent application",
+     "instructions": "Plan a table and method for testing school-approved food samples; identify what to keep constant Require a written or diagrammatic record and an explanation tied to the stated content."
+    },
+    {
+     "minutes": 7,
+     "title": "Check understanding",
+     "instructions": "What must stay constant? Comparable sample amounts and the same indicator procedure."
+    },
+    {
+     "minutes": 3,
+     "title": "Consolidate and prepare",
+     "instructions": "Record whether learners met the lesson objectives. Carry unfinished requirements forward. Set the short follow-up task and prepare for the next lesson in this section."
+    }
+   ],
+   "activities": "Plan a table and method for testing school-approved food samples; identify what to keep constant",
+   "assessment": "What must stay constant? Comparable sample amounts and the same indicator procedure.",
+   "differentiation": {
+    "support": "Provide a labelled visual, vocabulary cards and a partially completed recording frame. Rehearse an oral explanation before writing.",
+    "extension": "Apply the same principle to a different example of plants and food, justify the conclusion and identify one limit of the evidence or model."
+   },
+   "homework": "Review the cited passage on plants and food. Write three key ideas and one question; do not copy long textbook passages.",
+   "safety": "Use photographs or cards instead of real food where hygiene or allergy constraints apply. No tasting of investigation materials.",
+   "materials_note": "Prepare the referenced textbook figures and school-approved materials needed for the stated task. Substitute a teacher demonstration, photographs or supplied data if apparatus is unavailable.",
+   "resources": "Platinum NST Grade 6 (2013), printed pp. 6-7; physical PDF pp. 10–11",
+   "textbook_activities": [
+    {
+     "number": "5",
+     "title_fragment": "Test different foods for starch",
+     "pdf_page": 10,
+     "printed_page": "6",
+     "assignment": "Available source activity; teacher selects appropriate questions after visual review."
+    }
+   ],
+   "teacher_note": "Teacher-authored draft. Check prior knowledge, equipment availability and source figures before teaching. Adjust stages to actual period length. No source document or school policy has been marked approved.",
+   "approval_required": [
+    "equipment and safety",
+    "class needs",
+    "source figures/tables"
+   ]
+  },
+  {
+   "id": "NST6-T1-PHOTO-L06",
+   "revision": 1,
+   "module_id": "NST6-T1-PHOTO",
+   "section_id": "NST6-T1-PHOTO-S01",
+   "subject_template": "NST",
+   "grade": "6",
+   "term": 1,
+   "order": 6,
+   "title": "Collect evidence from starch tests",
+   "estimated_minutes": 60,
+   "scope": "core",
+   "kind": "practical",
+   "requirement_ids": [
+    "NST6-T1-PHOTO-L06-R"
+   ],
+   "sources": [
+    {
+     "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+     "source": "caps",
+     "pdf_pages": [
+      52
+     ],
+     "printed_pages": [
+      "47"
+     ],
+     "purpose": "Curriculum topic and associated content/assessment guidance"
+    },
+    {
+     "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+     "source": "atp",
+     "pdf_pages": [
+      1
+     ],
+     "printed_pages": [],
+     "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+    },
+    {
+     "document_id": "pdf-fd64b1c00dc32f5d7d382c3be3bcbf64ddb66269c98a130e844415ecfe8b7899",
+     "source": "book",
+     "pdf_pages": [
+      10,
+      11
+     ],
+     "printed_pages": [
+      "6",
+      "7"
+     ],
+     "purpose": "Supporting textbook passage or source assessment; authored lesson instructions are not textbook quotations"
+    }
+   ],
+   "review_status": "draft_for_teacher_review",
+   "source_basis": "2026 ATP + CAPS + Platinum 2013",
+   "content_points": [
+    "Record observations before drawing conclusions",
+    "compare outcomes with predictions",
+    "explain limits of an indicator test"
+   ],
+   "objectives": [
+    "Explain or demonstrate record observations before drawing conclusions.",
+    "Apply the content through this task: Conduct the approved investigation in groups or use teacher-provided observations; explain conclusions from recorded evidence"
+   ],
+   "success_criteria": [
+    "Use the lesson vocabulary accurately when explaining plants and food.",
+    "Provide an independent response to the check: Can a negative starch test establish that no sugar is present?"
+   ],
+   "stages": [
+    {
+     "minutes": 5,
+     "title": "Safety and readiness",
+     "instructions": "Use photographs or cards instead of real food where hygiene or allergy constraints apply. No tasting of investigation materials."
+    },
+    {
+     "minutes": 5,
+     "title": "Retrieve prior knowledge",
+     "instructions": "Ask learners to predict an outcome and state why plants and food matters to the investigation."
+    },
+    {
+     "minutes": 5,
+     "title": "Demonstrate and predict",
+     "instructions": "Demonstrate the safe method, define comparison conditions and agree the recording format before distributing materials."
+    },
+    {
+     "minutes": 35,
+     "title": "Investigate or construct",
+     "instructions": "Conduct the approved investigation in groups or use teacher-provided observations; explain conclusions from recorded evidence Require a written or diagrammatic record and an explanation tied to the stated content."
+    },
+    {
+     "minutes": 7,
+     "title": "Interpret evidence",
+     "instructions": "Can a negative starch test establish that no sugar is present? No: it tests starch, not glucose."
+    },
+    {
+     "minutes": 3,
+     "title": "Record and clear away",
+     "instructions": "Record whether learners met the lesson objectives. Carry unfinished requirements forward. Set the short follow-up task and prepare for the next lesson in this section."
+    }
+   ],
+   "activities": "Conduct the approved investigation in groups or use teacher-provided observations; explain conclusions from recorded evidence",
+   "assessment": "Can a negative starch test establish that no sugar is present? No: it tests starch, not glucose.",
+   "differentiation": {
+    "support": "Provide a labelled visual, vocabulary cards and a partially completed recording frame. Rehearse an oral explanation before writing.",
+    "extension": "Apply the same principle to a different example of plants and food, justify the conclusion and identify one limit of the evidence or model."
+   },
+   "homework": "Review the cited passage on plants and food. Write three key ideas and one question; do not copy long textbook passages.",
+   "safety": "Use photographs or cards instead of real food where hygiene or allergy constraints apply. No tasting of investigation materials.",
+   "materials_note": "Prepare the referenced textbook figures and school-approved materials needed for the stated task. Substitute a teacher demonstration, photographs or supplied data if apparatus is unavailable.",
+   "resources": "Platinum NST Grade 6 (2013), printed pp. 6-7; physical PDF pp. 10–11",
+   "textbook_activities": [
+    {
+     "number": "5",
+     "title_fragment": "Test different foods for starch",
+     "pdf_page": 10,
+     "printed_page": "6",
+     "assignment": "Available source activity; teacher selects appropriate questions after visual review."
+    }
+   ],
+   "teacher_note": "Teacher-authored draft. Check prior knowledge, equipment availability and source figures before teaching. Adjust stages to actual period length. No source document or school policy has been marked approved.",
+   "approval_required": [
+    "equipment and safety",
+    "class needs",
+    "source figures/tables"
+   ]
+  },
+  {
+   "id": "NST6-T1-PHOTO-L07",
+   "revision": 1,
+   "module_id": "NST6-T1-PHOTO",
+   "section_id": "NST6-T1-PHOTO-S02",
+   "subject_template": "NST",
+   "grade": "6",
+   "term": 1,
+   "order": 7,
+   "title": "Plants and animals exchange gases",
+   "estimated_minutes": 60,
+   "scope": "core",
+   "kind": "teaching",
+   "requirement_ids": [
+    "NST6-T1-PHOTO-L07-R"
+   ],
+   "sources": [
+    {
+     "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+     "source": "caps",
+     "pdf_pages": [
+      52
+     ],
+     "printed_pages": [
+      "47"
+     ],
+     "purpose": "Curriculum topic and associated content/assessment guidance"
+    },
+    {
+     "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+     "source": "atp",
+     "pdf_pages": [
+      1
+     ],
+     "printed_pages": [],
+     "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+    },
+    {
+     "document_id": "pdf-fd64b1c00dc32f5d7d382c3be3bcbf64ddb66269c98a130e844415ecfe8b7899",
+     "source": "book",
+     "pdf_pages": [
+      12,
+      13
+     ],
+     "printed_pages": [
+      "8",
+      "9"
+     ],
+     "purpose": "Supporting textbook passage or source assessment; authored lesson instructions are not textbook quotations"
+    }
+   ],
+   "review_status": "draft_for_teacher_review",
+   "source_basis": "2026 ATP + CAPS + Platinum 2013",
+   "content_points": [
+    "Photosynthesis uses carbon dioxide and releases oxygen",
+    "animals use oxygen and release carbon dioxide",
+    "sunlight energy enters food"
+   ],
+   "objectives": [
+    "Explain or demonstrate photosynthesis uses carbon dioxide and releases oxygen.",
+    "Apply the content through this task: Draw linked plant-animal gas arrows and explain each arrow in words"
+   ],
+   "success_criteria": [
+    "Use the lesson vocabulary accurately when explaining plants and air.",
+    "Provide an independent response to the check: Which gas leaves a photosynthesising plant?"
+   ],
+   "stages": [
+    {
+     "minutes": 5,
+     "title": "Retrieve and diagnose",
+     "instructions": "Use a short prior-knowledge prompt about plants and air. Identify one initial explanation to revisit."
+    },
+    {
+     "minutes": 12,
+     "title": "Explain precise content",
+     "instructions": "Explain the following with a diagram or concrete example: Photosynthesis uses carbon dioxide and releases oxygen; animals use oxygen and release carbon dioxide."
+    },
+    {
+     "minutes": 8,
+     "title": "Model and question",
+     "instructions": "Model one response about plants and air and ask learners to justify it. Show the original textbook diagram where the text alone is insufficient."
+    },
+    {
+     "minutes": 25,
+     "title": "Guided and independent application",
+     "instructions": "Draw linked plant-animal gas arrows and explain each arrow in words Require a written or diagrammatic record and an explanation tied to the stated content."
+    },
+    {
+     "minutes": 7,
+     "title": "Check understanding",
+     "instructions": "Which gas leaves a photosynthesising plant? Oxygen. Plants also respire; do not claim gas exchange is exclusively one-way at all times."
+    },
+    {
+     "minutes": 3,
+     "title": "Consolidate and prepare",
+     "instructions": "Record whether learners met the lesson objectives. Carry unfinished requirements forward. Set the short follow-up task and prepare for the next lesson in this section."
+    }
+   ],
+   "activities": "Draw linked plant-animal gas arrows and explain each arrow in words",
+   "assessment": "Which gas leaves a photosynthesising plant? Oxygen. Plants also respire; do not claim gas exchange is exclusively one-way at all times.",
+   "differentiation": {
+    "support": "Provide a labelled visual, vocabulary cards and a partially completed recording frame. Rehearse an oral explanation before writing.",
+    "extension": "Apply the same principle to a different example of plants and air, justify the conclusion and identify one limit of the evidence or model."
+   },
+   "homework": "Review the cited passage on plants and air. Write three key ideas and one question; do not copy long textbook passages.",
+   "safety": "Use photographs or cards instead of real food where hygiene or allergy constraints apply. No tasting of investigation materials.",
+   "materials_note": "Prepare the referenced textbook figures and school-approved materials needed for the stated task. Substitute a teacher demonstration, photographs or supplied data if apparatus is unavailable.",
+   "resources": "Platinum NST Grade 6 (2013), printed pp. 8-9; physical PDF pp. 12–13",
+   "textbook_activities": [
+    {
+     "number": "6",
+     "title_fragment": "Discuss plants and air                            Did you know?",
+     "pdf_page": 13,
+     "printed_page": "9",
+     "assignment": "Available source activity; teacher selects appropriate questions after visual review."
+    }
+   ],
+   "teacher_note": "Teacher-authored draft. Check prior knowledge, equipment availability and source figures before teaching. Adjust stages to actual period length. No source document or school policy has been marked approved.",
+   "approval_required": [
+    "equipment and safety",
+    "class needs",
+    "source figures/tables"
+   ]
+  },
+  {
+   "id": "NST6-T1-PHOTO-L08",
+   "revision": 1,
+   "module_id": "NST6-T1-PHOTO",
+   "section_id": "NST6-T1-PHOTO-S02",
+   "subject_template": "NST",
+   "grade": "6",
+   "term": 1,
+   "order": 8,
+   "title": "Use evidence to explain the role of plants",
+   "estimated_minutes": 60,
+   "scope": "core",
+   "kind": "teaching",
+   "requirement_ids": [
+    "NST6-T1-PHOTO-L08-R"
+   ],
+   "sources": [
+    {
+     "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+     "source": "caps",
+     "pdf_pages": [
+      52
+     ],
+     "printed_pages": [
+      "47"
+     ],
+     "purpose": "Curriculum topic and associated content/assessment guidance"
+    },
+    {
+     "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+     "source": "atp",
+     "pdf_pages": [
+      1
+     ],
+     "printed_pages": [],
+     "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+    },
+    {
+     "document_id": "pdf-fd64b1c00dc32f5d7d382c3be3bcbf64ddb66269c98a130e844415ecfe8b7899",
+     "source": "book",
+     "pdf_pages": [
+      12,
+      13,
+      14
+     ],
+     "printed_pages": [
+      "8",
+      "9",
+      "10"
+     ],
+     "purpose": "Supporting textbook passage or source assessment; authored lesson instructions are not textbook quotations"
+    }
+   ],
+   "review_status": "draft_for_teacher_review",
+   "source_basis": "2026 ATP + CAPS + Platinum 2013",
+   "content_points": [
+    "Plants supply food directly or indirectly",
+    "stored food and gas exchange connect plants to other organisms",
+    "distinguish input from product"
+   ],
+   "objectives": [
+    "Explain or demonstrate plants supply food directly or indirectly.",
+    "Apply the content through this task: Correct an intentionally faulty explanation of photosynthesis and justify each correction using the diagram and investigation"
+   ],
+   "success_criteria": [
+    "Use the lesson vocabulary accurately when explaining plants and air.",
+    "Provide an independent response to the check: What was wrong with saying sunlight becomes oxygen?"
+   ],
+   "stages": [
+    {
+     "minutes": 5,
+     "title": "Retrieve and diagnose",
+     "instructions": "Use a short prior-knowledge prompt about plants and air. Identify one initial explanation to revisit."
+    },
+    {
+     "minutes": 12,
+     "title": "Explain precise content",
+     "instructions": "Explain the following with a diagram or concrete example: Plants supply food directly or indirectly; stored food and gas exchange connect plants to other organisms."
+    },
+    {
+     "minutes": 8,
+     "title": "Model and question",
+     "instructions": "Model one response about plants and air and ask learners to justify it. Show the original textbook diagram where the text alone is insufficient."
+    },
+    {
+     "minutes": 25,
+     "title": "Guided and independent application",
+     "instructions": "Correct an intentionally faulty explanation of photosynthesis and justify each correction using the diagram and investigation Require a written or diagrammatic record and an explanation tied to the stated content."
+    },
+    {
+     "minutes": 7,
+     "title": "Check understanding",
+     "instructions": "What was wrong with saying sunlight becomes oxygen? Light supplies energy; oxygen is a product of the process, not converted sunlight."
+    },
+    {
+     "minutes": 3,
+     "title": "Consolidate and prepare",
+     "instructions": "Record whether learners met the lesson objectives. Carry unfinished requirements forward. Set the short follow-up task and prepare for the next lesson in this section."
+    }
+   ],
+   "activities": "Correct an intentionally faulty explanation of photosynthesis and justify each correction using the diagram and investigation",
+   "assessment": "What was wrong with saying sunlight becomes oxygen? Light supplies energy; oxygen is a product of the process, not converted sunlight.",
+   "differentiation": {
+    "support": "Provide a labelled visual, vocabulary cards and a partially completed recording frame. Rehearse an oral explanation before writing.",
+    "extension": "Apply the same principle to a different example of plants and air, justify the conclusion and identify one limit of the evidence or model."
+   },
+   "homework": "Review the cited passage on plants and air. Write three key ideas and one question; do not copy long textbook passages.",
+   "safety": "Use photographs or cards instead of real food where hygiene or allergy constraints apply. No tasting of investigation materials.",
+   "materials_note": "Prepare the referenced textbook figures and school-approved materials needed for the stated task. Substitute a teacher demonstration, photographs or supplied data if apparatus is unavailable.",
+   "resources": "Platinum NST Grade 6 (2013), printed pp. 8-10; physical PDF pp. 12–14",
+   "textbook_activities": [
+    {
+     "number": "6",
+     "title_fragment": "Discuss plants and air                            Did you know?",
+     "pdf_page": 13,
+     "printed_page": "9",
+     "assignment": "Available source activity; teacher selects appropriate questions after visual review."
+    }
+   ],
+   "teacher_note": "Teacher-authored draft. Check prior knowledge, equipment availability and source figures before teaching. Adjust stages to actual period length. No source document or school policy has been marked approved.",
+   "approval_required": [
+    "equipment and safety",
+    "class needs",
+    "source figures/tables"
+   ]
+  }
+ ],
+ "capacity": [
+  {
+   "term": 1,
+   "start": "2027-01-13",
+   "end": "2027-03-19",
+   "buffer_start": "2027-03-15",
+   "slots": [
+    {
+     "date": "2027-01-13",
+     "id": "2027-01-13:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": true
+    },
+    {
+     "date": "2027-01-14",
+     "id": "2027-01-14:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-01-18",
+     "id": "2027-01-18:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-01-19",
+     "id": "2027-01-19:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-01-20",
+     "id": "2027-01-20:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-01-22",
+     "id": "2027-01-22:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-01-25",
+     "id": "2027-01-25:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-01-27",
+     "id": "2027-01-27:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-01-28",
+     "id": "2027-01-28:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-02-01",
+     "id": "2027-02-01:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-02-02",
+     "id": "2027-02-02:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-02-03",
+     "id": "2027-02-03:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-02-05",
+     "id": "2027-02-05:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-02-08",
+     "id": "2027-02-08:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-02-10",
+     "id": "2027-02-10:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-02-11",
+     "id": "2027-02-11:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-02-15",
+     "id": "2027-02-15:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-02-16",
+     "id": "2027-02-16:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-02-17",
+     "id": "2027-02-17:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-02-19",
+     "id": "2027-02-19:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-02-22",
+     "id": "2027-02-22:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-02-24",
+     "id": "2027-02-24:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-02-25",
+     "id": "2027-02-25:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-03-01",
+     "id": "2027-03-01:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-03-02",
+     "id": "2027-03-02:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-03-03",
+     "id": "2027-03-03:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-03-05",
+     "id": "2027-03-05:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-03-08",
+     "id": "2027-03-08:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-03-10",
+     "id": "2027-03-10:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-03-11",
+     "id": "2027-03-11:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-03-15",
+     "id": "2027-03-15:3:NST6",
+     "minutes": 60,
+     "buffer": true,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-03-16",
+     "id": "2027-03-16:13:NST6",
+     "minutes": 60,
+     "buffer": true,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-03-17",
+     "id": "2027-03-17:11:NST6",
+     "minutes": 60,
+     "buffer": true,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-03-19",
+     "id": "2027-03-19:1:NST6",
+     "minutes": 60,
+     "buffer": true,
+     "excluded_first_day": false
+    }
+   ],
+   "usable_minutes": 1740,
+   "core_lessons": 29,
+   "draft_minutes": 1740,
+   "remaining_minutes": 0,
+   "atp_indicative_weeks": 10,
+   "atp_reference_minutes": 2100,
+   "pacing_shortfall_minutes": 360
+  },
+  {
+   "term": 2,
+   "start": "2027-04-06",
+   "end": "2027-06-25",
+   "buffer_start": "2027-06-21",
+   "slots": [
+    {
+     "date": "2027-04-07",
+     "id": "2027-04-07:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-04-08",
+     "id": "2027-04-08:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-04-12",
+     "id": "2027-04-12:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-04-13",
+     "id": "2027-04-13:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-04-14",
+     "id": "2027-04-14:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-04-16",
+     "id": "2027-04-16:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-04-19",
+     "id": "2027-04-19:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-04-21",
+     "id": "2027-04-21:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-04-22",
+     "id": "2027-04-22:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-04-28",
+     "id": "2027-04-28:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-04-30",
+     "id": "2027-04-30:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-05-03",
+     "id": "2027-05-03:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-05-05",
+     "id": "2027-05-05:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-05-06",
+     "id": "2027-05-06:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-05-10",
+     "id": "2027-05-10:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-05-11",
+     "id": "2027-05-11:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-05-12",
+     "id": "2027-05-12:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-05-14",
+     "id": "2027-05-14:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-05-17",
+     "id": "2027-05-17:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-05-19",
+     "id": "2027-05-19:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-05-20",
+     "id": "2027-05-20:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-05-24",
+     "id": "2027-05-24:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-05-25",
+     "id": "2027-05-25:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-05-26",
+     "id": "2027-05-26:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-05-28",
+     "id": "2027-05-28:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-05-31",
+     "id": "2027-05-31:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-06-02",
+     "id": "2027-06-02:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-06-03",
+     "id": "2027-06-03:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-06-07",
+     "id": "2027-06-07:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-06-08",
+     "id": "2027-06-08:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-06-09",
+     "id": "2027-06-09:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-06-11",
+     "id": "2027-06-11:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-06-14",
+     "id": "2027-06-14:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-06-17",
+     "id": "2027-06-17:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-06-21",
+     "id": "2027-06-21:3:NST6",
+     "minutes": 60,
+     "buffer": true,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-06-22",
+     "id": "2027-06-22:13:NST6",
+     "minutes": 60,
+     "buffer": true,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-06-23",
+     "id": "2027-06-23:11:NST6",
+     "minutes": 60,
+     "buffer": true,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-06-25",
+     "id": "2027-06-25:1:NST6",
+     "minutes": 60,
+     "buffer": true,
+     "excluded_first_day": false
+    }
+   ],
+   "usable_minutes": 2040,
+   "core_lessons": 32,
+   "draft_minutes": 1920,
+   "remaining_minutes": 120,
+   "atp_indicative_weeks": 10,
+   "atp_reference_minutes": 2100,
+   "pacing_shortfall_minutes": 60
+  },
+  {
+   "term": 3,
+   "start": "2027-07-20",
+   "end": "2027-09-22",
+   "buffer_start": "2027-09-20",
+   "slots": [
+    {
+     "date": "2027-07-20",
+     "id": "2027-07-20:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-07-21",
+     "id": "2027-07-21:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-07-23",
+     "id": "2027-07-23:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-07-26",
+     "id": "2027-07-26:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-07-28",
+     "id": "2027-07-28:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-07-29",
+     "id": "2027-07-29:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-08-02",
+     "id": "2027-08-02:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-08-03",
+     "id": "2027-08-03:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-08-04",
+     "id": "2027-08-04:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-08-06",
+     "id": "2027-08-06:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-08-11",
+     "id": "2027-08-11:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-08-12",
+     "id": "2027-08-12:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-08-16",
+     "id": "2027-08-16:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-08-17",
+     "id": "2027-08-17:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-08-18",
+     "id": "2027-08-18:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-08-20",
+     "id": "2027-08-20:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-08-23",
+     "id": "2027-08-23:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-08-25",
+     "id": "2027-08-25:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-08-26",
+     "id": "2027-08-26:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-08-30",
+     "id": "2027-08-30:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-08-31",
+     "id": "2027-08-31:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-09-01",
+     "id": "2027-09-01:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-09-03",
+     "id": "2027-09-03:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-09-06",
+     "id": "2027-09-06:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-09-08",
+     "id": "2027-09-08:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-09-09",
+     "id": "2027-09-09:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-09-13",
+     "id": "2027-09-13:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-09-14",
+     "id": "2027-09-14:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-09-15",
+     "id": "2027-09-15:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-09-17",
+     "id": "2027-09-17:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-09-20",
+     "id": "2027-09-20:3:NST6",
+     "minutes": 60,
+     "buffer": true,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-09-22",
+     "id": "2027-09-22:3:NST6",
+     "minutes": 60,
+     "buffer": true,
+     "excluded_first_day": false
+    }
+   ],
+   "usable_minutes": 1800,
+   "core_lessons": 28,
+   "draft_minutes": 1680,
+   "remaining_minutes": 120,
+   "atp_indicative_weeks": 9,
+   "atp_reference_minutes": 1890,
+   "pacing_shortfall_minutes": 90
+  },
+  {
+   "term": 4,
+   "start": "2027-10-05",
+   "end": "2027-12-08",
+   "buffer_start": "2027-12-06",
+   "slots": [
+    {
+     "date": "2027-10-06",
+     "id": "2027-10-06:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-10-07",
+     "id": "2027-10-07:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-10-11",
+     "id": "2027-10-11:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-10-12",
+     "id": "2027-10-12:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-10-13",
+     "id": "2027-10-13:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-10-15",
+     "id": "2027-10-15:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-10-18",
+     "id": "2027-10-18:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-10-20",
+     "id": "2027-10-20:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-10-21",
+     "id": "2027-10-21:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-10-25",
+     "id": "2027-10-25:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-10-26",
+     "id": "2027-10-26:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-10-27",
+     "id": "2027-10-27:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-10-29",
+     "id": "2027-10-29:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-11-01",
+     "id": "2027-11-01:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-11-03",
+     "id": "2027-11-03:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-11-04",
+     "id": "2027-11-04:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-11-08",
+     "id": "2027-11-08:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-11-09",
+     "id": "2027-11-09:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-11-10",
+     "id": "2027-11-10:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-11-12",
+     "id": "2027-11-12:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-11-15",
+     "id": "2027-11-15:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-11-17",
+     "id": "2027-11-17:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-11-18",
+     "id": "2027-11-18:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-11-22",
+     "id": "2027-11-22:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-11-23",
+     "id": "2027-11-23:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-11-24",
+     "id": "2027-11-24:11:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-11-26",
+     "id": "2027-11-26:1:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-11-29",
+     "id": "2027-11-29:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-12-01",
+     "id": "2027-12-01:3:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-12-02",
+     "id": "2027-12-02:13:NST6",
+     "minutes": 60,
+     "buffer": false,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-12-06",
+     "id": "2027-12-06:3:NST6",
+     "minutes": 60,
+     "buffer": true,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-12-07",
+     "id": "2027-12-07:13:NST6",
+     "minutes": 60,
+     "buffer": true,
+     "excluded_first_day": false
+    },
+    {
+     "date": "2027-12-08",
+     "id": "2027-12-08:11:NST6",
+     "minutes": 60,
+     "buffer": true,
+     "excluded_first_day": false
+    }
+   ],
+   "usable_minutes": 1800,
+   "core_lessons": 27,
+   "draft_minutes": 1620,
+   "remaining_minutes": 180,
+   "atp_indicative_weeks": 9,
+   "atp_reference_minutes": 1890,
+   "pacing_shortfall_minutes": 90
+  }
+ ],
+ "decisions": [
+  {
+   "id": "source-edition",
+   "severity": "review",
+   "text": "The 2023/24 ATP is excluded at the teacher’s request. The converted 2026 ATP is the sole departmental ATP source."
+  },
+  {
+   "id": "food-processing",
+   "severity": "decision",
+   "text": "Six food-processing lessons preserve CAPS content outside the active ATP sequence. They are conditional, excluded from core scheduling and need an explicit school curriculum decision. Term 1 has no spare core period for them without revising the allocation."
+  },
+  {
+   "id": "assessment",
+   "severity": "decision",
+   "text": "The 2026 ATP specifies a practical/investigation and test in Terms 1–3, and a test in Term 4. CAPS PDF p.77 describes different examination and practical arrangements. All assessment lessons are placeholders; marks and POA dates are unset pending school confirmation."
+  },
+  {
+   "id": "hours",
+   "severity": "review",
+   "text": "Lesson counts are teacher-designed allocations within the current timetable, not a certification of Departmental teaching-time compliance. Official indicative topic durations and actual class minutes differ."
+  },
+  {
+   "id": "first-day",
+   "severity": "assumption",
+   "text": "The 13 January 2027 NST6 period is excluded from the capacity proposal based on the teacher’s earlier first-day class-swap instruction. No live lesson was edited."
+  },
+  {
+   "id": "visuals",
+   "severity": "review",
+   "text": "Original textbook/CAPS pages remain essential for diagrams, circuit symbols, tables and equations. The 2013 textbook’s mission and telescope status statements are historical, not verified current facts."
+  }
+ ]
+}

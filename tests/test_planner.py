@@ -9,6 +9,7 @@ APP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(APP / 'planner'))
 sys.dont_write_bytecode = True
 import library_store as libs  # noqa: E402
+FIXTURE = json.loads((Path(__file__).parent / 'fixtures' / 'nst6-library.json').read_text(encoding='utf-8'))
 
 EXAMPLE = json.loads((APP / 'tests/fixtures/kit-example.json').read_text(encoding='utf-8'))
 
@@ -46,7 +47,7 @@ class Validation(unittest.TestCase):
         self.addCleanup(self.folder.cleanup)
 
     def test_bundled_and_kit_example_are_valid(self):
-        self.assertEqual(libs.check(libs.BUNDLED)[0], [])
+        self.assertEqual(libs.check(FIXTURE)[0], [])
         self.assertEqual(libs.check(EXAMPLE)[0], [])
         self.assertIn('format example', libs.review(EXAMPLE)['errors'][0])
 
@@ -76,9 +77,10 @@ class Validation(unittest.TestCase):
                 container[key] = saved
 
     def test_ids_cannot_clash_with_another_library(self):
-        copy_of_built_in = copy.deepcopy(libs.BUNDLED)
-        copy_of_built_in['id'] = 'SOMETHING-ELSE'
-        self.assertIn('already used', libs.review(copy_of_built_in)['errors'][0])
+        libs.install(FIXTURE, libs.review(FIXTURE)['receipt'])
+        copy_of_installed = copy.deepcopy(FIXTURE)
+        copy_of_installed['id'] = 'SOMETHING-ELSE'
+        self.assertIn('already used', libs.review(copy_of_installed)['errors'][0])
 
     def test_import_replace_remove(self):
         first = libs.review(libs.read_upload(upload(maths(3), zipped=True)))
@@ -94,7 +96,7 @@ class Validation(unittest.TestCase):
         libs.remove('TEST-MAT-G7')
         self.assertNotIn('TEST-MAT-G7', libs.LIBRARIES)
         with self.assertRaises(ValueError):
-            libs.remove(libs.BUNDLED['id'])
+            libs.remove('NOT-INSTALLED')
         with self.assertRaises(ValueError):
             libs.remove('../planner')
 

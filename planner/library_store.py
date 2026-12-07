@@ -1,7 +1,6 @@
 """Installed lesson libraries: loading, validation, import and source PDFs.
 
-The library built into the application is always available. Imported libraries are
-kept as one JSON file each in a ``libraries`` folder beside the planner database.
+Every library is imported by the teacher and kept as one JSON file each in a ``libraries`` folder beside the planner database.
 """
 import base64, binascii, hashlib, io, json, os, re, threading, zipfile
 from datetime import datetime
@@ -24,7 +23,6 @@ WEEKLY_LIMITS = {'topic': 50, 'outline': 72, 'activities': 72, 'homework': 45}  
 # Subject codes used by the original planner, before the school catalogue existed.
 LEGACY_CODES = {'ENG': ('ENG-HL',), 'CART': ('CA', 'VA')}
 
-BUNDLED = json.loads((ROOT / 'lesson-library.json').read_text(encoding='utf-8'))
 FOLDER = None
 LOCK = threading.RLock()
 LIBRARIES, LESSONS, MODULES = {}, {}, {}
@@ -50,10 +48,7 @@ def _installed():
 def reload():
     global LIBRARIES, LESSONS, MODULES
     with LOCK:
-        libraries = {BUNDLED['id']: BUNDLED}
-        for key, doc in _installed().items():
-            if key != BUNDLED['id'] or doc['revision'] >= BUNDLED['revision']:
-                libraries[key] = doc
+        libraries = _installed()
         lessons = {l['id']: (lib, l) for lib in libraries.values() for l in lib['lessons']}
         modules = {m['id']: (lib, m) for lib in libraries.values() for m in lib['modules']}
         LIBRARIES, LESSONS, MODULES = libraries, lessons, modules
@@ -499,10 +494,6 @@ def resource_folder():
     setting = FOLDER / 'resource-folder.txt' if FOLDER else None
     if setting and setting.is_file():
         return setting.read_text(encoding='utf-8').strip()
-    for source in BUNDLED['sources']:
-        path = Path(source.get('original') or '')
-        if path.is_absolute() and path.is_file():
-            return str(path.parent.parent)
     return ''
 
 
@@ -521,9 +512,6 @@ def find_source(source):
     if not (isinstance(sha, str) and SHA.fullmatch(sha)):
         return None
     candidates = []
-    # Absolute paths are trusted only for the library built into the application.
-    if source in BUNDLED['sources']:
-        candidates.append(Path(source.get('original') or ''))
     folder = resource_folder()
     if folder:
         for base in (Path(folder), Path(folder) / 'documents'):

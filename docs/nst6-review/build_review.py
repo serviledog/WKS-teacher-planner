@@ -3,6 +3,8 @@
 
 Edit REQUIREMENTS below, then run this file to rebuild Review.html, requirements.csv
 and library.json (revision 2, for import through Settings → Lesson libraries).
+The original library is no longer part of the planner; it is read from git history
+(planner/lesson-library.json in commit d8c5e45).
 
 Page numbers are physical PDF pages. CAPS printed page = PDF page - 5.
 """
@@ -13,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 APP = HERE.parents[1]
 sys.path.insert(0, str(APP / 'planner'))
 sys.dont_write_bytecode = True
-import library_store  # noqa: E402
+import subprocess  # noqa: E402
 
 OK, PART, GAP, DECIDE = 'Covered', 'Partly covered', 'Not covered', 'Needs your decision'
 
@@ -98,7 +100,8 @@ KINDS = {'content': 'Content', 'activity': 'Activity', 'check': 'Content / CAPS 
 
 
 def build():
-    source = copy.deepcopy(library_store.BUNDLED)
+    source = json.loads(subprocess.run(['git', 'show', 'd8c5e45:planner/lesson-library.json'], cwd=APP,
+                                       check=True, capture_output=True, text=True).stdout)
     lessons = {l['id']: l for l in source['lessons']}
     ids = {s['role'].split()[0]: s['id'] for s in source['sources']}
     caps_id, atp_id = ids['curriculum'], ids['active']
