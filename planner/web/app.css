@@ -1352,3 +1352,14 @@ summary{cursor:pointer}.welcome-card details[open] summary,.subject-panel detail
 .fill-preview p{margin:0 0 4px;white-space:pre-line}
 .fill-note{color:#8a5a00}
 .fill-bulk{gap:4px}
+#timetable-change{width:min(900px,96vw);max-width:none;padding:0}
+#timetable-change .dialog-body{display:grid;gap:12px}
+.change-choice{border:1px solid var(--line);border-radius:8px;padding:10px 14px;display:grid;gap:8px}
+.change-choice legend{font-weight:700;padding:0 4px}
+.change-choice label{display:flex;gap:8px;align-items:center}
+.change-rows{max-height:45vh;overflow:auto;display:grid;gap:6px}
+.change-subject{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.change-subject summary{cursor:pointer}
+.change-subject table{margin-top:8px}
+.change-wait{color:var(--muted)}
+.change-choice .change-date{width:auto}

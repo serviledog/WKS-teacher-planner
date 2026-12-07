@@ -49,9 +49,8 @@ def library_for(p, code):
 
 
 def sequence(p, code, term, library):
-    saved = p.data['lesson_sequences'].get(f'{code}-T{term}', {}).get('template_ids') or []
-    saved = [k for k in saved if k in libs.LESSONS]
-    return saved or [l['id'] for l in library['lessons'] if l['term'] == term and l['scope'] == 'core']
+    """The term's core library lessons in the library's order, which follows the year plan."""
+    return [l['id'] for l in library['lessons'] if l['term'] == term and l['scope'] == 'core']
 
 
 def weekly(lesson):

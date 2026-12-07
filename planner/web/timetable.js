@@ -316,6 +316,7 @@ function editorTimetable() {
         ${button(`Clear Week ${ui.rotation}`, "draft-clear", {kind: "text"})}</div>`}</div>
       <p id="draft-feedback" class="draft-feedback" role="status" hidden></p>
       ${duty ? dutyEditor() : `${palette()}${periodTable((day, period) => period.activity ? `<span>${safe(period.activity)}</span>` : periodCell(day, period))}${totals}`}
+      ${state.timetable.from ? `<p class="footnote">In use since ${dateFormat(state.timetable.from, fullDate)}. Lessons before then keep the timetable they had.</p>` : ""}
       <div class="panel-title editor-actions"><p id="draft-save-error" class="form-error" role="alert" hidden></p><div class="actions">
         ${button("Cancel", "draft-cancel")}${button("Save timetable", "draft-save", {primary: true})}</div></div>
     </section>`;
@@ -383,20 +384,15 @@ async function saveTimetable() {
   const draft = timetableDraft;
   errorBox.hidden = true;
   submit.disabled = true;
-  let committed = false;
   try {
-    await api("/api/change/timetables", {revision: draft.baseRevision, classes: draft.classes, overlays: draft.overlays,
+    // The review asks when the timetable applies from and moves planned lessons with it.
+    await reviewTimetable({revision: draft.baseRevision, classes: draft.classes, overlays: draft.overlays,
       own: draft.own, class_group: draft.classGroup, duties: {}, term_duties: draft.duties});
-    committed = true;
-    timetableDraft = null;
-    state = await api("/api/state");
-    await draw(true);
-    notify("Timetable saved. My Week and Daily Planner use the new pattern.");
   } catch (error) {
-    errorBox.textContent = committed ? "The timetable was saved. Reload the planner to see it." : error.message;
+    errorBox.textContent = error.message;
     errorBox.hidden = false;
-    submit.disabled = false;
   }
+  if (timetableDraft) submit.disabled = false;
 }
 
 /* ---- Subjects and activities ---- */

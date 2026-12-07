@@ -42,3 +42,13 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   Add/Skip/Merge/Overwrite; sequence = saved Subject Planner sequence, else library order) and `planner/web/fill.js`.
   A library lesson may carry `weekly` {topic 50, outline 72, activities 72, homework 45}; otherwise one is made
   from the lesson. Libraries match classes by template, short code (`school.ALIASES`) and class or catalogue group.
+- Timetables are dated: the `timetables` record keeps `previous` versions (each in force up to `until`) and the
+  current one's `from`; `Planner.pattern(day)` picks the version for a date. Saving in the editor goes through
+  `planner/timetable_change.py` (preview/apply with a receipt): future plans follow the new periods in order per
+  class and term, or stay on their dates; plans that no longer fit get a slot number of 100+ and wait in their
+  week's unplaced list. The direct `timetables` change refuses `from`; the Excel timetable import still replaces
+  the current version without moving plans.
+- Subject Planner (`planner/web/subject.js`, `lesson_library.overview`): one class's term by week with Open/Plan,
+  Taught (lesson-outcome), Not taught (reschedule shift, which skips held periods) and Hold/Release
+  (`lesson_sequences[<code>-T<term>].held_slots`). Library order is the library's own (it follows the year plan);
+  the old sequence builder, combine mode and "Add to ATP" were removed on 2026-12-07.

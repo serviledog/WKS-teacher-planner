@@ -8,7 +8,7 @@ import errno
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
-import lesson_library, library_store, data_admin, lesson_fill
+import lesson_library, library_store, data_admin, lesson_fill, timetable_change
 import catalogue, workspace, secrets, hmac, time, threading, integration
 from http.cookies import SimpleCookie, CookieError
 import os
@@ -36,6 +36,7 @@ STATIC = {
     '/staff.js': ('staff.js','text/javascript; charset=utf-8'),
     '/timetable.js': ('timetable.js','text/javascript; charset=utf-8'),
     '/fill.js': ('fill.js','text/javascript; charset=utf-8'),
+    '/timetable-change.js': ('timetable-change.js','text/javascript; charset=utf-8'),
     '/crest.png': ('crest.png','image/png'),
     '/app.css': ('app.css', 'text/css; charset=utf-8'),
     '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
@@ -114,7 +115,9 @@ class Handler(BaseHTTPRequestHandler):
                 with self.active_store().connect() as conn:
                     self.reply(200,self.active_store().history(conn,int(query.get('id',[0])[0]),query.get('lesson',[''])[0]))
             elif url.path == '/api/subject-planner':
-                self.reply(200,lesson_library.state(self.active_store(),query.get('code',[''])[0],int(query.get('term',['1'])[0]),query.get('library',[''])[0]))
+                self.reply(200,lesson_library.overview(self.active_store(),query.get('code',[''])[0],int(query.get('term',['1'])[0])))
+            elif url.path == '/api/library-lessons':
+                self.reply(200,lesson_library.library_lessons(self.active_store(),query.get('code',[''])[0],int(query.get('term',['1'])[0]),query.get('library',[''])[0]))
             elif url.path == '/api/data':
                 self.reply(200,data_admin.overview(self.server,self.active_store()))
             elif url.path == '/api/libraries':
@@ -208,12 +211,16 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,lesson_library.preview(self.active_store(),record));return
             if route=='/api/change/library-apply':
                 self.reply(200,lesson_library.apply(self.active_store(),record));return
+            if route=='/api/change/timetable-preview':
+                self.reply(200,timetable_change.preview(self.active_store(),record));return
+            if route=='/api/change/timetable-apply':
+                self.reply(200,timetable_change.apply(self.active_store(),record));return
             if route=='/api/change/library-fill-preview':
                 self.reply(200,lesson_fill.preview(self.active_store(),record));return
             if route=='/api/change/library-fill-apply':
                 self.reply(200,lesson_fill.apply(self.active_store(),record));return
-            if route=='/api/change/library-sequence':
-                self.reply(200,lesson_library.save_sequence(self.active_store(),record));return
+            if route=='/api/change/subject-hold':
+                self.reply(200,lesson_library.set_held(self.active_store(),record));return
             if route=='/api/change/teaching-choices':
                 store=self.active_store()
                 with closing(store.connect()) as c,c:

@@ -309,6 +309,8 @@ class Store:
                         else:
                             self.put(conn, 'plans', record)
                     return {'id': target}
+                if collection == 'timetables' and ('from' in data or 'released' in data):
+                    raise ValueError('Review the timetable change first.')
                 record, remove = planner.validate_change(collection, data)
                 if remove:
                     conn.execute('DELETE FROM records WHERE collection=? AND id=?', (collection, record['id']))
@@ -335,6 +337,18 @@ class Planner:
         schedule, self.clashes = grids.derive(self.grids, self.subjects)
         # Older records keep their saved schedule until the timetable is next saved.
         self.timetable = {**record, **self.grids, **({'schedule': schedule} if 'classes' in record else {})}
+        # Earlier timetables, each in force up to and including its 'until' date.
+        self.versions = []
+        for version in sorted(record.get('previous', []), key=lambda v: v['until']):
+            earlier = grids.load(version, self.subjects)
+            self.versions.append((version['until'], earlier, grids.derive(earlier, self.subjects)[0]))
+
+    def pattern(self, day=None):
+        """(grids, schedule) of the timetable in force on this ISO date; the current one by default."""
+        for until, earlier, schedule in self.versions:
+            if day and day <= until:
+                return earlier, schedule
+        return self.grids, self.timetable['schedule']
 
     def term(self, day):
         return next((term for term in self.seed['terms'] if term['start'] <= day <= term['end']), None)
@@ -451,14 +465,15 @@ class Planner:
                 result[rotation].append(normalized)
         return result
 
-    def template(self, rotation, weekday, view):
+    def template(self, rotation, weekday, view, day=None):
         if weekday > 4:
             return []
-        blocks = self.timetable['schedule'][rotation][weekday]
+        layout, schedule = self.pattern(day)
+        blocks = schedule[rotation][weekday]
         result = []
-        overlays = self.grids['overlays']
+        overlays = layout['overlays']
         shown = (view.partition(':')[2] or self.class_group()) if view.startswith('class') else ''
-        grid = self.grids['classes'].get(shown)
+        grid = layout['classes'].get(shown)
         for bell in self.bells(weekday):
             slot = bell['slot'] - 1
             block = blocks[slot]
@@ -513,7 +528,7 @@ class Planner:
             slot = int(raw_slot)
         except (ValueError, TypeError):
             raise ValueError('The original lesson could not be found.') from None
-        for item in self.template(self.rotation_for(day), day.weekday(), 'teacher'):
+        for item in self.template(self.rotation_for(day), day.weekday(), 'teacher', day.isoformat()):
             if item['kind'] == 'lesson' and (item['slot'], item['code']) == (slot, code):
                 return {**item, 'id': key, 'date': raw_date}
         raise ValueError('The original lesson could not be found for this rotation.')
@@ -529,7 +544,7 @@ class Planner:
     def lesson_on(self, day, view='teacher'):
         parsed = date.fromisoformat(day)
         lessons = []
-        for item in self.template(self.rotation_for(parsed), parsed.weekday(), view):
+        for item in self.template(self.rotation_for(parsed), parsed.weekday(), view, day):
             if item['kind'] != 'lesson':
                 if item['kind'] == 'fixed':
                     lessons.append(item)
@@ -719,6 +734,9 @@ class Planner:
         if mode == 'shift':
             if (target['date'], target['slot']) < (source['date'], source['slot']):
                 raise ValueError('Choose a later lesson to shift future plans.')
+            # Periods held for no teaching (Subject Planner) are passed over.
+            held = {k for record in self.data['lesson_sequences'].values()
+                    if record.get('code') == target['code'] for k in record.get('held_slots', [])}
             carry = new_plan
             day = date.fromisoformat(target['date'])
             last = date(self.year, 12, 31)
@@ -734,6 +752,8 @@ class Planner:
                         if previous and previous.get('rescheduled_to'):
                             continue
                         if key in linked and key != target_id:
+                            continue
+                        if key in held and key != target_id:
                             continue
                         affected.add(key)
                         updates.append({**carry, 'id': key})
@@ -791,10 +811,26 @@ class Planner:
                 raise ValueError(f"This overlaps {item['name']} at {item['start']}–{item['end']}.")
         return original
 
-    def validate_timetable(self, entered=None, activities=None):
+    def versions_before(self, start):
+        """The timetables in force before ISO date start, ending the day before it ('' = none)."""
+        if not start or start <= self.seed['terms'][0]['start']:
+            return []
+        cut = (date.fromisoformat(start) - timedelta(days=1)).isoformat()
+        kept = []
+        for version in sorted(self.timetable.get('previous', []), key=lambda v: v['until']):
+            kept.append({**version, 'until': min(version['until'], cut)})
+            if version['until'] >= cut:
+                return kept
+        current = {key: self.grids[key] for key in ('classes', 'overlays', 'own', 'class_group')}
+        return kept + [{**current, 'until': cut}]
+
+    def validate_timetable(self, entered=None, activities=None, released=()):
         """Check the entered grids (by default the saved ones) against the subject list."""
         entered = entered or self.grids
-        proposed_data = {**self.data, 'timetables': {'local': {**entered, 'schedule': self.seed['schedule'], 'revision': 0}}}
+        previous = entered.get('previous', self.timetable.get('previous', []))
+        proposed_data = {**self.data, 'timetables': {'local': {**entered, 'schedule': self.seed['schedule'], 'revision': 0,
+                                                               'previous': previous}},
+                         'moves': {k: v for k, v in self.data['moves'].items() if k not in released}}
         if activities is not None:
             proposed_data['activities'] = activities
         proposed = Planner(self.seed, proposed_data)
@@ -823,7 +859,7 @@ class Planner:
             start = next(bell['start'] for bell in self.bells(weekday) if bell['slot'] == slot + 1)
             described = ' and '.join(f"{proposed.subjects[c]['name']} ({proposed.subjects[c]['group']})" for c in codes)
             raise ValueError(f'Week {rotation}, {grids.DAYS[weekday]} at {start}: you would be teaching {described} at once.')
-        for key, move in self.data['moves'].items():
+        for key, move in proposed.data['moves'].items():
             try:
                 original = self.original(key)
                 updated = proposed.validate_move(key, move['date'], move['slot'], allow_closed=True)
@@ -928,7 +964,12 @@ class Planner:
                         if code and name != class_group and not self.subjects.get(code, {}).get('teaches') and not target[r][d][s]:
                             target[r][d][s] = code
                 entered.update(overlays=self.grids['overlays'], class_group=class_group)
-            self.validate_timetable(entered)
+            entered['previous'] = self.timetable.get('previous', [])
+            entered['from'] = self.timetable.get('from', '')
+            if 'from' in value:
+                entered['from'] = iso_date(value['from'], self.year, optional=True)
+                entered['previous'] = self.versions_before(entered['from'])
+            self.validate_timetable(entered, released=value.get('released', ()))
             duties = self.validate_duties(value.get('duties', self.timetable.get('duties', {})), self.subjects)
             terms = value.get('term_duties', self.timetable.get('term_duties', {}))
             if not isinstance(terms, dict) or {str(k) for k in terms} - {'1', '2', '3', '4'}:

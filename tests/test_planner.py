@@ -186,32 +186,49 @@ class Planning(unittest.TestCase):
 
         view = s.call(f'/api/subject-planner?code={code}&term=1')
         self.assertEqual(view['library']['id'], 'TEST-MAT-G7')
-        slots = [x['id'] for x in view['slots'] if not x['held'] and not x['buffer'] and not x['assessments']]
+        self.assertEqual(view['library']['remaining'], 3)
+        slots = [x['id'] for x in view['periods'] if not x['held'] and not x['buffer'] and not x['assessments']]
         ids = ['TESTMAT7-L1', 'TESTMAT7-L2']
-        request = {'code': code, 'term': 1, 'template_ids': ids, 'slots': slots[:2], 'mode': 'load',
-                   'allow_overrun': True}
-        proposal = s.call('/api/change/library-preview', request)
-        s.call('/api/change/library-apply', {'request': request, 'receipt': proposal['receipt']})
-        s.call('/api/change/library-sequence', {'code': code, 'term': 1, 'template_ids': ids, 'expected': None})
+        for lesson, slot in zip(ids, slots):  # one library lesson chosen in the lesson editor at a time
+            request = {'code': code, 'term': 1, 'template_ids': [lesson], 'slots': [slot], 'mode': 'load',
+                       'allow_overrun': True}
+            proposal = s.call('/api/change/library-preview', request)
+            s.call('/api/change/library-apply', {'request': request, 'receipt': proposal['receipt']})
 
         def plans():
-            return {x['id']: x['plan'] for x in s.call(f'/api/subject-planner?code={code}&term=1')['slots'] if x['plan']}
+            return {x['id']: x['plan'] for x in s.call(f'/api/subject-planner?code={code}&term=1')['periods'] if x['plan']}
+
+        def full(key):
+            week = s.call('/api/week?date=' + key[:10])
+            return next(i['plan'] for d in week['days'] for i in d['items'] if i.get('id') == key)
         self.assertEqual([plans()[k]['title'] for k in slots[:2]], ['Test lesson 1', 'Test lesson 2'])
+        self.assertEqual(plans()[slots[1]]['library'][0]['number'], 2)
+        self.assertEqual(s.call(f'/api/subject-planner?code={code}&term=1')['library']['remaining'], 1)
 
         # A lesson from a different subject is refused.
         s.call('/api/change/library-preview', {**request, 'template_ids': ['NST6-T1-PHOTO-L01'], 'slots': slots[2:3]}, expect=400)
 
-        # Shifting moves later plans along and keeps their library links.
+        # Not taught: later plans move on by one period and keep their library links.
         s.call('/api/change/reschedule', {'id': slots[0], 'target': slots[1], 'mode': 'shift',
-                                          'reason': 'Other', 'reason_note': 'test'})
+                                          'reason': 'Not taught', 'reason_note': ''})
         self.assertEqual(plans()[slots[1]]['title'], 'Test lesson 1')
-        self.assertEqual(plans()[slots[2]]['library_ids'], ['TESTMAT7-L2'])
+        self.assertEqual(full(slots[2])['library_ids'], ['TESTMAT7-L2'])
 
         # Undo puts them back.
         latest = s.call('/api/history')['entries']
         move = next(e for e in latest if e['label'].startswith('Shift'))
         s.call('/api/change/restore', {'entry': move['id'], 'latest': latest[0]['id'], 'scope': 'range'})
         self.assertEqual(plans()[slots[1]]['title'], 'Test lesson 2')
+
+        # A held period is passed over when lessons move on.
+        s.call('/api/change/subject-hold', {'code': code, 'term': 1, 'id': slots[2], 'held': True})
+        held = {x['id']: x['held'] for x in s.call(f'/api/subject-planner?code={code}&term=1')['periods']}
+        self.assertTrue(held[slots[2]])
+        s.call('/api/change/reschedule', {'id': slots[0], 'target': slots[1], 'mode': 'shift',
+                                          'reason': 'Not taught', 'reason_note': ''})
+        self.assertNotIn(slots[2], plans())
+        self.assertEqual(plans()[slots[3]]['title'], 'Test lesson 2')
+        s.call('/api/change/subject-hold', {'code': code, 'term': 1, 'id': slots[2], 'held': False})
 
         # A backup carries the imported library to a new computer.
         backup = s.call('/exports/workspace')
@@ -222,12 +239,14 @@ class Planning(unittest.TestCase):
         self.assertIn(code, other.call('/api/state')['library_subjects'])
 
         # Removing a library leaves saved lessons usable and the sequence editable.
-        saved = plans()[slots[0]]
+        saved = full(slots[1])
         s.call('/api/change/library-remove', {'id': 'TEST-MAT-G7'})
-        self.assertIn('Test lesson 1', json.dumps(s.call('/api/week?date=' + slots[0][:10])))
+        self.assertIn('Test lesson 1', json.dumps(s.call('/api/week?date=' + slots[1][:10])))
         s.call('/api/change/plans', {**saved, 'title': 'Edited afterwards',
                                      'library_ids': json.dumps(['TESTMAT7-L1'])})
-        self.assertIn('Edited afterwards', json.dumps(s.call('/api/week?date=' + slots[0][:10])))
+        self.assertIn('Edited afterwards', json.dumps(s.call('/api/week?date=' + slots[1][:10])))
+        # Every class taught appears in the Subject Planner, with or without a library.
+        self.assertIn(code, [x['code'] for x in s.call('/api/subject-planner')['subjects']])
 
 
 class Data(unittest.TestCase):
