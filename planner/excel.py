@@ -371,9 +371,10 @@ def term_weekly_workbook(planner, number):
 
 
 def timetable_workbook(planner, rotation, view):
-    if rotation not in ('A', 'B', 'both') or view not in ('class', 'teacher'):
+    classes = {item['group'] for item in planner.subjects.values()}
+    if rotation not in ('A', 'B', 'both') or not (view in ('class', 'teacher') or view.removeprefix('class:') in classes):
         raise ValueError('Choose Week A, Week B or both and a timetable view.')
-    name = 'Class Timetable' if view == 'class' else 'Teaching Timetable'
+    name = 'Teaching Timetable' if view == 'teacher' else f"{view.partition(':')[2]} Class Timetable".strip()
     sheet = Sheet('Timetable', [15] + [9.15] * 14, orientation='landscape', scale=89)
     row = 1
     rotations = ('A', 'B') if rotation == 'both' else (rotation,)

@@ -1,5 +1,8 @@
 """Timetable, calendar and persistence for the local WKS staff planner."""
 
+import colours
+import grids
+import school
 from contextlib import closing, contextmanager
 from datetime import date, timedelta
 import json
@@ -87,6 +90,23 @@ class Store:
 
     def connect(self):
         return sqlite3.connect(self.path, timeout=5)
+
+    def setup_school(self):
+        """Give classes set up before Library, Music and Assembly existed their full subject list.
+
+        Only adds; it is listed in History and can be undone."""
+        with closing(self.connect()) as conn, conn:
+            conn.execute('BEGIN IMMEDIATE')
+            planner = Planner(self.seed, self.read(conn))
+            if any(item.get('addon') for item in planner.subjects.values()):
+                return
+            classes = sorted({item['group'] for item in planner.subjects.values() if grids.kind(item) == 'subject'})
+            if not classes:
+                return
+            with self.journal(conn, 'Add CAPS subjects for ' + ', '.join(classes)):
+                for name in classes:
+                    for record in school.add_class(Planner(self.seed, self.read(conn)), name):
+                        self.put(conn, 'activities', record)
 
     def initialize(self):
         with closing(self.connect()) as conn, conn:
@@ -220,6 +240,47 @@ class Store:
                 if collection == 'restore':
                     return self.restore(conn,data)
                 planner = Planner(self.seed, self.read(conn))
+                if collection == 'subject-colours':
+                    chosen = data.get('set')
+                    if chosen not in colours.SETS:
+                        raise ValueError('Choose a lesson colour set.')
+                    records = [item for item in planner.subjects.values() if item.get('selected') is not False]
+                    for item, colour in zip(records, colours.assign(len(records), chosen)):
+                        self.put(conn, 'activities', {**item, 'id': item['code'], 'colour': colour})
+                    return {'changed': len(records)}
+                if collection == 'add-class':
+                    name = str(data.get('name', '')).strip().upper()
+                    teaches = data.get('teaches') if isinstance(data.get('teaches'), list) else []
+                    records = school.add_class(planner, name, teaches)
+                    for record in records:
+                        self.put(conn, 'activities', record)
+                    updated = Planner(self.seed, self.read(conn))
+                    if data.get('home') or not school.grade_of(updated.timetable.get('class_group', '')):
+                        self.put(conn, 'timetables', {**updated.timetable, 'id': 'local', 'class_group': name})
+                    return {'name': name, 'changed': len(records)}
+                if collection == 'home-class':
+                    name = data.get('name')
+                    if not school.grade_of(name):
+                        raise ValueError('Choose one of your classes.')
+                    self.put(conn, 'timetables', {**planner.timetable, 'id': 'local', 'class_group': name,
+                                                  'revision': planner.timetable['revision'] + 1})
+                    return {'name': name}
+                if collection in ('hide-activity', 'delete-activity'):
+                    code = data.get('code')
+                    item = planner.subjects.get(code)
+                    if not item:
+                        raise ValueError('That subject or activity no longer exists.')
+                    if planner.on_timetable(code):
+                        self.put(conn, 'timetables', planner.without(code))
+                        planner = Planner(self.seed, self.read(conn))
+                    if collection == 'hide-activity':
+                        self.put(conn, 'activities', {**item, 'id': code, 'selected': data.get('show') is True})
+                        return {'code': code}
+                    planner.validate_change('activities', {'id': code, 'code': code, 'delete': True})
+                    conn.execute("DELETE FROM records WHERE collection='activities' AND id=?", (code,))
+                    if item['code'] in {a['code'] for a in self.seed['subjects']}:
+                        raise ValueError('This subject is part of the school setup. Hide it instead.')
+                    return {'code': code}
                 if collection == 'reattach':
                     original, record = planner.reattach(data)
                     self.put(conn, 'plans', record)
@@ -267,9 +328,13 @@ class Planner:
         self.atp_corrections = seed.get('atp_corrections', {})
         self.subjects = {item['code']: item for item in seed['subjects']}
         self.subjects.update(data['activities'])
-        self.timetable = data['timetables'].get('local', {
+        record = data['timetables'].get('local', {
             'id': 'local', 'revision': 0, 'schedule': seed['schedule'],
         })
+        self.grids = grids.load(record, self.subjects)
+        schedule, self.clashes = grids.derive(self.grids, self.subjects)
+        # Older records keep their saved schedule until the timetable is next saved.
+        self.timetable = {**record, **self.grids, **({'schedule': schedule} if 'classes' in record else {})}
 
     def term(self, day):
         return next((term for term in self.seed['terms'] if term['start'] <= day <= term['end']), None)
@@ -307,8 +372,37 @@ class Planner:
         periods['after_school'] = {'boundary': bells[-1]['end']}
         return {key: {'label': DUTY_LABELS[key], **period} for key, period in periods.items()}
 
-    def duties_for(self, rotation, weekday):
-        saved = self.timetable.get('duties', {}).get(rotation)
+    def class_group(self):
+        return self.grids['class_group']
+
+    def on_timetable(self, code):
+        entered = [*self.grids['classes'].values(), *self.grids['overlays'].values(), self.grids['own']]
+        in_grid = any(code in day for grid in entered for days in grid.values() for day in days)
+        duties = [self.timetable.get('duties', {}), *self.timetable.get('term_duties', {}).values()]
+        return in_grid or any(a.get('code') == code for d in duties for week in d.values() for day in week for a in day.values())
+
+    def without(self, code):
+        """The saved timetable record with one subject or activity cleared from it."""
+        clear = lambda grid: {r: [[None if c == code else c for c in day] for day in days] for r, days in grid.items()}
+        entered = {'classes': {n: clear(g) for n, g in self.grids['classes'].items()},
+                   'overlays': {n: clear(g) for n, g in self.grids['overlays'].items()},
+                   'own': clear(self.grids['own']), 'class_group': self.class_group()}
+        strip = lambda duties: {r: [{k: a for k, a in day.items() if a.get('code') != code} for day in week] for r, week in duties.items()}
+        return {**self.timetable, **entered, 'id': 'local', 'schedule': grids.derive(entered, self.subjects)[0],
+                'duties': strip(self.timetable.get('duties', {})),
+                'term_duties': {k: strip(v) for k, v in self.timetable.get('term_duties', {}).items()},
+                'revision': self.timetable['revision'] + 1}
+
+    def in_class(self, subject):
+        """Whether a subject belongs to the class timetable (and so occupies that class)."""
+        return subject['grid'] == 'Class' and (not self.class_group() or subject['group'] == self.class_group())
+
+    def term_duties(self, term):
+        saved = self.timetable.get('term_duties', {})
+        return saved[str(term)] if str(term) in saved else self.timetable.get('duties', {})
+
+    def duties_for(self, rotation, weekday, term=None):
+        saved = self.term_duties(term).get(rotation)
         if not saved:
             return []
         result = []
@@ -316,7 +410,7 @@ class Planner:
             assignment = saved[weekday].get(key)
             if assignment:
                 result.append({'kind': 'duty', 'period': key, 'label': period['label'],
-                               'name': self.subjects[assignment['code']]['name'],
+                               'name': assignment.get('name') or self.subjects[assignment['code']]['name'],
                                'start': period.get('start') or assignment.get('start', ''),
                                'end': period.get('end') or assignment.get('end', '')})
         return result
@@ -335,11 +429,13 @@ class Planner:
                     raise ValueError('Choose a duty period available on that day.')
                 normalized = {}
                 for key, assignment in assignments.items():
-                    if not isinstance(assignment, dict) or set(assignment) - {'code', 'start', 'end'}:
-                        raise ValueError('Choose an activity for the duty.')
-                    code = assignment.get('code')
-                    if not isinstance(code, str) or code not in subjects or subjects[code]['grid'] != 'Other':
-                        raise ValueError('Use an activity from Other teaching and duties.')
+                    if not isinstance(assignment, dict) or set(assignment) - {'code', 'name', 'start', 'end'}:
+                        raise ValueError('Name the duty.')
+                    code, name = assignment.get('code'), assignment.get('name', '')
+                    if not isinstance(name, str) or len(name.strip()) > 60:
+                        raise ValueError('Use up to 60 characters for a duty.')
+                    if not name.strip() and (not isinstance(code, str) or code not in subjects):
+                        raise ValueError('Name the duty.')
                     period = periods[key]
                     start, end = assignment.get('start', ''), assignment.get('end', '')
                     if not isinstance(start, str) or not isinstance(end, str):
@@ -350,7 +446,8 @@ class Planner:
                         if not valid or start >= end or not fits:
                             day = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday')[weekday]
                             raise ValueError(f"Week {rotation}, {day}, {period['label']}: enter both times outside the school day.")
-                    normalized[key] = {'code': code, 'start': start, 'end': end} if 'boundary' in period else {'code': code}
+                    kept = {'name': name.strip()} if name.strip() else {'code': code}
+                    normalized[key] = {**kept, 'start': start, 'end': end} if 'boundary' in period else kept
                 result[rotation].append(normalized)
         return result
 
@@ -359,30 +456,54 @@ class Planner:
             return []
         blocks = self.timetable['schedule'][rotation][weekday]
         result = []
+        overlays = self.grids['overlays']
+        shown = (view.partition(':')[2] or self.class_group()) if view.startswith('class') else ''
+        grid = self.grids['classes'].get(shown)
         for bell in self.bells(weekday):
-            block = blocks[bell['slot'] - 1]
-            codes = [block['class_code']] if view == 'class' else [
-                code for code in (block['class_code'], block['other_code'])
-                if code and self.subjects[code]['teaches']
-            ]
-            rows = [self.subjects[code] for code in codes if code] if not bell['activity'] else []
-            if not rows:
-                rows = [{'code': '', 'name': bell['activity'] or 'Open period', 'group': ''}]
+            slot = bell['slot'] - 1
+            block = blocks[slot]
+            if bell['activity']:
+                codes = []
+            elif view.startswith('class'):
+                codes = [grid[rotation][weekday][slot]] if grid else []
+                codes = [code for code in codes if code in self.subjects]
+            else:
+                codes = [code for code in dict.fromkeys((block['class_code'], block['other_code']))
+                         if code in self.subjects and self.subjects[code]['teaches']]
+            rows = [self.subjects[code] for code in codes] or [None]
             for subject in rows:
+                group = shown or (subject['group'] if subject else '')
+                extra = overlays.get(group, {}).get(rotation)
+                extra = self.subjects.get(extra[weekday][slot]) if extra and not bell['activity'] else None
+                if extra and subject and extra['code'] == subject['code']:
+                    extra = None
+                if not subject and extra and view.startswith('class'):
+                    subject, extra = extra, None
+                if not subject:
+                    subject = {'code': '', 'name': bell['activity'] or 'Open period', 'group': ''}
+                    extra = None
                 code = subject['code']
                 kind = 'lesson' if code else ('fixed' if bell['activity'] else 'open')
                 entry = {
                     'code': code, 'name': subject['name'], 'group': subject['group'], 'grid': subject.get('grid'),
                     'start': bell['start'], 'end': bell['end'], 'slot': bell['slot'],
-                    'blocks': 1, 'kind': kind,
+                    'blocks': 1, 'kind': kind, 'extras': [extra] if extra else [],
                 }
                 last = result[-1] if result else None
                 if (code and last and last['code'] == code and last['blocks'] < 2
                         and last['end'] == entry['start']):
                     last['end'] = entry['end']
                     last['blocks'] += 1
+                    last['extras'] += [x for x in entry['extras'] if x not in last['extras']]
                 else:
                     result.append(entry)
+        for entry in result:
+            extras = entry.pop('extras')
+            if extras:
+                short = lambda item: item.get('short_code') or item['code']
+                entry['label'] = '/'.join([short(x) for x in extras] + [short(self.subjects[entry['code']])])
+                entry['name'] = ' / '.join([x['name'] for x in extras] + [entry['name']])
+                entry['overlay'] = [x['code'] for x in extras]
         return result
 
     def original(self, key):
@@ -422,7 +543,7 @@ class Planner:
             try:
                 entry = self.original(key)
                 subject = self.subjects[entry['code']]
-                if view == 'class' and subject['grid'] != 'Class':
+                if view == 'class' and not self.in_class(subject):
                     continue
                 entry = self.positioned(entry, day, move['slot'])
             except ValueError:
@@ -452,7 +573,8 @@ class Planner:
                 'class_items': self.lesson_on(day_key, 'class') if day.year == self.year else [],
                 'items': self.lesson_on(day_key) if day.year == self.year else [],
                 'bells': self.bells(offset),
-                'duties': self.duties_for(self.rotation_for(day), offset) if day.year == self.year and not closed else [],
+                'duties': self.duties_for(self.rotation_for(day), offset, (self.term(day.isoformat()) or {}).get('number'))
+                if day.year == self.year and not closed else [],
             })
         term = next((self.term(item['date']) for item in days if self.term(item['date'])), None)
         week_number = None
@@ -494,24 +616,28 @@ class Planner:
         info['events'] = [self.event_details(event) for event in info['events']]
         info['timetable'] = self.timetable
         info['duty_periods'] = [self.duty_periods(weekday) for weekday in (0, 4)]
-        info['duty_patterns'] = {rotation: [self.duties_for(rotation, day) for day in range(5)]
-                                 for rotation in ('A', 'B')}
+        info['duty_patterns'] = {term: {rotation: [self.duties_for(rotation, day, term) for day in range(5)]
+                                        for rotation in ('A', 'B')} for term in (1, 2, 3, 4)}
+        info['term_duties'] = {term: self.term_duties(term) for term in (1, 2, 3, 4)}
+        info['colour_sets'] = colours.SETS
         info['settings'] = self.data['settings']
+        classes = sorted({item['group'] for item in self.subjects.values()
+                          if grids.kind(item) == 'subject' and item.get('selected') is not False},
+                         key=lambda name: (0 if name[0] == 'R' else int(re.match(r'\d+', name)[0]), name))
+        info['classes'] = classes
+        info['caps'] = [[grade, school.subjects_for(grade)] for grade in ('R', *map(str, range(1, 13)))]
+        info['grids'] = self.grids
+        info['next_colour'] = colours.pick(item.get('colour') for item in self.subjects.values())
         info['patterns'] = {
             rotation: {view: [self.template(rotation, weekday, view) for weekday in range(5)]
-                       for view in ('class', 'teacher')}
+                       for view in ('class', 'teacher', *('class:' + name for name in classes))}
             for rotation in ('A', 'B')
         }
-        allocations = {}
-        for code, subject in self.subjects.items():
-            totals = {}
-            for rot in ('A', 'B'):
-                blocks = [item for day in info['patterns'][rot][
-                    'class' if subject['grid'] == 'Class' else 'teacher'
-                ] for item in day if item['code'] == code]
-                totals[rot] = {'blocks': sum(it['blocks'] for it in blocks),
-                               'minutes': sum(minutes(it['start'], it['end']) for it in blocks)}
-            allocations[code] = totals
+        totals = grids.counts(self.grids, self.subjects)
+        length = lambda weekday, slot: next((minutes(bell['start'], bell['end'])
+                                             for bell in self.bells(weekday) if bell['slot'] == slot + 1), 0)
+        allocations = {code: {rot: {'blocks': len(cells), 'minutes': sum(length(*cell) for cell in cells)}
+                              for rot, cells in found.items()} for code, found in totals.items()}
         info['allocations'] = allocations
         return info
 
@@ -656,7 +782,7 @@ class Planner:
             raise ValueError('Choose a normal teaching day.')
         subject = self.subjects[original['code']]
         busy = self.lesson_on(day)
-        if subject['grid'] == 'Class':
+        if self.in_class(subject):
             busy += self.lesson_on(day, 'class')
         for item in busy:
             if item.get('id') == key:
@@ -665,43 +791,38 @@ class Planner:
                 raise ValueError(f"This overlaps {item['name']} at {item['start']}–{item['end']}.")
         return original
 
-    def validate_timetable(self, schedule, activities=None):
-        proposed_data = {**self.data, 'timetables': {'local': {'schedule': schedule}}}
+    def validate_timetable(self, entered=None, activities=None):
+        """Check the entered grids (by default the saved ones) against the subject list."""
+        entered = entered or self.grids
+        proposed_data = {**self.data, 'timetables': {'local': {**entered, 'schedule': self.seed['schedule'], 'revision': 0}}}
         if activities is not None:
             proposed_data['activities'] = activities
         proposed = Planner(self.seed, proposed_data)
-        self.validate_duties(self.timetable.get('duties', {}), proposed.subjects)
-        if not isinstance(schedule, dict) or set(schedule) != {'A', 'B'}:
-            raise ValueError('Provide both Week A and Week B.')
-        for rotation, days in schedule.items():
-            if not isinstance(days, list) or len(days) != 5:
-                raise ValueError('A timetable must include Monday to Friday.')
-            for weekday, blocks in enumerate(days):
-                if not isinstance(blocks, list) or len(blocks) != 14:
-                    raise ValueError('Each day must include all timetable slots.')
-                bells = {bell['slot']: bell for bell in self.bells(weekday)}
-                for slot, block in enumerate(blocks, 1):
-                    if (not isinstance(block, dict)
-                            or set(block) != {'slot', 'class_code', 'other_code'}
-                            or block['slot'] != slot):
-                        raise ValueError('A timetable slot has invalid data.')
-                    assigned = []
-                    for key, grid in (('class_code', 'Class'), ('other_code', 'Other')):
-                        code = block[key]
-                        if code is None:
-                            continue
-                        subject = proposed.subjects.get(code) if isinstance(code, str) else None
-                        if not subject or subject['grid'] != grid:
-                            raise ValueError('Choose an activity that belongs to this timetable grid.')
-                        assigned.append(subject)
-                    if not assigned:
-                        continue
-                    day = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday')[weekday]
-                    place = f"Week {rotation}, {day}, slot {slot}"
-                    if slot not in bells or bells[slot]['activity']:
-                        raise ValueError(f'{place} is reserved or outside teaching hours.')
-                    if sum(subject['teaches'] for subject in assigned) > 1:
-                        raise ValueError(f'{place}: {assigned[0]["name"]} clashes with {assigned[1]["name"]}.')
+        for duties in [self.timetable.get('duties', {}), *self.timetable.get('term_duties', {}).values()]:
+            self.validate_duties(duties, proposed.subjects)
+        names = {'classes': entered['classes'], 'overlays': entered['overlays'], 'own': {'': entered['own']}}
+        for part, group in names.items():
+            if not isinstance(group, dict):
+                raise ValueError('The timetable has invalid data.')
+            for name, grid in group.items():
+                if (not isinstance(grid, dict) or set(grid) != {'A', 'B'}
+                        or any(not isinstance(days, list) or len(days) != 5 for days in grid.values())
+                        or any(not isinstance(day, list) or len(day) != 14 for days in grid.values() for day in days)):
+                    raise ValueError('A timetable must include Week A and Week B, Monday to Friday.')
+                for rotation, days in grid.items():
+                    for weekday, blocks in enumerate(days):
+                        bells = {bell['slot']: bell for bell in self.bells(weekday)}
+                        for slot, code in enumerate(blocks, 1):
+                            if code is None:
+                                continue
+                            if not isinstance(code, str) or code not in proposed.subjects:
+                                raise ValueError('Choose a subject from your subject list.')
+                            if slot not in bells or bells[slot]['activity']:
+                                raise ValueError(f'Week {rotation}, {grids.DAYS[weekday]}, slot {slot} is reserved or outside teaching hours.')
+        for rotation, weekday, slot, codes in proposed.clashes:
+            start = next(bell['start'] for bell in self.bells(weekday) if bell['slot'] == slot + 1)
+            described = ' and '.join(f"{proposed.subjects[c]['name']} ({proposed.subjects[c]['group']})" for c in codes)
+            raise ValueError(f'Week {rotation}, {grids.DAYS[weekday]} at {start}: you would be teaching {described} at once.')
         for key, move in self.data['moves'].items():
             try:
                 original = self.original(key)
@@ -786,10 +907,34 @@ class Planner:
         if collection == 'timetables':
             if value.get('revision') != self.timetable['revision']:
                 raise ValueError('The timetable has changed in another tab. Reload before editing.')
-            schedule = value.get('schedule')
-            self.validate_timetable(schedule)
+            class_group = value.get('class_group', self.class_group())
+            if not isinstance(class_group, str) or len(class_group) > 80:
+                raise ValueError('Choose the class for the class timetable.')
+            if 'classes' in value:
+                entered = {'classes': value.get('classes'), 'overlays': value.get('overlays', {}),
+                           'own': value.get('own') or grids.empty(), 'class_group': class_group}
+            else:
+                # A single schedule (Excel import): my lessons come from it; other teachers' stay.
+                schedule = value.get('schedule')
+                if (not isinstance(schedule, dict) or set(schedule) != {'A', 'B'}
+                        or any(not isinstance(days, list) or len(days) != 5 for days in schedule.values())
+                        or any(not isinstance(day, list) or len(day) != 14 for days in schedule.values() for day in days)):
+                    raise ValueError('Provide both Week A and Week B, Monday to Friday.')
+                entered = grids.from_schedule(schedule, self.subjects)
+                for name, grid in self.grids['classes'].items():
+                    target = entered['classes'].setdefault(name, grids.empty())
+                    for r, d, s in grids.positions():
+                        code = grid[r][d][s]
+                        if code and name != class_group and not self.subjects.get(code, {}).get('teaches') and not target[r][d][s]:
+                            target[r][d][s] = code
+                entered.update(overlays=self.grids['overlays'], class_group=class_group)
+            self.validate_timetable(entered)
             duties = self.validate_duties(value.get('duties', self.timetable.get('duties', {})), self.subjects)
-            return {'id': 'local', 'schedule': schedule, 'duties': duties,
+            terms = value.get('term_duties', self.timetable.get('term_duties', {}))
+            if not isinstance(terms, dict) or {str(k) for k in terms} - {'1', '2', '3', '4'}:
+                raise ValueError('Duties belong to Terms 1 to 4.')
+            return {'id': 'local', **entered, 'schedule': grids.derive(entered, self.subjects)[0], 'duties': duties,
+                    'term_duties': {str(k): self.validate_duties(v, self.subjects) for k, v in terms.items()},
                     'revision': self.timetable['revision'] + 1}, False
 
         if collection == 'activities':
@@ -800,18 +945,31 @@ class Planner:
             if (key and (key != code or not existing)) or (not key and existing):
                 raise ValueError('Choose a new activity code. Existing codes stay the same.')
             if remove:
-                scheduled=any(code in (b.get('class_code'),b.get('other_code')) for week in self.timetable['schedule'].values() for day in week for b in day)
-                duty=any(a['code']==code for week in self.timetable.get('duties',{}).values() for day in week for a in day.values())
-                linked=any(r.get('code')==code or k.endswith(':'+code) for coll in ('assessments','plans','moves','topics') for k,r in self.data[coll].items())
-                if scheduled or duty or linked:raise ValueError('This activity has timetable slots or saved work. Remove its assignments first, or hide a catalogue subject in My teaching subjects.')
-                return {'id':code},True
+                if self.on_timetable(code):
+                    raise ValueError('This is still on the timetable. Choose "Delete and clear from timetable".')
+                saved = {'plans': 'lesson plan', 'moves': 'moved lesson', 'topics': 'teaching plan topic', 'assessments': 'assessment'}
+                linked = [f'{n} {label}{"s" if n > 1 else ""}' for coll, label in saved.items()
+                          if (n := sum(r.get('code') == code or k.endswith(':' + code) for k, r in self.data[coll].items()))]
+                if linked:
+                    raise ValueError(f'{existing["name"]} has {", ".join(linked)}, so it cannot be deleted. Choose "Hide" to take it off your lists and keep that work.')
+                return {'id': code}, True
             grid = choice('grid', ('Class', 'Other'))
             previous=existing or {}
             alias=(value.get('short_code') or previous.get('short_code') or code).strip().upper()
             if not re.fullmatch(r'[A-Z0-9][A-Z0-9-]{0,11}',alias):raise ValueError('Use up to 12 letters, digits or hyphens for the activity code.')
             colour=value.get('colour',previous.get('colour',''))
             if colour and not re.fullmatch(r'#[a-fA-F0-9]{6}',colour):raise ValueError('Choose a valid subject colour.')
+            if not colour:colour=colours.pick(a.get('colour') for k,a in self.subjects.items() if k!=code)
             target = field('required', 8)
+            hours = str(value.get('hours') or '').strip()
+            if hours:
+                if not re.fullmatch(r'\d{1,2}(?:\.\d{1,2})?', hours) or float(hours) * 4 % 1:
+                    raise ValueError('Enter the weekly hours, for example 4 or 4.5.')
+                target = str(float(hours) * 2)
+            addon = value.get('addon', previous.get('addon', False)) in (True, 'true')
+            towards = value.get('counts_towards', previous.get('counts_towards', ''))
+            if not isinstance(towards, str) or len(towards) > 60:
+                raise ValueError('Choose the subject this activity counts towards.')
             required = None
             if target:
                 if not re.fullmatch(r'\d{1,3}(?:\.5|\.0)?', target):
@@ -819,16 +977,18 @@ class Planner:
                 required = float(target)
             record = dict(id=code, code=code, name=field('name', 100, True),
                           group=field('group', 80, True), grid=grid,
-                          teaches=grid == 'Other' or value.get('teaches') is True,
+                          teaches=value.get('teaches') in (True, 'on', 'true') or (grid == 'Other' and not addon),
                           required=required,
-                          basis=existing['basis'] if existing and required == existing['required']
+                          basis=existing.get('basis', '') if existing and required == existing.get('required')
                           else 'Teacher target' if required is not None else '')
             record.update({k:previous[k] for k in ('template','phase','catalogue_group','selected') if k in previous})
+            if addon:
+                record.update(addon=True, counts_towards=towards.strip().upper())
             record.update(short_code=alias,colour=colour)
             if grid == 'Other' and existing and existing.get('duty'):
                 record['duty'] = True
             if validate_dependencies:
-                self.validate_timetable(self.timetable['schedule'], {**self.data['activities'], code: record})
+                self.validate_timetable(activities={**self.data['activities'], code: record})
             return record, False
 
         if collection == 'settings':

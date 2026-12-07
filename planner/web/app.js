@@ -254,11 +254,13 @@ function timetablePage() {
     <div class="day-list">${day.map(item => item.kind === "lesson"
       ? `<div class="lesson-card tone-${safe(item.code)}${lessonStatusClass(item.plan)}"><time>${timeRange(item)}</time><strong>${safe(item.name)}</strong><small>${safe(item.group)}</small></div>`
       : `<span class="fixed-entry">${timeRange(item)} · ${safe(item.name)}</span>`).join("")}</div></section>`).join("");
-  const rows = myActivities().map(subject => {
+  const shown = ui.timetable.startsWith("class:") ? classSubjects(ui.timetable.slice(6))
+    : myActivities().filter(item => item.teaches && (item.required != null || onTimetable(item.code)));
+  const rows = shown.map(subject => {
     const {A, B} = state.allocations[subject.code];
-    const scheduled = (A.blocks + B.blocks) / 2;
-    return `<tr><th scope="row">${safe(subject.name)}</th><td>${A.blocks} · ${A.minutes} min</td><td>${B.blocks} · ${B.minutes} min</td>
-      <td>${scheduled}</td><td>${subject.required ?? "—"}</td><td>${safe(subject.basis || "—")}</td></tr>`;
+    const placed = (A.blocks + B.blocks) / 2;
+    return `<tr><th scope="row">${safe(subject.name)} <small>${safe(ui.timetable === "teacher" ? subject.group : "")}</small></th><td>${A.blocks / 2}</td><td>${B.blocks / 2}</td>
+      <td>${placed}</td><td>${subject.required ?? "—"}</td><td>${subject.required == null ? "—" : placed === subject.required ? "✓" : placed > subject.required ? `${placed - subject.required} h over` : `${subject.required - placed} h short`}</td></tr>`;
   }).join("");
   const printing = excelLink("timetable", ui.rotation, ui.timetable)
     + button("Print timetable", "show-report", {icon: "print", value: "timetable"});
@@ -266,15 +268,15 @@ function timetablePage() {
   return `${title("Timetable", "Compare the recurring timetable and its two-week allocations.", colourToggle(ui.timetable)+ printing + editing)}
     <section class="panel"><div class="panel-title"><div class="actions">
       ${chips("Rotation week", "rotation", [["A", "Week A"], ["B", "Week B"]], ui.rotation)}
-      ${chips("Timetable view", "timetable", cycleViews, ui.timetable)}
+      ${chips("Timetable view", "timetable", cycleViews(), ui.timetable)}
     </div></div>${state.form_bells
       ? `<div class="sheet-scroll timetable-form-screen" tabindex="0" aria-label="Timetable for Week ${ui.rotation}">${timetableForm(ui.rotation, ui.timetable)}</div>`
       : `<div class="board">${pattern}</div>`}</section>
     ${ui.timetable === "teacher" ? recurringDuties(ui.rotation) : ""}
-    <section class="panel spaced"><div class="panel-title"><h2>Cycle allocations</h2></div><div class="sheet-scroll">
-      <table><thead><tr><th scope="col">Subject</th><th scope="col">Week A blocks / time</th><th scope="col">Week B blocks / time</th>
-      <th scope="col">Scheduled lessons</th><th scope="col">Required lessons</th><th scope="col">Requirement basis</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="footnote">Two teaching blocks count as one lesson.</p></section>`;
+    <section class="panel spaced"><div class="panel-title"><h2>Hours over the two weeks</h2></div><div class="sheet-scroll">
+      <table><thead><tr><th scope="col">Subject</th><th scope="col">Week A hours</th><th scope="col">Week B hours</th>
+      <th scope="col">Total</th><th scope="col">Required</th><th scope="col"></th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="footnote">Library counts towards English and Music towards Creative Arts.</p></section>`;
 }
 
 function monthShift(day, offset) {
@@ -618,7 +620,7 @@ function timetableForm(week, view) {
         const irregular = !headers.some(bell => bell.slot === item.slot && bell.span === item.blocks);
         const className = item.kind === "fixed" ? "fixed-band" : "";
         const group = view === "teacher" && item.group ? `<small>${safe(item.group)}</small>` : "";
-        return `<td colspan="${item.blocks}" class="${className}" title="${safe(item.name)}" data-surface="${view}" data-swatch="${safe(item.code||"")}"><strong>${safe(item.kind==="lesson"?displayCode(item.code):item.kind === "open" ? "" : item.name)}</strong>${group}
+        return `<td colspan="${item.blocks}" class="${className}" title="${safe(item.name)}" data-surface="${view}" data-swatch="${safe(item.code||"")}"><strong>${safe(item.kind==="lesson"?item.label||displayCode(item.code):item.kind === "open" ? "" : item.name)}</strong>${group}
           ${item.kind === "lesson" && irregular ? `<small>${timeRange(item)}</small>` : ""}</td>`;
       }).join("");
       const outside = headers.find(bell => !bell.time);
@@ -637,7 +639,7 @@ function weeklyLesson(lesson, day) {
   const group = lesson.group ?? previousGroup ?? "";
   const oldSubject = lesson.heading === lesson.subject ? safe(lesson.subject)
     : `<span class="weekly-subject-screen">${safe(lesson.subject)}</span><span class="weekly-subject-print">${safe(lesson.heading)}</span>`;
-  const wkCode=lesson.id?.split(":").pop()||"";const subject=wkCode?safe(displayCode(wkCode)):oldSubject;
+  const wkCode=lesson.id?.split(":").pop()||"";const subject=wkCode?safe(lesson.label||displayCode(wkCode)):oldSubject;
   const content = `<span class="weekly-lesson-heading" title="${safe(lesson.subject)}" data-swatch="${safe(wkCode)}"><strong>${subject}${lesson.merged ? mergedBadge : ""}${lesson.attention ? ' <span class="lesson-attention" title="Reflection or notes saved">⚠</span>' : ""}</strong>
     ${group ? `<small title="${safe(group)}">${safe(group)}</small>` : ""}</span>${details
     ? `<span class="weekly-details">${details}</span>` : ""}`;
@@ -830,7 +832,7 @@ function weeklyPage() {
 
 function reportTimetable() {
   const rotations = ui.printRotation === "both" ? ["A", "B"] : [ui.printRotation];
-  const view = cycleViews.find(([key]) => key === ui.printView)[1];
+  const view = cycleViews().find(([key]) => key === ui.printView)[1];
   if (state.form_bells) return rotations.map(rotation => `<section class="paper-cycle">
     ${paperHeader(`${view} — Week ${rotation}`, "")}
     <div class="sheet-scroll">${timetableForm(rotation, ui.printView)}</div>
@@ -960,7 +962,7 @@ function reportsPage() {
   const specs = {
     daily: [reportDaily, dailyContext, dateField(), "portrait", dateButtons("day")],
     weekly: [weeklyPreview, `${weekLabel()} · Week ${week.rotation}`, "", week.form ? "portrait" : "landscape"],
-    timetable: [reportTimetable, "", selector("Timetable view", "printView", cycleViews, ui.printView)
+    timetable: [reportTimetable, "", selector("Timetable view", "printView", cycleViews(), ui.printView)
       + selector("Rotation to print", "printRotation", [["both", "Weeks A and B"], ["A", "Week A"], ["B", "Week B"]], ui.printRotation), "landscape"],
     month: [reportMonth, "", calendarControls(), "landscape", monthButtons()],
     year: [reportYear, String(state.year), "", "landscape"],
@@ -1131,32 +1133,33 @@ const themeDefaults = {mode: "system", font: "default", size: "16", scale: "100"
 const themeColours = {accent: "Accent", canvas: "Page background", paper: "Panel background",
   ink: "Text", muted: "Secondary text", sidebar: "Navigation"};
 const themePalettes = {
-  light: {accent: "#176153", canvas: "#f1f4f8", paper: "#ffffff", ink: "#162f2c", muted: "#4e665f", sidebar: "#142c50"},
-  dark: {accent: "#8ad8bf", canvas: "#142034", paper: "#202f44", ink: "#eff5fa", muted: "#b5c6d5", sidebar: "#101e34"},
+  light: {accent: "#256b48", canvas: "#f4f6f9", paper: "#ffffff", ink: "#172033", muted: "#515c70", sidebar: "#172a4d"},
+  dark: {accent: "#7fd3a6", canvas: "#0f1522", paper: "#1a2233", ink: "#eef2f8", muted: "#aeb9cc", sidebar: "#0b101b"},
 };
 const themePresets = {
-  "School colours": themePalettes,
-  "Ocean Blue": {
-    light: {accent: "#205c96", canvas: "#edf4fa", paper: "#fbfdff", ink: "#182e46", muted: "#475f76", sidebar: "#193851"},
-    dark: {accent: "#93caff", canvas: "#101a2a", paper: "#1b2a3d", ink: "#e6f1fb", muted: "#b0c5db", sidebar: "#111f33"},
+  "Wartburg": themePalettes,
+  "Slate": {
+    light: {accent: "#2f5bd3", canvas: "#f5f6f8", paper: "#ffffff", ink: "#1b1f27", muted: "#555d6b", sidebar: "#1f2530"},
+    dark: {accent: "#93b0ff", canvas: "#121418", paper: "#1d2026", ink: "#eef0f4", muted: "#adb4c1", sidebar: "#0d0f12"},
   },
-  "Plum": {
-    light: {accent: "#714188", canvas: "#f4eff8", paper: "#fefbff", ink: "#352540", muted: "#695773", sidebar: "#402c50"},
-    dark: {accent: "#dfb0fa", canvas: "#201627", paper: "#302337", ink: "#f6ebfa", muted: "#cbb6d3", sidebar: "#24192d"},
+  "Ocean": {
+    light: {accent: "#07708f", canvas: "#f2f7f9", paper: "#ffffff", ink: "#10242d", muted: "#4a626d", sidebar: "#0c3446"},
+    dark: {accent: "#6fd0e8", canvas: "#0b161c", paper: "#15242c", ink: "#e8f4f8", muted: "#a3bfca", sidebar: "#081117"},
   },
-  "Terracotta": {
-    light: {accent: "#913d29", canvas: "#faf0e8", paper: "#fffaf5", ink: "#3e2b24", muted: "#72564a", sidebar: "#50352c"},
-    dark: {accent: "#ffb39a", canvas: "#231915", paper: "#352720", ink: "#fbece2", muted: "#d3baad", sidebar: "#281e1a"},
+  "Forest": {
+    light: {accent: "#3d6b2c", canvas: "#f5f6f1", paper: "#ffffff", ink: "#1d2419", muted: "#57614f", sidebar: "#213524"},
+    dark: {accent: "#a9d78f", canvas: "#11160f", paper: "#1b2318", ink: "#eff4ea", muted: "#b1bfa8", sidebar: "#0c100b"},
   },
-  "Graphite": {
-    light: {accent: "#405466", canvas: "#eef1f3", paper: "#fcfdfe", ink: "#232c34", muted: "#4e5d69", sidebar: "#293743"},
-    dark: {accent: "#afcbe3", canvas: "#161a1e", paper: "#232a30", ink: "#eef2f5", muted: "#b9c5ce", sidebar: "#191e24"},
+  "Midnight": {
+    light: {accent: "#4a47c4", canvas: "#f4f4fa", paper: "#ffffff", ink: "#191a2e", muted: "#545673", sidebar: "#151735"},
+    dark: {accent: "#aeadff", canvas: "#0e0f1c", paper: "#191a2c", ink: "#eeeefa", muted: "#b0b1cc", sidebar: "#090a14"},
   },
   "High Contrast": {
-    light: {accent: "#003d83", canvas: "#ffffff", paper: "#ffffff", ink: "#111111", muted: "#383838", sidebar: "#10253c"},
-    dark: {accent: "#ffe582", canvas: "#090909", paper: "#191919", ink: "#ffffff", muted: "#dedede", sidebar: "#101010"},
+    light: {accent: "#003d83", canvas: "#ffffff", paper: "#ffffff", ink: "#111111", muted: "#333333", sidebar: "#0a1e33"},
+    dark: {accent: "#ffe066", canvas: "#000000", paper: "#141414", ink: "#ffffff", muted: "#e0e0e0", sidebar: "#000000"},
   },
 };
+const themeNotes = {"Wartburg": "School navy and green", "Slate": "Neutral grey with blue", "Ocean": "Clear blue and teal", "Forest": "Calm deep green", "Midnight": "Deep blue with indigo", "High Contrast": "Strongest text contrast"};
 const paletteKey = "teacher-planner-saved-palettes";
 let savedPalettes = [];
 try {
@@ -1217,19 +1220,29 @@ function applyPalette(form, palette, name = "") {
   }
   form.elements.paletteName.value = name;
   form.elements.savedPalette.value = name;
-  form.elements.presetPalette.value = currentPreset();
+  for (const card of form.querySelectorAll("[data-theme-card]")) {
+    card.setAttribute("aria-pressed", String(card.dataset.themeCard === currentPreset()));
+  }
   storeTheme();
 }
 
 function paletteLibrary() {
-  return `<fieldset><legend>Colour palettes</legend>
+  const mode = appearance(), chosen = currentPreset();
+  const cards = Object.entries(themePresets).map(([name, palette]) => {
+    const c = palette[mode];
+    return `<button type="button" class="theme-card" data-theme-card="${name}" aria-pressed="${name === chosen}">
+      <span class="theme-preview" data-bg="${c.canvas}"><i data-bg="${c.sidebar}"></i>
+        <em data-bg="${c.paper}" data-fg="${c.ink}"><b data-bg="${c.accent}"></b>Aa</em></span>
+      <strong>${name}</strong><small>${themeNotes[name]}</small></button>`;
+  }).join("");
+  return `<fieldset><legend>Choose a theme</legend><div class="theme-cards">${cards}</div></fieldset>
+  <fieldset><legend>Your own palettes</legend>
     <div class="theme-fields palette-library">
-      ${field("Preset palette", "presetPalette", currentPreset(), {choices: [["", "Custom colours"], ...Object.keys(themePresets)]})}
       ${field("Saved palettes", "savedPalette", "", {choices: [["", "Choose a saved palette"], ...savedPalettes.map(({name}) => name)]})}
       ${field("Palette name", "paletteName", "", {limit: 60})}
       <button type="submit" class="button" id="palette-save">Save palette</button>
     </div>
-    <p class="hint">Presets apply both light and dark colours. Edit them below, then save under a name. Saving under an existing name updates that palette.</p>
+    <p class="hint">Adjust the colours below, then save them under a name. Saving under an existing name updates that palette.</p>
   </fieldset>`;
 }
 
@@ -1248,7 +1261,8 @@ function themePage() {
       <fieldset><legend>Appearance and layout</legend><div class="theme-fields">${controls}</div></fieldset>
       ${palettes}
       <button type="button" class="button" id="theme-reset">Restore defaults</button>
-    </form>`;
+    </form>
+    ${lessonColourSets()}`;
 }
 
 document.querySelector("#theme-toggle").addEventListener("click", () => {
@@ -1261,13 +1275,6 @@ preferDark.addEventListener("change", applyTheme);
 app.addEventListener("change", event => {
   if (event.target.form?.id !== "theme-form") return;
   const {name, value} = event.target;
-  if (name === "presetPalette") {
-    if (Object.hasOwn(themePresets, value)) {
-      applyPalette(event.target.form, themePresets[value]);
-      event.target.value = value;
-    }
-    return;
-  }
   if (name === "savedPalette") {
     const saved = savedPalettes.find(item => item.name === value);
     if (saved) applyPalette(event.target.form, saved, saved.name);
@@ -1278,7 +1285,9 @@ app.addEventListener("change", event => {
   else {
     const [mode, colour] = name.split("-");
     theme = {...theme, [mode]: {...theme[mode], [colour]: value}};
-    event.target.form.elements.presetPalette.value = currentPreset();
+    for (const card of event.target.form.querySelectorAll("[data-theme-card]")) {
+      card.setAttribute("aria-pressed", String(card.dataset.themeCard === currentPreset()));
+    }
   }
   storeTheme();
 });
@@ -1661,193 +1670,32 @@ function showOverride() {
 }
 
 const schoolDays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-const cycleViews = [["teacher", "Teaching timetable"], ["class", "Class timetable"]];
+const cycleViews = () => [["teacher", "My teaching timetable"], ...(state.classes.length
+  ? state.classes.map(name => [`class:${name}`, `${name} class timetable`]) : [["class", "Class timetable"]])];
 
 function bellAt(day, slot) {
   return state.bells[day === 4 ? "friday" : "regular"].find(bell => bell.slot === slot);
 }
 
-function startTimetable() {
-  timetableDraft = {
-    baseRevision: state.timetable.revision,
-    schedule: JSON.parse(JSON.stringify(state.timetable.schedule)),
-    duties: JSON.parse(JSON.stringify(state.timetable.duties || {})),
-    bothDutyWeeks: false,
-    grid: "class_code",
-  };
-  for (const rotation of ["A", "B"]) {
-    timetableDraft.duties[rotation] ??= schoolDays.map(() => ({}));
-  }
-  draw();
-}
+const schoolTerms = [1, 2, 3, 4];
 
 function recurringDuties(rotation) {
-  const rows = (state.duty_patterns?.[rotation] || []).map((items, index) => items.length
-    ? `<div><dt>${schoolDays[index]}</dt><dd>${items.map(item => `${safe(dutyLabel(item))} · ${safe(item.name)}`).join("<br>")}</dd></div>` : "").join("");
-  return rows ? panel("Recurring duties", `<dl class="planner-notes">${rows}</dl>`, "clock") : "";
-}
-
-function dutySlot(day, period) {
-  const duties = timetableDraft.duties;
-  const saved = duties[ui.rotation][day][period] || {};
-  const other = duties[ui.rotation === "A" ? "B" : "A"][day][period] || {};
-  const mixed = timetableDraft.bothDutyWeeks && ["code", "start", "end"]
-    .some(key => (saved[key] || "") !== (other[key] || ""));
-  return {saved, mixed};
-}
-
-function setDraftDuty(day, period, field, value) {
-  const {saved, mixed} = dutySlot(day, period);
-  const rotations = timetableDraft.bothDutyWeeks ? ["A", "B"] : [ui.rotation];
-  for (const rotation of rotations) {
-    const slots = timetableDraft.duties[rotation][day];
-    if (field === "code") {
-      if (value) slots[period] = {...(mixed ? {} : saved), code: value};
-      else delete slots[period];
-    } else if (slots[period]) {
-      slots[period][field] = value;
-    }
-  }
-}
-
-function dutyEditor(choices) {
-  const periods = state.duty_periods;
-  if (!periods) return "";
-  const rows = Object.entries(periods[0]).map(([key, reference]) => {
-    const cells = schoolDays.map((day, index) => {
-      const period = periods[index === 4 ? 1 : 0][key];
-      if (!period) return '<td class="edit-fixed">No lunch break</td>';
-      const {saved, mixed} = dutySlot(index, key);
-      const address = `data-duty-period="${key}" data-duty-day="${index}"`;
-      const clock = period.boundary ? `${key === "before_school" ? "Before" : "From"} ${period.boundary}` : timeRange(period);
-      const timeFields = !mixed && saved.code && period.boundary ? `<div class="duty-times">${[["start", "Start"], ["end", "End"]].map(([which, label]) =>
-        `<label>${label}<input type="time" class="input compact" ${address} data-duty-field="${which}"
-          aria-label="${day} ${period.label} ${which} time" value="${safe(saved[which])}"></label>`).join("")}</div>` : "";
-      return `<td><small class="edit-bell">${clock}</small><select class="input compact" ${address} data-duty-field="code"
-        aria-label="${day} ${period.label} duty">${mixed ? '<option selected disabled>Different by week</option>' : ""}
-        ${options(choices, mixed ? null : saved.code || "")}</select>${timeFields}</td>`;
-    }).join("");
-    return `<tr><th scope="row">${reference.label}</th>${cells}</tr>`;
+  const rows = schoolTerms.map(term => {
+    const days = (state.duty_patterns?.[term]?.[rotation] || []).map((items, index) => items.length
+      ? `<div><dt>${schoolDays[index]}</dt><dd>${items.map(item => `${safe(dutyLabel(item))} · ${safe(item.name)}`).join("<br>")}</dd></div>` : "").join("");
+    return days ? `<h3>Term ${term}</h3><dl class="planner-notes">${days}</dl>` : "";
   }).join("");
-  const scope = [[false, `Week ${ui.rotation} only`], [true, "Both weeks"]].map(([both, label]) =>
-    `<button type="button" data-action="draft-duty-scope" data-value="${both}" aria-pressed="${both === timetableDraft.bothDutyWeeks}">${label}</button>`).join("");
-  return `<div class="panel-title duty-editor-heading"><h2>Before school, breaks and after school</h2>
-    <div class="chips" role="group" aria-label="Weeks to edit for duties">${scope}</div></div>
-    ${timetableDraft.bothDutyWeeks ? '<p class="footnote">Changing a duty here sets that slot in both weeks. Slots marked Different by week keep their assignments until you edit them.</p>' : ""}
-    <p class="footnote">Choose an activity for each duty. Add start and end times if needed before or after school. Breaks use the school bell times.</p>
-    <div class="sheet-scroll" tabindex="0" aria-label="Recurring duty assignments"><table class="edit-table duty-table"><thead><tr>
-      <th scope="col">Duty period</th>${schoolDays.map(day => `<th scope="col">${day}</th>`).join("")}
-    </tr></thead><tbody>${rows}</tbody></table></div>`;
+  return rows ? panel(`Duties in Week ${rotation}`, rows, "clock") : "";
 }
 
-function editorTimetable() {
-  const {grid, schedule} = timetableDraft;
-  const roster = myActivities().filter(subject => subject.grid === (grid === "class_code" ? "Class" : "Other"));
-  const activityChoices = [["", "Open"], ...roster.map(subject => [subject.code, subject.name+" · "+subject.group])];
-  const gridTabs = `<div class="chips" role="group" aria-label="Grid to edit">${[
-    ["class_code", "Main class grid"], ["other_code", "Other teaching and duties"],
-  ].map(([key, label]) => `<button type="button" data-action="draft-grid" data-value="${key}" aria-pressed="${grid === key}">${label}</button>`).join("")}</div>`;
-  const rows = schedule[ui.rotation][0].map((_, index) => {
-    const slot = index + 1;
-    const cells = schoolDays.map((name, weekday) => {
-      const bell = bellAt(weekday, slot);
-      if (!bell) return '<td class="edit-fixed">School closed</td>';
-      if (bell.activity) return `<td class="edit-fixed">${weekday === 4 ? `<small>${timeRange(bell)}</small>` : ""}${safe(bell.activity)}</td>`;
-      const selected = schedule[ui.rotation][weekday][index][grid] || "";
-      return `<td>${weekday === 4 ? `<small class="edit-bell">${timeRange(bell)}</small>` : ""}
-        <select class="input compact" aria-label="${name} slot ${slot}, ${timeRange(bell)}" data-slot="${index}" data-weekday="${weekday}">
-        ${options(selected&&!activityChoices.some(([k])=>k===selected)?[...activityChoices,[selected,subjectLabel(selected)+" (saved assignment)"]]:activityChoices, selected)}</select></td>`;
-    }).join("");
-    return `<tr><th scope="row">${slot}</th><td class="edit-time">${timeRange(bellAt(0, slot))}</td>${cells}</tr>`;
-  }).join("");
-  return `${title("Edit timetable", "Choose an activity for each block. Use the same activity in two adjacent teaching blocks for a double lesson.",
-      dataLink("activities"))}
-    <section class="panel">
-      <div class="panel-title"><div class="actions">
-        ${chips("Rotation week", "rotation", [["A", "Week A"], ["B", "Week B"]], ui.rotation)}
-        ${gridTabs}
-      </div>${button("Clear this draft grid", "draft-clear", {kind: "text"})}</div>
-      <p class="footnote">Use the main grid for your class timetable. Use the other grid for lessons with other classes and for duties.
-        Saving updates the recurring pattern for every date in the chosen rotation.</p>
-      <p id="draft-feedback" class="draft-feedback" role="status" hidden></p>
-      ${grid === "other_code" && state.duty_periods ? dutyEditor([["", "No duty"], ...activityChoices.slice(1)])
-        + '<div class="panel-title duty-editor-heading"><h2>Teaching blocks</h2></div>' : ""}
-      <div class="sheet-scroll" tabindex="0" aria-label="Editable timetable grid"><table class="edit-table"><thead><tr>
-        <th scope="col">Slot</th><th scope="col">Mon–Thu bell</th>${schoolDays.map(day => `<th scope="col">${day}</th>`).join("")}
-      </tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="panel-title editor-actions"><p id="draft-save-error" class="form-error" role="alert" hidden></p><div class="actions">
-        ${button("Cancel", "draft-cancel")}${button("Save timetable", "draft-save", {primary: true})}</div></div>
-    </section>
-    <section class="panel spaced"><div class="panel-title"><h2>Activities for this grid</h2>
-      ${button("Add activity", "activity", {icon: "plus"})}</div>
-      <div class="activity-roster">${roster.map(subject => `<div><strong>${safe(displayCode(subject.code))}</strong><span>${safe(subject.name)}
-        <small>${safe(subject.group)}${subject.teaches ? " · On teaching timetable" : ""}</small></span>
-        ${button("Edit", "activity", {value: subject.code})}</div>`).join("")}</div>
-    </section>`;
+
+async function redrawEditor(selector) {
+  const scroll = window.scrollY;
+  await draw();
+  window.scrollTo(0, scroll);
+  if (selector) app.querySelector(selector)?.focus({preventScroll: true});
 }
 
-function timetableClashes() {
-  const taught = new Set(state.subjects.filter(subject => subject.teaches).map(subject => subject.code));
-  const conflicts = [];
-  for (const [rotation, days] of Object.entries(timetableDraft.schedule)) {
-    days.forEach((blocks, day) => blocks.forEach((block, index) => {
-      if (block.other_code && taught.has(block.class_code)) conflicts.push({rotation, day, index, block});
-    }));
-  }
-  return conflicts;
-}
-
-function draftFeedback() {
-  const box = document.querySelector("#draft-feedback");
-  if (!box) return;
-  const conflicts = timetableClashes();
-  const conflictCells = new Set(conflicts.filter(item => item.rotation === ui.rotation)
-    .map(item => `${item.day}:${item.index}`));
-  for (const select of app.querySelectorAll("[data-slot]")) {
-    if (conflictCells.has(`${select.dataset.weekday}:${select.dataset.slot}`)) select.setAttribute("aria-invalid", "true");
-    else select.removeAttribute("aria-invalid");
-  }
-  const first = conflicts[0];
-  box.hidden = !first;
-  box.textContent = first ? `Week ${first.rotation}, ${schoolDays[first.day]}: ${subjectLabel(first.block.class_code)} and ${subjectLabel(first.block.other_code)} share slot ${first.index + 1}.` : "";
-}
-
-async function saveTimetable() {
-  const errorBox = document.querySelector("#draft-save-error");
-  const submit = app.querySelector('[data-action="draft-save"]');
-  if (!submit || submit.disabled) return;
-  const draft = timetableDraft;
-  errorBox.hidden = true;
-  submit.disabled = true;
-  let committed = false;
-  try {
-    await api("/api/change/timetables", {revision: draft.baseRevision, schedule: draft.schedule, duties: draft.duties});
-    committed = true;
-    timetableDraft = null;
-    state = await api("/api/state");
-    await draw(true);
-    notify("Timetable saved. My Week and Daily Planner use the new pattern.");
-  } catch (error) {
-    errorBox.textContent = committed ? "The timetable was saved. Reload the planner to see it." : error.message;
-    errorBox.hidden = false;
-    submit.disabled = false;
-  }
-}
-
-function showActivity(code) {
-  const item = state.subjects.find(subject => subject.code === code) || {};
-  const draftGrid = timetableDraft?.grid === "other_code" ? "Other" : "Class";
-  const body = formPair(field("Activity code", "short_code", item.short_code||item.code, {required: true, limit: 12}),
-    field("Grid", "grid", item.grid || draftGrid, {choices: [["Class", "Main class grid"], ["Other", "Other teaching and duties"]]}))
-    + field("Subject colour","colour",item.code?subjectColour(item.code):subjectColour(String(state.subjects.length)),{type:"color"})
-    + field("Subject or activity name", "name", item.name, {required: true, limit: 100})
-    + formPair(field("Class or group", "group", item.group || (group||""), {required: true, limit: 80}),
-      field("Two-week target (lessons)", "required", item.required, {limit: 8, hint: "Optional. Use .5 for a half lesson."}))
-    + `<label class="check-field"><input type="checkbox" name="teaches"${(item.teaches ?? true) ? " checked" : ""}> I teach this activity</label>
-      <p class="hint">Activities in the other teaching grid always appear on your teaching timetable.</p>`;
-  showEditor({heading: item.code ? "Edit activity" : "Add timetable activity", collection: "activities", id: item.code,
-    body, remove:item.code?"Delete unused activity":"", submit: "Save activity"});
-}
 
 const lessonFields = [
   ["objectives", "Learning objectives"], ["activities", "Lesson sequence"],
@@ -2005,7 +1853,7 @@ async function draw(invalidate = false) {
     if (page === "timetable" && timetableDraft) draftFeedback();
     quickNav(); markLesson();
     if(page==="settings" && location.hash==="#settings/profile")app.innerHTML=teacherProfile();
-    if(page==="settings"&&location.hash==="#settings/activities")app.innerHTML=activityPage();
+    if(page==="settings"&&["#settings/activities","#settings/catalogue"].includes(location.hash))app.innerHTML=activityPage();
     if(page==="settings"&&location.hash==="#settings/backup")app.innerHTML=backupPage();
     if(page==="week"&&!Object.values(state.timetable.schedule).some(week=>week.some(day=>day.some(x=>x.class_code||x.other_code)))) app.querySelector(".page-title")?.insertAdjacentHTML("afterend",panel("Set up your teaching week",setupLinks()));
     if(page==="data")app.querySelector(".page-title").insertAdjacentHTML("beforeend",'<a class="button" href="#settings/backup">Workspace backups</a>');
@@ -2090,7 +1938,7 @@ async function save(form, remove = false) {
   for (const control of controls) control.disabled = true;
   let committed = false;
   try {
-    if(collection==="activities")values.code=id||values.short_code;
+    if(collection==="activities")values=activityValues(values,id);
     const reviewed=collection==="merge-review";
     if(reviewed){values={...form.pending,draft:values};collection="moves";}
     const outcome = collection === "moves" && !remove && values.mode === "outcome";
@@ -2173,24 +2021,9 @@ document.addEventListener("click", event => {
       }
     },
     "nav-reset": () => { navigationDraft = defaultTabs(); draw(); },
-    "draft-start": startTimetable,
-    "draft-grid": () => { timetableDraft.grid = value; draw(); },
-    "draft-duty-scope": async () => {
-      timetableDraft.bothDutyWeeks = value === "true";
-      await draw();
-      app.querySelector('[data-action="draft-duty-scope"][aria-pressed="true"]')?.focus({preventScroll: true});
-    },
-    "draft-clear": () => {
-      for (const day of timetableDraft.schedule[ui.rotation]) {
-        for (const block of day) block[timetableDraft.grid] = null;
-      }
-      if (timetableDraft.grid === "other_code") timetableDraft.duties[ui.rotation] = schoolDays.map(() => ({}));
-      draw();
-    },
-    "draft-cancel": () => { timetableDraft = null; draw(); },
-    "draft-save": saveTimetable,
+    ...timetableHandlers(value),
+    ...subjectHandlers(value),
     "cycle-summary":cycleSummary,
-    activity: () => showActivity(value),
     reattach: () => showReattach(value),
     toggle: async () => {
       ui[key] = value;
@@ -2262,20 +2095,33 @@ document.addEventListener("change", async event => {
   } else if (event.target.dataset.dutyPeriod && timetableDraft) {
     const {dutyPeriod, dutyDay, dutyField} = event.target.dataset;
     setDraftDuty(Number(dutyDay), dutyPeriod, dutyField, event.target.value);
-    if (dutyField === "code") {
-      await draw();
-      app.querySelector(`[data-duty-period="${dutyPeriod}"][data-duty-day="${dutyDay}"][data-duty-field="code"]`)?.focus();
+    if (dutyField === "name" && ["before_school", "after_school"].includes(dutyPeriod)) {
+      await redrawEditor(`[data-duty-period="${dutyPeriod}"][data-duty-day="${dutyDay}"][data-duty-field="start"]`);
     }
-  } else if (event.target.dataset.slot !== undefined && timetableDraft) {
-    const {weekday, slot} = event.target.dataset;
-    timetableDraft.schedule[ui.rotation][Number(weekday)][Number(slot)][timetableDraft.grid] = event.target.value || null;
-    draftFeedback();
+  } else if (event.target.dataset.dutyBoth !== undefined && timetableDraft) {
+    timetableDraft.bothDutyWeeks = event.target.checked;
+  } else if (event.target.dataset.halves !== undefined && timetableDraft) {
+    timetableDraft.halves = event.target.checked;
+    await redrawEditor("[data-halves]");
   } else if (event.target.form?.dataset.collection === "assessments" && ["start", "code", "planning"].includes(event.target.name)) {
     event.target.form.querySelector(".assessment-planning-status").textContent = "";
     assessmentLessonChoices(event.target.form);
   } else if (["date", "mode"].includes(event.target.name) && event.target.form?.dataset.collection === "moves") {
     refreshMoveBells(event.target.form);
   }
+});
+
+app.addEventListener("click", async event => {
+  const card = event.target.closest("[data-theme-card]");
+  if (card) applyPalette(card.form, themePresets[card.dataset.themeCard]);
+  const set = event.target.closest("[data-colour-set]")?.dataset.colourSet;
+  if (!set || !confirm(`Give all your subjects and activities colours from the ${set} set? This replaces their current colours. You can undo it in History.`)) return;
+  try {
+    await api("/api/change/subject-colours", {set});
+    state = await api("/api/state");
+    await draw();
+    notify(`${set} lesson colours applied.`);
+  } catch (error) { notify(error.message); }
 });
 
 app.addEventListener("submit", event => {
@@ -2477,7 +2323,7 @@ async function start() {
 
 
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Africa/Johannesburg'}).format(new Date());
-const activeYear=['2026','2027'].includes(new URLSearchParams(location.search).get('year'))?new URLSearchParams(location.search).get('year'):(today().startsWith('2026')?'2026':'2027');
+const activeYear=['2026','2027'].includes(new URLSearchParams(location.search).get('year'))?new URLSearchParams(location.search).get('year'):'2027';
 function yearUrl(path){let u=new URL(path,location.href);u.searchParams.set('year',activeYear);return u.href}
 let classes={}, group='', editing=null, bulk=false;
 const cols=['Student number','Surname','Names','Gender','DOB','Parent 1 name','Parent 1 email','Parent 1 phone','Parent 2 name','Parent 2 email','Parent 2 phone'];

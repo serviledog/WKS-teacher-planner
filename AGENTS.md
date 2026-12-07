@@ -32,3 +32,9 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   Planning removals are undoable in History; class and history removals are permanent.
 - `docs/nst6-review/`: Grade 6 NST requirement review. Edit `build_review.py`, then run it to rebuild
   `Review.html`, `requirements.csv` and `library.json` (revision 2, imported through the app only after the teacher approves).
+
+- Timetable: stored as entered in `classes`, `overlays` (half-hour Library/Music/Assembly) and `own` grids
+  (`planner/grids.py`); my teaching timetable and the older `schedule` form are derived from them. CAPS subject lists and
+  hours are in `planner/school.py`. `required` is hours per two-week cycle. Duties are typed names per term
+  (`term_duties`). Lesson colours come from `planner/colours.py`; the editor is `planner/web/timetable.js`.
+- The page's security policy blocks `style="…"` attributes: set colours with `data-colour` / `data-bg` (see staff.js).

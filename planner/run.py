@@ -34,6 +34,7 @@ STATIC = {
     '/subject.js': ('subject.js','text/javascript; charset=utf-8'),
     '/subject.css': ('subject.css','text/css; charset=utf-8'),
     '/staff.js': ('staff.js','text/javascript; charset=utf-8'),
+    '/timetable.js': ('timetable.js','text/javascript; charset=utf-8'),
     '/crest.png': ('crest.png','image/png'),
     '/app.css': ('app.css', 'text/css; charset=utf-8'),
     '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
@@ -336,6 +337,7 @@ def main():
         with closing(server.store.connect()) as c,c:
             c.execute('CREATE TABLE IF NOT EXISTS staff(id INTEGER PRIMARY KEY,name TEXT NOT NULL)')
             for db in (server.store,server.previous):db.seed['teacher']=workspace.profile(c)
+        for db in (server.store,server.previous):db.setup_school()
         keypath=options.db.with_suffix('.key')
         if not keypath.exists():
             with keypath.open('x') as f:f.write(secrets.token_urlsafe(32))

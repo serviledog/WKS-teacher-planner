@@ -139,7 +139,7 @@ def overview(groups, budget, width):
 def lesson_overview(planner, entry):
     plan = entry['plan'] or {}
     topic = planner.data['topics'].get(plan.get('topic'), {})
-    heading = planner.subjects[entry['code']].get('short_code') or entry['code']
+    heading = entry.get('label') or planner.subjects[entry['code']].get('short_code') or entry['code']
     tasks = [task['title'] for task in entry.get('assessment_tasks', ())]
     title = plan.get('weekly_topic') or plan.get('title') or topic.get('title')
     values = [
@@ -160,7 +160,7 @@ def lesson_overview(planner, entry):
     return {
         'merged': bool(plan.get('merged')), 'attention': bool(plan.get('reflection')),
         'pending': plan.get('status') in ('Partly taught', 'Deferred'),
-        'id': entry['id'], 'subject': entry['name'], 'heading': heading,
+        'id': entry['id'], 'subject': entry['name'], 'heading': heading, 'label': entry.get('label'),
         'group': entry['group'], 'time': time_range(entry),
         'lines': [f'{label}: {value}' for label, value in values if value],
     }

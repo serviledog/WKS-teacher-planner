@@ -1,5 +1,6 @@
 """School staff subject templates. Only a teacher's chosen offerings become activities."""
 import re
+import colours
 from hashlib import sha256
 PHASES={'FP':'Foundation · Grades R–3','IP':'Intermediate · Grades 4–6','SP':'Senior · Grades 7–9','FET':'Further Education and Training · Grades 10–12'}
 library={}
@@ -77,6 +78,6 @@ def apply(store,c,body):
                 if internal in codes:
                     internal='C'+sha256((phase+'|'+group+'|'+k).encode()).hexdigest()[:11].upper()
                     if internal in codes:raise ValueError('Could not assign a unique activity code.')
-                rec=dict(id=internal,code=internal,short_code=k,name=template['name'],phase=phase,template=k,catalogue_group=group,group=group,selected=True,grid='Class',teaches=True,required=None,basis='')
+                rec=dict(id=internal,code=internal,short_code=k,name=template['name'],phase=phase,template=k,catalogue_group=group,group=group,selected=True,grid='Class',teaches=True,required=None,basis='',colour=colours.pick(a.get('colour') for a in codes.values()))
             codes[rec['id']]=rec;store.put(c,'activities',rec)
     store.put(c,'catalogue',dict(id='local',phases=list(dict.fromkeys(phases)),hidden_custom=hidden,revision=meta.get('revision',0)+1))
