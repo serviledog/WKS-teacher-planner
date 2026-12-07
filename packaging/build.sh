@@ -1,3 +1,18 @@
 #!/bin/bash
+# Build dist/WKS-Staff-Planner-x86_64.AppImage from this source.
+# The bundled Python and the AppImage tool still come from the Codex work folder.
 set -eu
-ARCH=x86_64 work/appimage/squashfs-root/appimagetool-prefix/AppRun --runtime-file work/appimage/runtime work/wks-release/School.AppDir outputs/WKS-School-Planner/WKS-Staff-Planner-x86_64.AppImage >work/wks-release/build.log 2>&1
+app=$(cd "$(dirname "$0")/.." && pwd)
+work="$app/../work"
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+python3 -B -m unittest discover -s "$app/tests"
+cp -a "$work/wks-release/School.AppDir" "$stage/AppDir"
+rm -rf "$stage/AppDir/planner"
+cp -a "$app/planner" "$stage/AppDir/planner"
+find "$stage/AppDir/planner" -name __pycache__ -prune -exec rm -rf {} +
+cp "$app/AppRun" "$app/wks-staff-planner.desktop" "$app/wks-staff-planner.png" "$stage/AppDir/"
+mkdir -p "$app/dist"
+ARCH=x86_64 "$work/appimage/squashfs-root/appimagetool-prefix/AppRun" --runtime-file "$work/appimage/runtime" \
+    "$stage/AppDir" "$app/dist/WKS-Staff-Planner-x86_64.AppImage" >"$app/dist/build.log" 2>&1
+echo "Built $app/dist/WKS-Staff-Planner-x86_64.AppImage"

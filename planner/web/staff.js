@@ -114,3 +114,34 @@ app.addEventListener('input',e=>{
  if(!status){status=document.createElement('small');status.className='search-status';status.setAttribute('role','status');e.target.parentNode.after(status)}
  status.textContent=terms.length?(total?total+' matching subject'+(total===1?'':'s'):'No matching subjects. Try another name or code.'):'';
 });
+
+// Settings → Your data: the storage folder, removal and starting again.
+let dataRemoval=null;
+function dataSize(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+function dataPage(d){
+ const box=c=>`<label class="data-check"><input type="checkbox" name="category" value="${c.key}"${c.count?'':' disabled'}> ${safe(c.label)} <small>${c.count}</small></label>`;
+ return title('Your data','Everything you enter is saved on this computer.','<a class="button" href="#settings/backup">Workspace backups</a>')+
+ `<section class="panel panel-body data-card"><h2>Where it is saved</h2><p><code id="data-path">${safe(d.folder)}</code></p><div class="actions"><button class="button primary" data-data="open">Open folder</button><button class="button" data-data="copy">Copy path</button></div><p class="hint">Close the planner (Settings → Quit planner) before moving or deleting files in this folder.</p></section>`+
+ `<section class="panel panel-body data-card"><h2>Remove information from ${d.year}</h2><p>To work on another year, change the year at the top of the page.</p><form id="data-remove"><fieldset><legend>Can be undone with History / undo</legend>${d.categories.filter(c=>!c.permanent).map(box).join('')}<div class="data-filters"><label>Term<select class="input" name="term">${options([[0,'All terms'],...[1,2,3,4].map(n=>[n,'Term '+n])],'0')}</select></label><label>Subject<select class="input" name="code">${options([['','All subjects'],...d.subjects.map(s=>[s.code,s.name])],'')}</select></label></div><p class="hint">Term and subject apply to lesson plans, teaching plan topics and assessments.</p></fieldset><fieldset><legend>Permanent</legend>${d.categories.filter(c=>c.permanent).map(box).join('')}</fieldset><button class="button">Review removal</button></form><div id="data-review" aria-live="polite"></div></section>`+
+ `<section class="panel panel-body data-card"><h2>Backup files in this folder</h2><p>These may contain learner and parent details. Backups you downloaded are kept wherever your browser saved them.</p>${d.backups.map(b=>`<div class="lib-row"><div><strong>${safe(b.name)}</strong><small>${dataSize(b.size)}</small></div><button class="button" data-data="delete-backup" data-name="${safe(b.name)}">Delete</button></div>`).join('')||'<p class="hint">None.</p>'}</section>`+
+ `<section class="panel panel-body data-card"><h2>Start again</h2><p>Remove your profile, timetable, planning, learners and history for <strong>both years</strong>. The planner returns to the first-run screen.</p><form id="data-reset"><label class="data-check"><input type="checkbox" name="keep_backup" checked> Save a backup first</label><label class="data-check"><input type="checkbox" name="backups"> Also delete the backup files listed above</label><label class="data-check"><input type="checkbox" name="libraries"> Also remove imported lesson libraries</label><label>Type DELETE to confirm<input class="input" name="confirm" autocomplete="off"></label><button class="button">Remove everything</button></form></section>`}
+async function loadDataPage(){const request=sequence,d=await api('/api/data');if(request!==sequence)return;dataRemoval=null;app.innerHTML=dataPage(d)}
+function removalRequest(form){const f=new FormData(form);return {categories:f.getAll('category'),term:Number(f.get('term')),code:f.get('code')}}
+app.addEventListener('change',e=>{if(!e.target.closest('#data-remove'))return;dataRemoval=null;document.querySelector('#data-review').innerHTML=''});
+app.addEventListener('submit',async e=>{const form=e.target;if(!['data-remove','data-reset'].includes(form.id))return;e.preventDefault();try{
+ if(form.id==='data-remove'){const request=removalRequest(form),plan=await api('/api/change/data-preview',request);dataRemoval={...request,receipt:plan.receipt,permanent:plan.permanent};
+  document.querySelector('#data-review').innerHTML=`<h3>This will remove</h3><ul>${plan.summary.map(x=>'<li>'+safe(x)+'</li>').join('')}</ul>${plan.permanent?'<p class="sp-notice">Class registers and history cannot be brought back with undo. Download a workspace backup first if you may need them.</p>':''}${plan.total?'<button type="button" class="button primary" data-data="apply">Remove now</button>':'<p>Nothing matches this selection.</p>'}`;return}
+ const f=new FormData(form);if(f.get('confirm')!=='DELETE')throw Error('Type DELETE to confirm.');
+ if(!confirm('Remove all planner information for both years?'))return;
+ const result=await api('/api/change/data-reset',{confirm:'DELETE',keep_backup:f.has('keep_backup'),backups:f.has('backups'),libraries:f.has('libraries')});
+ try{localStorage.clear()}catch{}
+ if(result.backup)alert('A backup was saved in the planner folder:\n'+result.backup);
+ location.href='/';
+}catch(error){notify(error.message)}});
+app.addEventListener('click',async e=>{const b=e.target.closest('[data-data]');if(!b)return;const action=b.dataset.data;try{
+ if(action==='open'){await api('/api/change/open-folder',{});notify('Folder opened.')}
+ if(action==='copy'){await navigator.clipboard.writeText(document.querySelector('#data-path').textContent);notify('Path copied.')}
+ if(action==='delete-backup'){if(!confirm('Permanently delete '+b.dataset.name+'?'))return;await api('/api/change/data-delete-backup',{name:b.dataset.name});await loadDataPage();notify('Backup deleted.')}
+ if(action==='apply'){if(!dataRemoval||dataRemoval.permanent&&!confirm('This cannot be undone. Remove now?'))return;b.disabled=true;await api('/api/change/data-remove',dataRemoval);state=await api('/api/state');classes=Object.assign(Object.create(null),(await api('/api/register')).classes);group='';await loadDataPage();notify('Removed.')}
+}catch(error){b.disabled=false;notify(error.message)}});
+

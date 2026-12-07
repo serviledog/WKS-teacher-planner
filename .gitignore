@@ -6,3 +6,4 @@ data/
 *.port
 # Local-only: raw conversation extract from Codex sessions
 docs/codex-history.md
+dist/

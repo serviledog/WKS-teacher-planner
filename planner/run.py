@@ -8,7 +8,7 @@ import errno
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
-import lesson_library
+import lesson_library, library_store, data_admin
 import catalogue, workspace, secrets, hmac, time, threading, integration
 from http.cookies import SimpleCookie, CookieError
 import os
@@ -112,14 +112,19 @@ class Handler(BaseHTTPRequestHandler):
                 with self.active_store().connect() as conn:
                     self.reply(200,self.active_store().history(conn,int(query.get('id',[0])[0]),query.get('lesson',[''])[0]))
             elif url.path == '/api/subject-planner':
-                self.reply(200,lesson_library.state(self.active_store(),query.get('code',[''])[0],int(query.get('term',['1'])[0])))
+                self.reply(200,lesson_library.state(self.active_store(),query.get('code',[''])[0],int(query.get('term',['1'])[0]),query.get('library',[''])[0]))
+            elif url.path == '/api/data':
+                self.reply(200,data_admin.overview(self.server,self.active_store()))
+            elif url.path == '/api/libraries':
+                self.reply(200,{'libraries':library_store.listing(),'folder':library_store.resource_folder()})
             elif url.path == '/library/source':
-                p=lesson_library.source_path(query.get('id',[''])[0]);self.reply(200,p.read_bytes(),'application/pdf')
+                p=library_store.source_path(query.get('id',[''])[0]);self.reply(200,p.read_bytes(),'application/pdf')
             elif url.path == '/api/state':
                 planner = self.active_store().snapshot()
                 state = planner.public_state()
                 state['form_bells'] = [timetable_headers(planner, weekday) for weekday in (0, 4)]
                 state['lesson_import'] = True
+                state['library_subjects'] = library_store.codes_with_libraries(planner)
                 state['data_catalog'] = data_catalog()
                 self.reply(200, state)
             elif url.path == '/api/week':
@@ -174,11 +179,29 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            cap = 50_000_000 if route in ('/api/change/restore-workspace','/api/change/check-workspace') else 4 * ((MAX_UPLOAD_BYTES + 2) // 3) + 110_000 if is_import else (2000000 if route.endswith(("/reschedule","/register")) else 40000)
+            cap = 21_000_000 if route.startswith('/api/change/library-import') else 50_000_000 if route in ('/api/change/restore-workspace','/api/change/check-workspace') else 4 * ((MAX_UPLOAD_BYTES + 2) // 3) + 110_000 if is_import else (2000000 if route.endswith(("/reschedule","/register")) else 40000)
             if not 0 < length <= cap:
                 raise ValueError('The change is empty or too large.')
             record = json.loads(self.rfile.read(length))
             if not isinstance(record,dict):raise ValueError('Invalid request.')
+            if route=='/api/change/open-folder':
+                self.reply(200,data_admin.open_folder(self.server));return
+            if route=='/api/change/data-preview':
+                self.reply(200,data_admin.preview(self.active_store(),record));return
+            if route=='/api/change/data-remove':
+                self.reply(200,data_admin.remove(self.active_store(),record));return
+            if route=='/api/change/data-delete-backup':
+                self.reply(200,data_admin.delete_backup(self.server,record.get('name')));return
+            if route=='/api/change/data-reset':
+                self.reply(200,data_admin.reset(self.server,record));return
+            if route=='/api/change/library-import-preview':
+                self.reply(200,library_store.review(library_store.read_upload(record),[self.server.previous.snapshot(),self.server.store.snapshot()]));return
+            if route=='/api/change/library-import-apply':
+                self.reply(200,library_store.install(library_store.read_upload(record),record.get('receipt')));return
+            if route=='/api/change/library-remove':
+                self.reply(200,library_store.remove(record.get('id')));return
+            if route=='/api/change/library-folder':
+                self.reply(200,library_store.set_resource_folder(record.get('folder')));return
             if route=='/api/change/library-preview':
                 self.reply(200,lesson_library.preview(self.active_store(),record));return
             if route=='/api/change/library-apply':
@@ -272,6 +295,9 @@ class Handler(BaseHTTPRequestHandler):
         except sqlite3.Error:
             traceback.print_exc()
             self.reply(500, {'error': 'Unable to save to the local database. Try again.'})
+        except OSError:
+            traceback.print_exc()
+            self.reply(500, {'error': 'Unable to write to the planner folder. Check disk space and try again.'})
 
 
 def main():
@@ -284,6 +310,7 @@ def main():
     if not 0 <= options.port <= 65535:
         parser.error('Choose a port from 0 to 65535.')
     options.db.parent.mkdir(parents=True, exist_ok=True)
+    library_store.configure(options.db.parent)
     seed = json.loads((ROOT / 'seed.json').read_text(encoding='utf-8'))
     store = Store(options.db, seed)
     store.initialize()

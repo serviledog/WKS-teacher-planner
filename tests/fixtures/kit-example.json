@@ -1,0 +1,249 @@
+{
+  "schema": "wks.lesson-library.v1",
+  "id": "NST-G6-2026-source-v1",
+  "revision": 1,
+  "title": "Grade 6 Natural Sciences and Technology",
+  "subject_template": "NST",
+  "grade": "6",
+  "language": "English",
+  "review_status": "draft_for_teacher_review",
+  "source_year": 2026,
+  "planning_year": 2027,
+  "year_approval": "2027 applicability not verified; use the active supplied 2026 ATP as the source basis.",
+  "sources": [
+    {
+      "id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+      "title": "CAPS IP  NATURAL SCIENCES & TECHNOLOGY  web.pdf",
+      "sha256": "4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+      "pdf_pages": 80,
+      "original": "CAPS IP  NATURAL SCIENCES & TECHNOLOGY  web.pdf",
+      "edition": "CAPS Grades 4–6, edition printed in original",
+      "role": "curriculum requirements"
+    },
+    {
+      "id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+      "title": "grade-6-natural-sciences-and-technology-atp-2026.pdf",
+      "sha256": "9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+      "pdf_pages": 6,
+      "original": "grade-6-natural-sciences-and-technology-atp-2026.pdf",
+      "edition": "2026",
+      "role": "active departmental pacing and content source"
+    },
+    {
+      "id": "pdf-fd64b1c00dc32f5d7d382c3be3bcbf64ddb66269c98a130e844415ecfe8b7899",
+      "title": "846469369-Grade-6-Platinum-Natural-Sciences-and-Technology-Grade-6-Learners-Book.pdf",
+      "sha256": "fd64b1c00dc32f5d7d382c3be3bcbf64ddb66269c98a130e844415ecfe8b7899",
+      "pdf_pages": 227,
+      "original": "846469369-Grade-6-Platinum-Natural-Sciences-and-Technology-Grade-6-Learners-Book.pdf",
+      "edition": "2013, first publication; Print ISBN 978-0-636-13556-7",
+      "role": "supporting learner resource"
+    }
+  ],
+  "modules": [
+    {
+      "id": "NST6-T1-PHOTO",
+      "term": 1,
+      "title": "Photosynthesis",
+      "caps_pdf_pages": [
+        52
+      ],
+      "textbook_topic": 1,
+      "atp_indicative_weeks": 2.5,
+      "allocation_note": "2026 ATP indication; this is not a confirmed 2027 allocation.",
+      "scope": "core",
+      "sections": [
+        {
+          "id": "NST6-T1-PHOTO-S01",
+          "title": "Plants and food"
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "id": "NST6-T1-PHOTO-L01-R",
+      "module_id": "NST6-T1-PHOTO",
+      "section_id": "NST6-T1-PHOTO-S01",
+      "title": "What do green plants need?",
+      "content_points": [
+        "Plants make food rather than taking ready-made food from soil",
+        "sunlight supplies energy",
+        "water and carbon dioxide are inputs"
+      ],
+      "sources": [
+        {
+          "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+          "source": "caps",
+          "pdf_pages": [
+            52
+          ],
+          "printed_pages": [
+            "47"
+          ],
+          "purpose": "Curriculum topic and associated content/assessment guidance"
+        },
+        {
+          "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+          "source": "atp",
+          "pdf_pages": [
+            1
+          ],
+          "printed_pages": [],
+          "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+        }
+      ],
+      "scope": "core",
+      "review_status": "draft_source_linked",
+      "note": "Teacher-authored paraphrase and lesson focus; source pages checked for topic alignment, not official approved wording."
+    }
+  ],
+  "lessons": [
+    {
+      "id": "NST6-T1-PHOTO-L01",
+      "revision": 1,
+      "module_id": "NST6-T1-PHOTO",
+      "section_id": "NST6-T1-PHOTO-S01",
+      "subject_template": "NST",
+      "grade": "6",
+      "term": 1,
+      "order": 1,
+      "title": "What do green plants need?",
+      "estimated_minutes": 60,
+      "scope": "core",
+      "kind": "teaching",
+      "requirement_ids": [
+        "NST6-T1-PHOTO-L01-R"
+      ],
+      "sources": [
+        {
+          "document_id": "pdf-4bf95cdcc20b1b7902a9ea65826d83624012b17f39b9d96287e1f18d40105b69",
+          "source": "caps",
+          "pdf_pages": [
+            52
+          ],
+          "printed_pages": [
+            "47"
+          ],
+          "purpose": "Curriculum topic and associated content/assessment guidance"
+        },
+        {
+          "document_id": "pdf-9307531018d08a2426a1d96c1d7fce96eacd9254299bbf5c640ea1e93472629a",
+          "source": "atp",
+          "pdf_pages": [
+            1
+          ],
+          "printed_pages": [],
+          "purpose": "2026 term content and indicative pacing; not confirmed 2027 approval"
+        },
+        {
+          "document_id": "pdf-fd64b1c00dc32f5d7d382c3be3bcbf64ddb66269c98a130e844415ecfe8b7899",
+          "source": "book",
+          "pdf_pages": [
+            5,
+            6
+          ],
+          "printed_pages": [
+            "1",
+            "2"
+          ],
+          "purpose": "Supporting textbook passage or source assessment; authored lesson instructions are not textbook quotations"
+        }
+      ],
+      "review_status": "draft_for_teacher_review",
+      "source_basis": "2026 ATP + CAPS + Platinum 2013",
+      "content_points": [
+        "Plants make food rather than taking ready-made food from soil",
+        "sunlight supplies energy",
+        "water and carbon dioxide are inputs"
+      ],
+      "objectives": [
+        "Explain or demonstrate plants make food rather than taking ready-made food from soil.",
+        "Apply the content through this task: Sort input cards into energy and materials; label a plant sketch with the route of each input"
+      ],
+      "success_criteria": [
+        "Use the lesson vocabulary accurately when explaining plants and food.",
+        "Provide an independent response to the check: Is soil a plant's food?"
+      ],
+      "stages": [
+        {
+          "minutes": 5,
+          "title": "Retrieve and diagnose",
+          "instructions": "Use a short prior-knowledge prompt about plants and food. Identify one initial explanation to revisit."
+        },
+        {
+          "minutes": 12,
+          "title": "Explain precise content",
+          "instructions": "Explain the following with a diagram or concrete example: Plants make food rather than taking ready-made food from soil; sunlight supplies energy."
+        },
+        {
+          "minutes": 8,
+          "title": "Model and question",
+          "instructions": "Model one response about plants and food and ask learners to justify it. Show the original textbook diagram where the text alone is insufficient."
+        },
+        {
+          "minutes": 25,
+          "title": "Guided and independent application",
+          "instructions": "Sort input cards into energy and materials; label a plant sketch with the route of each input Require a written or diagrammatic record and an explanation tied to the stated content."
+        },
+        {
+          "minutes": 7,
+          "title": "Check understanding",
+          "instructions": "Is soil a plant's food? No: the plant makes glucose; roots absorb water and minerals."
+        },
+        {
+          "minutes": 3,
+          "title": "Consolidate and prepare",
+          "instructions": "Record whether learners met the lesson objectives. Carry unfinished requirements forward. Set the short follow-up task and prepare for the next lesson in this section."
+        }
+      ],
+      "activities": "Sort input cards into energy and materials; label a plant sketch with the route of each input",
+      "assessment": "Is soil a plant's food? No: the plant makes glucose; roots absorb water and minerals.",
+      "differentiation": {
+        "support": "Provide a labelled visual, vocabulary cards and a partially completed recording frame. Rehearse an oral explanation before writing.",
+        "extension": "Apply the same principle to a different example of plants and food, justify the conclusion and identify one limit of the evidence or model."
+      },
+      "homework": "Review the cited passage on plants and food. Write three key ideas and one question; do not copy long textbook passages.",
+      "safety": "Use photographs or cards instead of real food where hygiene or allergy constraints apply. No tasting of investigation materials.",
+      "materials_note": "Prepare the referenced textbook figures and school-approved materials needed for the stated task. Substitute a teacher demonstration, photographs or supplied data if apparatus is unavailable.",
+      "resources": "Platinum NST Grade 6 (2013), printed pp. 1-2; physical PDF pp. 5–6",
+      "textbook_activities": [
+        {
+          "number": "1",
+          "title_fragment": "Discuss plants",
+          "pdf_page": 5,
+          "printed_page": "1",
+          "assignment": "Available source activity; teacher selects appropriate questions after visual review."
+        }
+      ],
+      "teacher_note": "Teacher-authored draft. Check prior knowledge, equipment availability and source figures before teaching. Adjust stages to actual period length. No source document or school policy has been marked approved.",
+      "approval_required": [
+        "equipment and safety",
+        "class needs",
+        "source figures/tables"
+      ]
+    }
+  ],
+  "capacity": [
+    {
+      "term": 1,
+      "start": null,
+      "end": null,
+      "buffer_start": null,
+      "slots": [],
+      "usable_minutes": null,
+      "core_lessons": 1,
+      "draft_minutes": 60,
+      "remaining_minutes": null,
+      "atp_indicative_weeks": null,
+      "atp_reference_minutes": null,
+      "pacing_shortfall_minutes": null
+    }
+  ],
+  "decisions": [
+    {
+      "id": "example-only",
+      "severity": "example",
+      "text": "FORMAT EXAMPLE ONLY. One lesson is shown. Capacity is unknown for this example. Replace content, sources, IDs, codes and capacities for another subject/grade. Do not use this sample as a validated curriculum programme."
+    }
+  ]
+}

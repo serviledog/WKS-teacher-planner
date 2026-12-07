@@ -872,13 +872,17 @@ class Planner:
             previous = self.data['plans'].get(key, {})
             carry = {name: previous[name] for name in ('merged', 'rescheduled_to', 'reschedule_reason', 'reschedule_note', 'outcome_note', 'library_ids', 'library_revision', 'library_basis') if name in previous}
             if 'library_ids' in value:
-                import lesson_library
+                import lesson_library, library_store
                 ids=value['library_ids']
                 if isinstance(ids,str):
                     try:ids=json.loads(ids)
                     except ValueError:raise ValueError('Choose valid library lessons.')
-                if not isinstance(ids,list) or not 1<=len(ids)<=10 or any(not isinstance(k,str) or k not in lesson_library.TEMPLATES for k in ids) or not lesson_library.compatible(self,lesson['code']):raise ValueError('Choose library lessons for the matching subject and grade.')
-                carry.update(library_ids=ids,library_revision=lesson_library.LIBRARY['revision'],library_basis=lesson_library.LIBRARY['id'])
+                if not isinstance(ids,list) or not 1<=len(ids)<=10 or any(not isinstance(k,str) for k in ids):raise ValueError('Choose valid library lessons.')
+                # A plan keeps its existing links even if that library has since been removed.
+                if ids!=previous.get('library_ids'):
+                    if not lesson_library.compatible(self,lesson['code'],ids):raise ValueError('Choose library lessons for the matching subject and grade.')
+                    library=library_store.LESSONS[ids[0]][0]
+                    carry.update(library_ids=ids,library_revision=library['revision'],library_basis=library['id'])
             return dict(id=key, topic=topic_id, title=field('title', 140), **carry,
                         status=choice('status', PLAN_STATUS),
                         **{name: field(name) if name in value else previous.get(name, '')

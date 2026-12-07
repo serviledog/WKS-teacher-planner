@@ -1,0 +1,34 @@
+CREATING A LESSON LIBRARY IN A FILE-ENABLED CHAT
+
+Create one library per subject, grade and curriculum/source edition. A library can be reused across parallel classes. Use a chat with file creation/code execution enabled, so it can save JSON, HTML and ZIP files. Ask it to write files using its tools, rather than print the library in its response. This reduces copying and prevents the entire output from consuming a single chat message. Very long jobs can still hit tool/session limits; the prompt requires saved progress and an honest completion statement.
+
+ESSENTIAL ATTACHMENTS FOR EACH SUBJECT/GRADE
+1. The completed 02-Planning-brief-template.txt.
+2. The applicable CAPS document. Attach the original PDF, plus the converter's metadata.json, content.md and issues.md. Supply only the relevant grade/phase portion if the full document is too large, retaining original PDF page numbers.
+3. The active Department ATP. Attach its original PDF and corresponding converted metadata/content/issues. Include any circular that establishes its applicability or changes its requirements. Clearly identify the active edition. Do not attach obsolete ATPs unless comparison is requested.
+4. The primary textbook. Attach the original PDF and its converted metadata/content/issues. When the PDF is too large, attach the conversion, contents pages, and original chapter/page extracts necessary to verify references, equations and figures. Record any resulting verification gaps.
+5. 03-Library-format-example.json from this kit. It is a small example of the current format, not content to reuse for another subject.
+
+BEST ATTACHED WHEN AVAILABLE
+- Teacher guide, including diagrams and relevant answer/method guidance.
+- Actual subject timetable or an exported list of teaching dates, start/end times and lesson durations. Supply the A/B cycle anchor if using a rotating timetable.
+- Approved school term dates, holidays, exams, non-teaching dates and reserved periods.
+- Approved POA and any school requirements for assessment scope, marks and moderation. Redact learner information.
+- A small selection of relevant worksheets, practicals, reading texts and other resources. A catalogue of filenames alone cannot verify their content. Upload the actual resources intended for use.
+- The previous library.json when revising an existing library, so its IDs and teacher changes can be preserved.
+
+If the timetable is unavailable, give usable minutes per term and lesson lengths in the brief. The chat can make an undated library with provisional capacity. It must not invent exact teaching dates or claim that the programme fits a timetable it has not seen.
+
+PREPARE ATTACHMENTS
+Keep each source's files together in a folder, named CAPS, Active-ATP, Textbook or Teacher-guide. Converter outputs all use the same names, so avoid uploading several ambiguous content.md files without identifying the source. A ZIP retaining these folders is convenient if the chat can open ZIP archives. Keep the original metadata and page markers intact. units.jsonl and summary.md are optional; they repeat information already available in the extraction. job.json and the pages folder are not normally needed.
+
+START THE CHAT
+Attach the source pack, completed brief and format example. Paste the text from 04-Lesson-library-prompt.txt. For a pilot, request one module first. Once the detail and format are satisfactory, the same chat can complete the remaining modules and consolidate the year. For a full-year request, the prompt tells the assistant to do its own internal batches and save its work without routine continuation questions.
+
+EXPECTED DOWNLOAD
+A ZIP containing library.json, Browse-library.html, Teaching-plan.html, Coverage-and-pacing.csv, Source-decisions.txt and Validation-report.txt. Download and keep it locally. Save an additional copy of library.json outside the chat.
+
+PROGRAM INTEGRATION
+In the planner, open Settings > Lesson libraries and choose library.json or the downloaded ZIP. The planner checks the file before anything is added. If it lists problems, use "Copy problem list" and paste it back into the same chat.
+
+For subject_template use: MAT, NS, TEC, NST, ENG-HL or CA, matching your classes.

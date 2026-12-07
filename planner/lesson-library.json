@@ -1,5 +1,7 @@
 {
   "schema": "wks.lesson-library.v1",
+  "notice": "2026 ATP source basis · Teacher-review draft. Assessment task type, marks and dates need school approval. The 2023/24 ATP is excluded.",
+  "topic_defaults": {"source": "library-nst6", "source_edition": "2026", "source_note": "Source basis: 2026 ATP; 2027 applicability requires confirmation.", "skills": "Use source evidence; observe, classify, model, investigate, explain and evaluate as appropriate.", "prerequisites": "Use the preceding section and the lesson prior-knowledge checks.", "resources": "Platinum Grade 6 NST (2013), chapter references in linked library lessons.", "formal": "Draft placeholders only. Confirm the school POA, scope and marks; CAPS and active ATP differ."},
   "id": "NST-G6-2026-source-v1",
   "revision": 1,
   "title": "Grade 6 Natural Sciences and Technology",

@@ -1,0 +1,48 @@
+SUBJECT LIBRARY BRIEF — complete known values; write UNKNOWN where unavailable
+
+Subject and language level (for example English HL, Afrikaans FAL, NST) =
+Grade and phase =
+Language of instruction =
+Planning year =
+Active Department ATP edition/year =
+Circular or school confirmation establishing applicability =
+CAPS document title/edition =
+Prescribed textbook title, publisher, edition and ISBN =
+Primary class/cohort for capacity checking =
+Other parallel classes sharing the content =
+
+SCOPE
+Create = full year / term(s) / module(s)
+Terms/modules requested =
+Existing library being revised = yes/no
+Library ID and revision, if revising =
+Documents explicitly excluded or superseded =
+
+TEACHING TIME
+Normal lesson duration(s) in minutes =
+Periods per week, or A/B fortnight =
+Rotation anchor and cycle rules, if applicable =
+Term dates =
+Actual timetable / dated period list attached = yes/no
+If no period list, usable teaching minutes per term =
+Known holidays, trips, exams and non-teaching dates =
+Catch-up buffer = final teaching week of each term by default
+Other held periods or first-day arrangements =
+Should revision/assessments occupy separate lesson slots? =
+
+ASSESSMENT
+Approved POA attached = yes/no
+Confirmed task types, scope, marks, windows and moderation requirements =
+Unconfirmed assessment decisions =
+
+RESOURCES AND CLASSROOM CONTEXT
+Available practical equipment and restrictions =
+Teacher guide available =
+Other selected resources attached =
+Typical learner prior knowledge and common gaps, without personal information =
+Support needs, without names or identifying details =
+Homework expectations and access constraints =
+Preferred lesson structure or teaching approach =
+
+DEFAULTS IF I LEAVE THESE UNSPECIFIED
+Create an undated, source-linked draft lesson bank. Use 60-minute lessons as a stated provisional duration only when no duration is supplied. Keep the final teaching week as a catch-up buffer. Do not assign school marks/dates or claim confirmed 2027 applicability without supporting evidence. Preserve required content and expose a capacity shortfall rather than compressing it silently. Use only supplied resources for precise page/exercise references. Keep all lessons and teaching-plan allocations marked for teacher review. Ask only if a missing fact blocks safe/meaningful progress; continue independent work and record other unknowns.

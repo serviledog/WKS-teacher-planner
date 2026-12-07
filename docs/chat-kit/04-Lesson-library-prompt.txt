@@ -1,0 +1,91 @@
+Create a complete, source-grounded teaching and lesson library for the subject, grade and scope in my attached planning brief. It will be integrated into the WKS Staff Planner after validation. Use the attached library-format example as a structural example only. Replace all NST-specific content, subject codes, source IDs and allocations with those appropriate to this task.
+
+WORKING METHOD AND OUTPUT
+Use file/code tools to inspect attachments and write real UTF-8 files. Do not print the complete lesson library in chat. Save work progressively in your working folder, process modules in internal batches and consolidate the results yourself. Do not ask me to say “continue” after routine page or module batches. Keep the final chat response short, with download links, counts and unresolved decisions.
+
+At the beginning, check that you can read the supplied source files and create a downloadable file. If file tools are unavailable, tell me immediately rather than starting a long chat-only output. If an actual execution, context or session limit prevents completion, save the completed work plus a progress file and state exactly what remains. Never claim full completion when only part of the year is done.
+
+1. INVENTORY AND ESTABLISH SOURCES
+Read the brief and identify each source's title, grade, subject, language level, publisher, edition and role. Use supplied metadata/hashes, verifying against available original files where possible. Generate hashes with code when the original is available. Use null for unknown metadata. Never invent a local filesystem path, edition, ISBN, page reference or source authority.
+
+Use the explicitly active Department ATP and applicable guidance. Do not use excluded/superseded ATPs. Keep CAPS requirements, the Department's current teaching sequence, school decisions and textbook suggestions distinguishable. If they conflict, record the passages and citations and explain the decision needed; do not silently choose whichever version is easiest to schedule. An edition labelled 2026 does not itself establish applicability in 2027.
+
+Inspect the original PDFs for the tables, diagrams, equations and assessment allocations on which planning depends. Converted Markdown can lose mathematical notation and table relationships. Distinguish physical PDF page numbers from printed page labels. If original pages are absent, keep verification limited to what the supplied files support and flag visual/table uncertainties.
+
+2. BUILD THE REQUIREMENT AND RESOURCE MAP
+Identify the content, skills, prerequisites, suggested/required durations, pacing, assessment expectations and relevant language strands for every requested term. Keep source wording's distinction between requirements, suggested activities and examples. Turn these into coherent source-linked requirement records, independent of the lessons you later design. A single requirement may span several lessons, and one lesson may address several requirements. Do not simply create one copied requirement per lesson to make coverage appear complete.
+
+Map the requirements to the relevant textbook chapters/sections and supplied teaching resources. Verify exact printed and physical page ranges, activity numbers and exercise labels. Do not invent textbook exercises or answers. When you create your own question, label it teacher-authored and provide a worked answer or expected response. Record resource gaps rather than substituting a nonexistent source.
+
+3. DEVELOP THE TERM TEACHING PLANS
+Organise each term into modules, sections and lesson sequences. Explain the sequence, prerequisites, intended coverage, source pacing, proposed lesson minutes, resource choices and assessment opportunities. For languages, track the parallel skills/strands and recurring practice rather than forcing the whole subject into one linear topic list.
+
+Calculate capacity from the actual dated periods if supplied, accounting for A/B rotation, lesson lengths, holidays, events, held periods, assessments and the final-week catch-up buffer. If only term-minute totals are supplied, use those and state the limitation. If neither is supplied, keep capacity unknown and do not invent a dated calendar.
+
+Preserve required coverage. Compare the proposed programme against both available time and source-indicated teaching time. If it does not fit, report the shortfall explicitly and retain unscheduled lessons or a decision list. Do not silently drop topics, shrink meaningful instruction, use the reserved buffer, or move content across terms simply to claim a fit. Any deliberate redistribution must be visible as a proposal for teacher approval. Avoid double-counting subtopics already included in a parent topic's time allocation.
+
+4. AUTHOR DETAILED, DISTINCT LESSONS
+For each lesson provide
+- A clear title, module and section, prerequisites, precise content points and realistic duration.
+- Specific learning objectives and observable success criteria.
+- An actual teaching explanation, demonstration or model suitable for this grade; identify the key reasoning and likely misconception. “Explain the topic” is insufficient.
+- Timed stages that add up to the lesson duration, including retrieval, explicit teaching/modelling, meaningful learner work, checks and closure, adapted to the lesson's purpose.
+- Concrete learner instructions, suitable examples and expected work. Several lessons in a sequence must develop different knowledge or skills rather than repeat a generic structure with changed titles.
+- Diagnostic/formative questions with expected answers or response criteria. For mathematical/scientific calculations, verify units, reasoning and answers. Use verified original figures for notation that extraction did not preserve.
+- Specific support and extension related to that lesson's content, feasible homework and realistic preparation/materials notes.
+- Exact source references and relevant resource activities. Distinguish source-derived content from teacher-authored instructional suggestions.
+- Relevant practical safety constraints and alternatives where apparatus is missing. Never propose unsafe tasting, drinking investigation water, learner mains-electricity experiments, direct solar viewing or unapproved chemical/tool use.
+
+A typical lesson should have two to four worthwhile checks rather than an entire formal assessment paper. Assessment placeholders must remain explicitly unapproved until task type, scope, marks and dates are established. Do not create official marks, an approved POA or school dates from assumptions.
+
+Keep the library reusable and undated. Dated assignments belong to classroom copies in the planner. Preserve library IDs, source links and revisions so later edits, split lessons and merges can be traced. When revising an attached library, preserve existing IDs for the same entities and increment revisions as appropriate; do not renumber everything because an item was inserted.
+
+5. WRITE THE DELIVERABLES
+A. library.json
+Follow the accompanying example's root and record structures. Use schema "wks.lesson-library.v1" and give this library its own stable ID. Required root keys are schema, id, revision, title, subject_template, grade, language, review_status, source_year, planning_year, year_approval, sources, modules, requirements, lessons, capacity and decisions. Grade is a string, term and revision are integers, and unknown scalar metadata is null.
+
+Use catalogue-compatible subject_template values where established, such as NST, MAT, ENG-HL, AFR-FAL or ZUL-FAL. They are library subject identities, not teacher-specific timetable activity IDs. Do not copy NST6 into a different subject or grade.
+
+Keep scope="core" for the active programme. If CAPS content is outside the active ATP sequence, retain it separately with scope="conditional_caps_content" and an explicit decision. Keep kind="teaching", "practical" or "assessment_draft" as appropriate. Use review_status="draft_for_teacher_review" for the library/lessons and "draft_source_linked" for requirement records. Source references need document_id, source alias, exact pdf_pages, printed_pages where verified, and purpose. Every referenced document ID must exist in sources.
+
+Every lesson needs the fields shown in the example. Its requirement_ids must link to meaningful requirement records and its section_id must belong to its module. Estimated minutes must equal the sum of stage minutes. Section and module IDs must be stable and unique. Multiple lessons may share requirement IDs. Missing textbook activities remain an empty list, not made-up exercises.
+
+The current planner limits each text field to 3,000 characters and a lesson title to 140 characters. Keep the complete generated teaching-sequence text (lesson title, stage names, minute labels, instructions and safety) within 2,900 characters, and likewise keep rendered coverage/objectives, resource, exercise, assessment, differentiation and homework fields within their limits. Put supporting source analysis in the other deliverables rather than truncating essential lesson instructions silently. Keep prose concise and substantive. This format facilitates later integration; it is not permission to modify the running application.
+
+For sources, preserve supplied document IDs and verified hashes. Use a filename or supplied relative original reference if no usable local original path is known. Do not reuse the example's absolute paths. For module caps_pdf_pages and textbook_topic, use verified values or an empty list/null as appropriate; the lesson/requirement sources carry the full multi-document citations.
+
+For capacity, retain the example's term-record shape when actual data permits. Use slots=[] and null unknown totals when dated periods or capacities are unavailable; do not treat missing capacity as zero or fabricate a successful fit. Explain the assumption in Source-decisions.txt.
+
+IMPORT RULES (the planner rejects the file if any of these fail)
+- Give the library its own "id". Never reuse the example's id, and remove the example's "decisions" entry.
+- Start every module, section, requirement and lesson id with the subject and grade, for example MAT7- or NS7-, so ids never clash between libraries. Module ids use only letters, numbers and dashes; other ids may also use dots and underscores.
+- When revising a library, keep its id and increase "revision".
+- "grade" is text ("R" or "1" to "12"). Every lesson repeats the library's grade and subject_template.
+- Each lesson's section_id belongs to its module_id and its term equals the module's term. Every module has at least one section.
+- scope is "core" or "conditional_caps_content"; kind is "teaching", "practical" or "assessment_draft".
+- Every lesson and requirement has at least one source reference with document_id (listed in sources), a "source" label (use "book" for the textbook) and a non-empty pdf_pages list.
+- estimated_minutes equals the sum of the stage minutes. content_points is not empty.
+- Preserve the document ids and sha256 values from the converter's metadata.json: the planner uses them to find the source PDFs.
+
+B. Browse-library.html
+A readable self-contained local HTML library, organised by term/module/section, with search and expandable detailed lessons. Include objectives, content, timed stages, checks/answers, support, homework, safety and citations. Use no remote scripts, fonts or network requests. Make clear that it is a teacher-review draft.
+
+C. Teaching-plan.html
+A readable year overview and detailed term teaching-plan tables showing requirements, pacing, proposed time, linked lesson IDs, resources, assessment opportunities and coverage gaps. Distinguish official indications from your proposed allocations and protect buffer time.
+
+D. Coverage-and-pacing.csv
+One row per requirement with ID, term/module/strand, requirement summary, source citation, linked lesson IDs, coverage status, source-indicated time where stated, proposed time or an explicit shared-allocation reference, and unresolved decision. Do not sum the same lesson's minutes repeatedly as though they were separate time allocations for each linked requirement. Show uncovered requirements honestly.
+
+E. Source-decisions.txt
+Source inventory, active/excluded editions, conflicts, assumptions, assessment decisions, resource gaps, visual-verification gaps, time shortfalls and content held for approval. Explain what has and has not been checked. Keep unresolved approval decisions out of routine learner-facing lesson instructions except where they affect safe use.
+
+F. Validation-report.txt
+Actual validation results and counts, not an assertion that checks were performed. Include JSON parsing, IDs, reference integrity, phase/grade/term scope, coverage gaps, minute arithmetic, capacity/buffer checks, title/field limits, missing sources and file completeness. Clearly separate automated checks from visual/content sampling. Do not label drafts as approved or certify curriculum compliance.
+
+G. Subject-Grade-Lesson-Library.zip
+Package A–F in one downloadable ZIP. Do not include full copyrighted source textbooks, learner records or private class information. Keep the original source pack separate.
+
+6. VERIFY BEFORE DELIVERY
+Run code-based structural, reference and arithmetic checks. Reopen the JSON and ZIP and confirm their contents. Inspect the HTML output. Check that every term/module requested is represented and that source requirements are either covered or explicitly unresolved. Spot-check source pages for exact exercise/page references and assessment figures. Check subject-specific details and worked answers, and record any limits on that verification. Do not resolve an ambiguous equation from corrupted extraction by guessing.
+
+If complete, reply with the ZIP download link, optional HTML previews, lesson counts by term, active source edition, available-time shortfalls and the few decisions requiring my attention. If incomplete, provide saved partial files and a precise progress/resume record. Do not give a long pasted substitute for the requested files.
