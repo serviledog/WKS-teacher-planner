@@ -51,7 +51,7 @@ function renderSubjectPlanner(){
  const weeks=[...new Set(ps.map(x=>x.week))];
  const body=weeks.map(w=>{const rows=ps.filter(x=>x.week===w),first=rows[0],last=rows.at(-1),now=rows.some(x=>x.date===d.today)||(d.today>=first.date&&d.today<=last.date);
   return `<tbody class="sp-week${now?' sp-now':''}"><tr class="sp-week-head"><th colspan="3">Week ${w} (Week ${first.rotation}) · ${dateFormat(first.date)}${last.date!==first.date?' – '+dateFormat(last.date):''}${now?' · this week':''}</th></tr>${rows.map(x=>spRow(x,d)).join('')}</tbody>`}).join('');
- app.innerHTML=title('Subject Planner',subjectIntro,(lib?fillTermButton(d,term):'')+'<a class="button" href="#settings/libraries">Lesson libraries</a>')+
+ app.innerHTML=title('Subject Planner',subjectIntro,(lib?fillTermButton(d,term):'')+checklistLink()+'<a class="button" href="#settings/libraries">Lesson libraries</a>')+
  `<div class="panel panel-body sp-controls"><label>Class and subject<select class="input" id="sp-subject">${options(d.subjects.map(a=>[a.code,a.group+' · '+a.name]),d.code)}</select></label>
    <div class="chips" role="group" aria-label="Term">${[1,2,3,4].map(n=>`<button type="button" data-sp="term" data-value="${n}" aria-pressed="${n===term}">Term ${n}</button>`).join('')}</div></div>
   <section class="panel panel-body sp-summary"><p><strong>${ps.length} periods</strong> in Term ${term} (${dateFormat(d.start)} – ${dateFormat(d.end)}) · ${taught} taught · ${planned} planned · ${open} not yet planned${held?` · ${held} held`:''}</p>

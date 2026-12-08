@@ -8,7 +8,7 @@ import errno
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
-import lesson_library, library_store, data_admin, lesson_fill, timetable_change
+import lesson_library, library_store, data_admin, lesson_fill, timetable_change, checklist
 import catalogue, workspace, secrets, hmac, time, threading, integration
 from http.cookies import SimpleCookie, CookieError
 import os
@@ -32,6 +32,7 @@ STATIC = {
     '/Start-here.html': ('Start-here.html','text/html; charset=utf-8'),
     '/guide.css': ('guide.css','text/css; charset=utf-8'),
     '/subject.js': ('subject.js','text/javascript; charset=utf-8'),
+    '/checklist.js': ('checklist.js','text/javascript; charset=utf-8'),
     '/subject.css': ('subject.css','text/css; charset=utf-8'),
     '/staff.js': ('staff.js','text/javascript; charset=utf-8'),
     '/timetable.js': ('timetable.js','text/javascript; charset=utf-8'),
@@ -116,6 +117,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.reply(200,self.active_store().history(conn,int(query.get('id',[0])[0]),query.get('lesson',[''])[0]))
             elif url.path == '/api/subject-planner':
                 self.reply(200,lesson_library.overview(self.active_store(),query.get('code',[''])[0],int(query.get('term',['1'])[0])))
+            elif url.path == '/api/checklist':
+                self.reply(200,checklist.overview(self.active_store(),query.get('code',[''])[0],int(query.get('term',['0'])[0] or 0)))
             elif url.path == '/api/library-lessons':
                 self.reply(200,lesson_library.library_lessons(self.active_store(),query.get('code',[''])[0],int(query.get('term',['1'])[0]),query.get('library',[''])[0]))
             elif url.path == '/api/data':
@@ -219,6 +222,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,lesson_fill.preview(self.active_store(),record));return
             if route=='/api/change/library-fill-apply':
                 self.reply(200,lesson_fill.apply(self.active_store(),record));return
+            if route=='/api/change/checklist':
+                self.reply(200,checklist.save(self.active_store(),record));return
             if route=='/api/change/subject-hold':
                 self.reply(200,lesson_library.set_held(self.active_store(),record));return
             if route=='/api/change/teaching-choices':

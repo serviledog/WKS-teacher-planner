@@ -13,7 +13,7 @@ import library_store, workspace
 from planner import Planner
 
 PLANNING = {
-    'plans': 'Lesson plans, moved lessons and lesson sequences',
+    'plans': 'Lesson plans, moved lessons, lesson sequences and checklist entries',
     'topics': 'Annual Teaching Plan topics',
     'assessments': 'Programme of Assessment tasks',
     'events': 'Calendar events you added (public holidays stay)',
@@ -76,7 +76,7 @@ def _selected(planner, category, term, code):
     if category == 'plans':
         rows = [(c, key, record) for c in ('plans', 'moves') for key, record in data[c].items()
                 if wanted(term_of(key[:10]), key.rsplit(':', 1)[-1])]
-        return rows + [('lesson_sequences', key, record) for key, record in data['lesson_sequences'].items()
+        return rows + [(c, key, record) for c in ('lesson_sequences', 'checklist') for key, record in data[c].items()
                        if wanted(record.get('term'), record.get('code'))]
     if category in ('topics', 'assessments'):
         return [(category, key, r) for key, r in data[category].items() if wanted(r.get('term'), r.get('code'))]

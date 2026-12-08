@@ -52,3 +52,15 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   Taught (lesson-outcome), Not taught (reschedule shift, which skips held periods) and Hold/Release
   (`lesson_sequences[<code>-T<term>].held_slots`). Library order is the library's own (it follows the year plan);
   the old sequence builder, combine mode and "Add to ATP" were removed on 2026-12-07.
+
+## Added 8 December 2026
+
+- Weekly Plan: the strips either side of the spread, and the ← → keys, go to the previous or next week.
+- Checklist tab (`planner/checklist.py`, `planner/web/checklist.js`, styles in `subject.css`): each library section
+  (or, with no library, each Annual Teaching Plan topic) of a class with its lessons, the date completed and a note.
+  A lesson counts once its period has passed and it was not marked Not taught or Partly taught; a section's date is
+  its last lesson's date. Teacher edits (`checklist` collection, id `<code>:<section>`, state auto/done/open) go through
+  `/api/change/checklist` with undo; the generic change route refuses them. Printable from the page (A4 landscape).
+- Word checklists from the year plans: `outputs/Year-plans-2027/source/checklists.py` → `Year-plans-2027/Checklists/`
+  (also in `Year-plans.zip`). These follow the year plan's subsections; the app follows the library's sections.
+- New sidebar tabs are placed after the tab before them in a saved sidebar (`Planner.public_state`).

@@ -25,7 +25,7 @@ const paths = {
 };
 
 const pages = {
-  "subject-planner": ["Subject Planner", "sequence"],
+  "subject-planner": ["Subject Planner", "sequence"], checklist: ["Checklist", "tasks"],
   week: ["My Week", "week"], weekly: ["Weekly Plan", "table"], daily: ["Daily Planner", "clock"], timetable: ["Timetable", "table"], calendar: ["Calendar", "calendar"],
   curriculum: ["Annual Teaching Plan", "book"], assessments: ["Programme of Assessment", "tasks"],
   "report-year": ["Year at a Glance","calendar"], learners: ["Learner information","school"], reports: ["Print Centre", "print"], data: ["Import/Export", "move"], settings: ["Settings", "settings"],
@@ -227,7 +227,7 @@ function weekPage() {
   const term = week.term ? `Term ${week.term} · Week ${week.week_number}` : "Outside term";
   const importing = state.data_catalog ? dataLink("lesson-plans")
     : state.lesson_import ? button("Import plans", "plan-import") : "";
-  const weekReport = fillButton("week") + button("Print week", "show-report", {icon: "print", value: "weekly"});
+  const weekReport = fillButton("week") + checklistLink() + button("Print week", "show-report", {icon: "print", value: "weekly"});
   return `${title("My Week", "Plan lessons, track progress and see what’s due.", weekReport)}
     <section class="hero week-hero" aria-label="Selected school week"><div class="week-hero-details">
       <h2>${weekLabel()}</h2><p class="meta">${term}</p>
@@ -843,7 +843,7 @@ async function printBatch(f) {
 
 function weeklyPage() {
   const printing = button("Print / Save as PDF", "print-options", {value:"weekly", icon: "print", primary: true});
-  return `${weeklyScreenHeader(fillButton("week")+colourToggle("planner")+dataLink("lesson-plans") + excelLink("weekly") + printing)}
+  return `${weeklyScreenHeader(fillButton("week")+checklistLink()+colourToggle("planner")+dataLink("lesson-plans") + excelLink("weekly") + printing)}
     <article class="report paper-${week.form ? "portrait weekly-preview-report" : "landscape"}" id="print-report">
       ${week.form ? "" : paperHeader("Weekly lesson plan", weekLabel())}${weeklyPreview()}</article>${birthdayPanel()}`;
 }
@@ -1017,7 +1017,7 @@ function reportsPage() {
 Object.assign(paths,{learn:'<circle cx="10" cy="7" r="3"/><path d="M3 20v-3a7 7 0 0 1 14 0v3M18 6l3 2-3 2"/>',spread:'<path d="M2 4h9v16H2zM13 4h9v16h-9zM4 8h5m6 0h5"/>',yeargrid:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18m-18 5h18M9 4v16m6-16v16"/>'});
 pages.learners[1]="learn";pages.weekly[1]="spread";pages["report-year"][1]="yeargrid";
 const tabLabels = pages;
-const navSections={'subject-planner':'Plan your day',week:'Plan your day',daily:'Plan your day',weekly:'Plan your day',timetable:'Plan your day',calendar:'School year','report-year':'School year',curriculum:'School year',assessments:'School year',learners:'Workspace',reports:'Workspace',data:'Workspace',settings:'Workspace'};
+const navSections={'subject-planner':'Plan your day',checklist:'Plan your day',week:'Plan your day',daily:'Plan your day',weekly:'Plan your day',timetable:'Plan your day',calendar:'School year','report-year':'School year',curriculum:'School year',assessments:'School year',learners:'Workspace',reports:'Workspace',data:'Workspace',settings:'Workspace'};
 const tabHref = key => key === "report-year" ? "#report-year" : key.startsWith("report-") ? `#reports/${key.slice(7)}` : `#${key}`;
 
 function defaultTabs() {
@@ -1789,7 +1789,7 @@ function dailyPage() {
       </div></article>`;
   }).join("");
   return `${title("Daily Planner", "Prepare each lesson, keep track of deadlines and record what to follow up.",
-    fillButton("day") + dataLink("daily-notes") + button("Print lesson plans", "print-options", {value: "daily", icon: "print"}))}
+    fillButton("day") + checklistLink() + dataLink("daily-notes") + button("Print lesson plans", "print-options", {value: "daily", icon: "print"}))}
     <section class="hero daily-hero"><div><p class="meta">${term ? `Term ${term.number} · Week ${week.week_number} · Week ${week.rotation}` : "Outside term"}</p>
     <h2>${dateFormat(day.date, fullDate)}</h2>
     ${!day.closed && dayObject(day.date).getUTCDay() === 5 ? `<p class="meta">School day ends at ${safe(day.bells.at(-1).end)}</p>` : ""}</div><div class="hero-controls">${dateControl("day")}</div></section>
@@ -1840,7 +1840,7 @@ function showReattach(id) {
 }
 
 const builders = {
-  "subject-planner": () => subjectPlannerPage(),
+  "subject-planner": () => subjectPlannerPage(), checklist: () => checklistPage(),
   "report-year": yearPage, learners: registerPage, week: weekPage, weekly: weeklyPage, daily: dailyPage, timetable: timetablePage, calendar: calendarPage, curriculum: curriculumPage,
   assessments: assessmentPage, reports: reportsPage, data: dataPage, settings: settingsPage,
 };
@@ -1881,6 +1881,7 @@ async function draw(invalidate = false) {
     if(page==="settings"&&location.hash==="#settings/data")await loadDataPage();
     if(["curriculum","assessments","timetable","daily","weekly"].includes(page)&&!state.subjects.length&&!timetableDraft){const h=app.querySelector(".page-title,.weekly-screen-header,.weekly-screen-title");if(h){h.insertAdjacentHTML("afterend",prerequisites());for(const b of h.querySelectorAll('[data-action="topic"],[data-action="assessment"]'))b.disabled=true}}
     if(page==="subject-planner")await loadSubjectPlanner();
+    if(page==="checklist")await loadChecklist();
     paintSubjects();updateWeeklyZoom();
   } catch (error) {
     if (request === sequence) showFailure(error);

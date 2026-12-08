@@ -12,8 +12,8 @@ from uuid import uuid4
 
 
 COLLECTIONS = ('plans', 'assessments', 'events', 'topics', 'moves', 'rotation',
-               'daily', 'activities', 'timetables', 'navigation', 'catalogue', 'reference', 'lesson_sequences')
-NAVIGATION_TABS = ('subject-planner','week','daily','weekly','timetable','calendar','report-year','curriculum','assessments','learners','reports','data','settings')
+               'daily', 'activities', 'timetables', 'navigation', 'catalogue', 'reference', 'lesson_sequences', 'checklist')
+NAVIGATION_TABS = ('subject-planner','checklist','week','daily','weekly','timetable','calendar','report-year','curriculum','assessments','learners','reports','data','settings')
 REPORT_TABS = ()
 LESSON_FIELDS = ('objectives', 'activities', 'resources', 'assessment', 'differentiation',
                  'homework', 'reflection', 'exercises')
@@ -614,14 +614,20 @@ class Planner:
             'school', 'teacher', 'year', 'default_date', 'workbook', 'terms', 'sources', 'bells',
         )}
         info.update({name: list(self.data[name].values()) for name in COLLECTIONS
-                     if name not in ('activities','timetables','navigation','catalogue','reference')})
+                     if name not in ('activities','timetables','navigation','catalogue','reference','checklist')})
         saved_tabs = self.data['navigation'].get('local', {}).get('tabs', [])
         configured = [tab for tab in saved_tabs if tab['key'] in (*NAVIGATION_TABS, *REPORT_TABS)]
         configured_keys = {tab['key'] for tab in configured}
-        info['navigation'] = configured + [
-            {'key': key, 'visible': key in NAVIGATION_TABS}
-            for key in (*NAVIGATION_TABS, *REPORT_TABS) if key not in configured_keys
-        ]
+        # A tab added in a later version goes after the tab before it, not at the end of a saved sidebar.
+        tabs = list(configured)
+        order = (*NAVIGATION_TABS, *REPORT_TABS)
+        for number, key in enumerate(order):
+            if key in configured_keys:
+                continue
+            placed = [tab['key'] for tab in tabs]
+            after = next((k for k in reversed(order[:number]) if k in placed), None)
+            tabs.insert(placed.index(after) + 1 if after else 0, {'key': key, 'visible': key in NAVIGATION_TABS})
+        info['navigation'] = tabs
         info['teaching_choices']=self.data['catalogue'].get('local',{'phases':[],'revision':0})
         info['subjects'] = list(self.subjects.values())
         info['weekly_fields'] = WEEKLY_FIELDS
@@ -897,6 +903,7 @@ class Planner:
         if collection not in (*COLLECTIONS, 'settings') or not isinstance(value, dict):
             raise ValueError('Unknown change.')
         if collection == 'catalogue':raise ValueError('Use My teaching subjects to update the catalogue.')
+        if collection == 'checklist':raise ValueError('Change sections on the Checklist page.')
         if collection == 'navigation':
             tabs = value.get('tabs')
             if not isinstance(tabs, list) or len(tabs) > len(NAVIGATION_TABS) + len(REPORT_TABS):
