@@ -1,4 +1,5 @@
 import json, sys, tempfile, unittest
+from contextlib import closing
 from datetime import date
 from pathlib import Path
 APP = Path(__file__).resolve().parent.parent / 'planner'
@@ -54,7 +55,7 @@ class WeeksChange(unittest.TestCase):
         self.assertEqual([self.letter(d) for d in weeks], ['B', 'A', 'B', 'A'])
 
     def test_legacy_workspace_keeps_its_weeks(self):
-        with self.store.connect() as conn:
+        with closing(self.store.connect()) as conn, conn:
             conn.execute("UPDATE records SET value=? WHERE collection='settings'",
                          (json.dumps({'id': 'local', 'anchor': '2027-01-11', 'confirmed': True}),))
         before = {m.isoformat(): self.letter(m.isoformat()) for m in weeks_change._mondays(self.store.snapshot())}
@@ -76,7 +77,7 @@ class WeeksChange(unittest.TestCase):
         self.assertEqual(result['moving'], 2)
         lessons = [i for d in ('2027-02-09', '2027-02-15') for i in self.store.snapshot().lesson_on(d) if i['kind'] == 'lesson']
         self.assertEqual([i['plan']['title'] for i in lessons], ['2027-02-08', '2027-02-16'])
-        with self.store.connect() as conn:
+        with closing(self.store.connect()) as conn, conn:
             self.assertEqual(conn.execute('SELECT label FROM history ORDER BY id DESC').fetchone()[0], 'Change Week A and B')
 
     def test_stale_receipt(self):
