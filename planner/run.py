@@ -134,6 +134,7 @@ class Handler(BaseHTTPRequestHandler):
                 state['lesson_import'] = True
                 state['library_subjects'] = library_store.codes_with_libraries(planner)
                 state['data_catalog'] = data_catalog()
+                state['windows'] = os.name == 'nt'
                 self.reply(200, state)
             elif url.path == '/api/week':
                 day = query.get('date', [self.active_store().seed['default_date']])[0]
@@ -318,6 +319,16 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(500, {'error': 'Unable to write to the planner folder. Check disk space and try again.'})
 
 
+class Server(ThreadingHTTPServer):
+    # On Windows this option would let a second planner share the same port.
+    allow_reuse_address = os.name != 'nt'
+
+
+def in_use(exc):
+    """The port is taken (Windows reports this with its own error number)."""
+    return exc.errno == errno.EADDRINUSE or getattr(exc, 'winerror', None) == 10048
+
+
 def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
@@ -333,9 +344,9 @@ def main():
     store = Store(options.db, seed)
     store.initialize()
     try:
-        server = ThreadingHTTPServer(('127.0.0.1', options.port), Handler)
+        server = Server(('127.0.0.1', options.port), Handler)
     except OSError as exc:
-        if exc.errno==errno.EADDRINUSE and not options.no_browser:server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+        if in_use(exc) and not options.no_browser:server=Server(('127.0.0.1',0),Handler)
         else:
             print(f'Could not open the planner: {exc}',file=sys.stderr);return 1
     with server:

@@ -3,6 +3,7 @@ from pathlib import Path
 import os,shutil,tempfile
 from contextlib import suppress
 def install(root):
+    if os.name=='nt':raise ValueError('On Windows, use the Install choice when you open WKS Staff Planner.')
     src=Path(os.environ.get('APPIMAGE',''))
     if not src.is_file():raise ValueError('Open the downloaded AppImage to add it to your applications menu.')
     destination=Path.home()/'Applications'/'WKS-Staff-Planner.AppImage'
