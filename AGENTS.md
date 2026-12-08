@@ -119,3 +119,13 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   Fit width, Single page, Double page, percentages, remembered in localStorage `staff-weekly-zoom`). Excel is only in
   the print dialog, which prints one week, a range of weeks in a term or the whole term with a cover;
   `/exports/weekly.xlsx?from=&to=` (`excel.range_weekly_workbook`) gives a range.
+
+## Calendar and themes (8 December 2026, branch `calendar-themes`)
+
+- Events may have a last day (`end`, optional, at most three months; the School Calendar workbook has an optional
+  "Last day" column). `Planner.events(day)` and `non_teaching` cover every day of the range; the calendar shows the
+  event on each day (later days marked `continued`). Front end helpers: `eventOn`, `dateSpan`.
+- An assessment with a window shows once on the calendar, on its first day with its dates; "Assessment ends" appears
+  only in a month where the window started earlier.
+- The Calendar and the Print Centre month view have a month menu (`monthPicker`, `data-filter="month"`).
+- Theme: twelve colour presets (`themePresets`) and five styles (`themeStyles`: font, size, spacing, corners, width).

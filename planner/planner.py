@@ -386,7 +386,7 @@ class Planner:
             or next((t for t in reversed(terms) if t['start'] <= friday), terms[0])
 
     def events(self, day):
-        return [event for event in self.data['events'].values() if event['date'] == day]
+        return [event for event in self.data['events'].values() if event['date'] <= day <= event.get('end', event['date'])]
 
     def non_teaching(self, day):
         parsed = date.fromisoformat(day)
@@ -1166,8 +1166,16 @@ class Planner:
             audience = (existing or {}).get('audience', EVENT_AUDIENCES[0])
             if 'audience' in value:
                 audience = choice('audience', EVENT_AUDIENCES)
-            return dict(id=key, title=title, date=entered_date('date'),
-                        kind=choice('kind', EVENT_TYPES[:2]), audience=audience, notes=field('notes')), False
+            first, last = entered_date('date'), entered_date('end', True)
+            if last and last < first:
+                raise ValueError('The last day must be on or after the first day.')
+            if last and (date.fromisoformat(last) - date.fromisoformat(first)).days > 92:
+                raise ValueError('An event can last up to three months.')
+            record = dict(id=key, title=title, date=first,
+                          kind=choice('kind', EVENT_TYPES[:2]), audience=audience, notes=field('notes'))
+            if last and last != first:
+                record['end'] = last
+            return record, False
 
         code = choice('code', self.subjects)
         term = integer('term', 1, 4)
