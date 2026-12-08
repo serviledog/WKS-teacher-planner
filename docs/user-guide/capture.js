@@ -34,7 +34,7 @@ const link = file => fs.readFileSync(file, 'utf8').match(/http\S+/)[0];
       ['assessments', 'assessments'], ['year', 'report-year'], ['learners', 'learners'], ['print-centre', 'reports'],
       ['import-export', 'data'], ['settings', 'settings'], ['libraries', 'settings/libraries'],
       ['your-data', 'settings/data'], ['backups', 'settings/backup'], ['activities', 'settings/activities'],
-      ['subjects', 'settings/catalogue'], ['theme', 'settings/theme']])
+      ['subjects', 'settings/catalogue'], ['theme', 'settings/theme'], ['weeks', 'settings/weeks'], ['sidebar', 'settings/sidebar']])
     await step(name, () => go(hash));
 
   await step('lesson-editor', async () => { await go('week'); await page.locator('button.lesson-card.tone-SP-MAT').nth(1).click(); });
@@ -51,6 +51,10 @@ const link = file => fs.readFileSync(file, 'utf8').match(/http\S+/)[0];
   await step('event', async () => { await go('calendar'); await page.getByRole('button', {name: 'Add event'}).click(); });
   await step('assessment', async () => { await go('assessments'); await page.getByText('Assignment: Midmar Mile').first().click(); });
   await step('print-weekly', async () => { await go('reports'); await page.getByText('Weekly lesson plan').click(); });
+  await step('print-dialog', async () => {
+    await go('weekly'); await page.getByRole('button', {name: 'Print / Save as PDF'}).click(); await page.waitForTimeout(800);
+    await page.check('#editor [name=scope][value=range]'); await page.selectOption('#editor [name=weekTo]', {index: 5});
+  });
   await step('library-lesson', async () => {
     await go('week'); await page.locator('button.lesson-card.tone-SP-MAT').nth(1).click();
     await page.getByRole('button', {name: 'Choose library lesson'}).click();

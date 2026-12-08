@@ -101,3 +101,21 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   `build.sh --capture "<WKS Planner import files.zip>"` first retakes the screenshots in `images/`: it starts a scratch
   planner frozen at Tuesday 2 February 2027 (`run_fixed.py`), fills it with a made-up teacher, classes and learners
   (`demo.py`) and runs `capture.js`. Rebuild the PDF whenever a screen in the guide changes.
+
+## Settings and Weekly Plan redesign (8 December 2026, branch `settings-redesign`)
+
+- Settings (`planner/web/settings.js`): `#settings` is a grouped list (Teaching, Appearance, Your data, Help); every
+  `#settings/<page>` is drawn inside `settingsFrame()` with a side menu. Pages that load data first draw with
+  `showSettings(key, html)` (libraries, data, convert, weeks). The profile (`#settings/profile`) is reached from the
+  sidebar avatar only. Sidebar tabs are edited on `#settings/sidebar`; tabs move only within their own section
+  (`groupedTabs`, `navSectionOrder`), with up/down buttons, Alt+arrow keys or dragging.
+- Week A/B (`Planner.rotation_for`): `settings.term_starts` {"1".."4": "A"/"B"} gives each term's first week; weeks then
+  alternate. A `rotation` record changes one week, or with `follow: true` that week and the rest of its term.
+  Workspaces without `term_starts` keep the old year-long count from `anchor` until the first change on
+  Settings → School weeks, which converts them keeping each term's current start. `planner/weeks_change.py`
+  (GET `/api/weeks`, POST `/api/change/weeks-preview` and `weeks-apply`) previews and applies changes; planned
+  lessons from the first changed week follow their class's new periods (`timetable_change.follow`).
+- Weekly Plan: standard page title and a `page-toolbar` (week navigation left; Subject colours and a Zoom menu right:
+  Fit width, Single page, Double page, percentages, remembered in localStorage `staff-weekly-zoom`). Excel is only in
+  the print dialog, which prints one week, a range of weeks in a term or the whole term with a cover;
+  `/exports/weekly.xlsx?from=&to=` (`excel.range_weekly_workbook`) gives a range.

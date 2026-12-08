@@ -1,0 +1,240 @@
+// Settings: a home page of grouped settings and, on every settings page, a side menu.
+const settingsMenu = () => [
+  ["Teaching", [
+    ["activities", "Subjects and classes", "What you teach in each class, weekly hours and colours", "school"],
+    ["weeks", "School weeks", "Week A and Week B for each term", "calendar"],
+    ["libraries", "Lesson libraries", "Prepared lessons that fill the Subject Planner", "book"],
+    ["convert", "File converter", "Turn PDF and Word files into text for an AI chat", "move"],
+  ]],
+  ["Appearance", [
+    ["theme", "Theme", "Colours, text size, spacing and layout", "sun"],
+    ["sidebar", "Sidebar", "Choose and order the pages in the sidebar", "table"],
+  ]],
+  ["Your data", [
+    ["backup", "Backups", "Save a copy of your planner or restore one", "tasks"],
+    ["data", "Data on this computer", "Where your planner is saved, and removing what you no longer need", "settings"],
+    ...(state.windows ? [] : [["install", "Applications menu", "Open the planner from your applications menu", "plus"]]),
+  ]],
+];
+const settingsParent = {catalogue: "activities", profile: ""};
+
+function settingsKey() {
+  return location.hash.split("/")[1] || "";
+}
+
+function settingsFrame(key, html) {
+  const current = settingsParent[key] ?? key;
+  const groups = settingsMenu().map(([group, items]) => `<p class="settings-nav-label">${group}</p>` + items.map(([id, name, , glyph]) =>
+    `<a href="#settings/${id}"${id === current ? ' aria-current="page"' : ""}>${icon(glyph)}<span>${name}</span></a>`).join("")).join("");
+  return `<div class="settings-layout"><nav class="settings-nav no-print" aria-label="Settings">
+      <a class="settings-nav-home" href="#settings">${icon("left")}All settings</a>${groups}
+      <p class="settings-nav-label">Help</p><a href="/User-guide.pdf" target="_blank" rel="noopener">${icon("book")}<span>User guide (PDF)</span></a>
+    </nav><div class="settings-main">${html}</div></div>`;
+}
+
+function settingsHome() {
+  const groups = settingsMenu().map(([group, items]) => `<section class="settings-group"><h2>${group}</h2><div class="panel settings-list">` +
+    items.map(([id, name, info, glyph]) => `<a href="#settings/${id}"><span class="settings-icon">${icon(glyph)}</span>
+      <span><strong>${name}</strong><small>${info}</small></span>${icon("right")}</a>`).join("") + "</div></section>").join("");
+  const help = `<section class="settings-group"><h2>Help</h2><div class="panel settings-list"><a href="/User-guide.pdf" target="_blank" rel="noopener">
+    <span class="settings-icon">${icon("book")}</span><span><strong>User guide</strong><small>Every page of the planner explained, with pictures (PDF)</small></span>${icon("right")}</a></div></section>`;
+  return title("Settings", "Set up your teaching, choose how the planner looks and look after your data.")
+    + `<div class="settings-home">${groups}${help}</div>`;
+}
+
+function settingsPage() {
+  const key = settingsKey();
+  if (key !== "catalogue") subjectDraft = null;
+  if (!key) return settingsHome();
+  if (key === "profile") return profilePage();
+  const pages = {activities: activityPage, catalogue: teachingPage, theme: themePage, sidebar: navigationSettings,
+    backup: backupPage, install: installPage};
+  return settingsFrame(key, pages[key] ? pages[key]() : `<p class="hint" role="status">Loading…</p>`);
+}
+
+/* Pages that load their data first draw into the frame once it arrives. */
+async function loadSettings() {
+  const key = settingsKey();
+  if (key === "libraries") await loadLibraries();
+  if (key === "data") await loadDataPage();
+  if (key === "convert") await loadConverter();
+  if (key === "weeks") await loadWeeks();
+}
+
+function showSettings(key, html) {
+  app.innerHTML = settingsFrame(key, html);
+}
+
+function installPage() {
+  return title("Applications menu", "Open WKS Staff Planner from your applications menu like any other program.")
+    + panel("Add the planner to your applications menu", `<p>This keeps a copy of the planner in your Applications folder and adds a
+      WKS Staff Planner shortcut for your account. Do this again after you download a new version.</p>
+      <p><button class="button primary" id="install-staff">Add to applications menu</button></p>`);
+}
+
+function profilePage() {
+  const links = [["settings/activities", "Subjects and classes", "What you teach in each class"], ["timetable", "Timetable", "Your lessons in Week A and Week B"],
+    ["settings/weeks", "School weeks", "Week A and Week B for each term"], ["learners", "Learner information", "Your class registers"]];
+  return title("Your profile", "Your name appears on printed plans and in the sidebar.")
+    + `<div class="profile-layout">${panel("Your name", `<form id="staffProfile" class="profile-form"><label class="field">Name on printed plans
+      <input class="input" name="teacher" required maxlength="100" value="${safe(state.teacher)}"></label>
+      <div class="actions"><button class="button primary">Save</button></div></form>`)}
+      <section><h2 class="settings-group-title">Your teaching</h2><div class="panel settings-list">${links.map(([url, name, info]) =>
+        `<a href="#${url}"><span><strong>${name}</strong><small>${info}</small></span>${icon("right")}</a>`).join("")}</div></section></div>`;
+}
+
+// School weeks: the letter each term starts on, and changes to single weeks or to the rest of a term.
+let weeksData = null;
+async function loadWeeks() {
+  const request = sequence, data = await api("/api/weeks");
+  if (request !== sequence) return;
+  weeksData = data;
+  showSettings("weeks", weeksPage(data));
+}
+
+function dayMonth(day) {
+  return `${Number(day.slice(8))} ${dateFormat(day, {month: "short"})}`;
+}
+
+function shortRange(first, last) {
+  if (first === last) return dayMonth(first);
+  return `${first.slice(0, 7) === last.slice(0, 7) ? Number(first.slice(8)) : dayMonth(first)}–${dayMonth(last)}`;
+}
+
+function weeksPage(d) {
+  const thisWeek = mondayOf(today());
+  const terms = d.terms.map(term => {
+    const choice = ["A", "B"].map(letter => `<label><input type="radio" name="start-${term.number}" value="${letter}" data-term-start="${term.number}"${term.starts === letter ? " checked" : ""}>Week ${letter}</label>`).join("");
+    const tiles = term.weeks.map(w => {
+      const note = w.change === "week" ? "Changed for this week" : w.change === "follow" ? "Changed from here to the end of term" : "";
+      return `<button type="button" class="week-tile${w.rotation === "B" ? " week-b" : ""}${w.monday === thisWeek ? " this-week" : ""}" data-week="${w.monday}" data-term="${term.number}"
+        aria-label="Week ${w.number}, ${shortRange(w.first, w.last)}, Week ${w.rotation}${note ? ". " + note : ""}. Change">
+        <span class="week-tile-number">Week ${w.number}</span><span class="week-tile-dates">${shortRange(w.first, w.last)}</span>
+        <strong>${w.rotation}</strong>${note ? `<span class="week-tile-note" title="${note}">${w.change === "follow" ? "From here" : "Changed"}</span>` : ""}</button>`;
+    }).join("");
+    return `<section class="panel weeks-term"><div class="panel-title"><h2>Term ${term.number}<small>${dateFormat(term.start, {day: "numeric", month: "long"})} – ${dateFormat(term.end, {day: "numeric", month: "long"})}</small></h2>
+      <fieldset class="segmented"><legend>Term starts on</legend>${choice}</fieldset></div>
+      <div class="panel-body"><div class="week-tiles">${tiles}</div></div></section>`;
+  }).join("");
+  const legacy = d.by_term ? "" : `<p class="sp-notice">Your weeks still follow on from one start date through the whole year, so a term can start on Week B.
+    Choose Week A or Week B for the start of each term below. Nothing changes until you confirm it.</p>`;
+  return title("School weeks", "Your timetable alternates between Week A and Week B. Each term starts on the week you choose, normally Week A.")
+    + legacy + `<p class="hint weeks-help">Select a week to change it, for example when the school repeats a week after a holiday.</p>` + terms;
+}
+
+function weekChangeDialog(monday, termNumber) {
+  const term = weeksData.terms.find(t => String(t.number) === String(termNumber));
+  const w = term.weeks.find(x => x.monday === monday);
+  const other = w.rotation === "A" ? "B" : "A";
+  const last = w === term.weeks.at(-1);
+  const body = `<p>This week is <strong>Week ${w.rotation}</strong>.${w.change ? " It was changed by you." : ""}</p>
+    <fieldset class="choice-list"><legend>Make it</legend>
+      <label><input type="radio" name="rotation" value="${other}" checked> Week ${other}</label>
+      <label><input type="radio" name="rotation" value="${w.rotation}"> Week ${w.rotation}</label></fieldset>
+    <fieldset class="choice-list"><legend>For</legend>
+      <label><input type="radio" name="follow" value="" ${last ? "checked" : ""}> This week only</label>
+      ${last ? "" : `<label><input type="radio" name="follow" value="yes" checked> This week and the rest of Term ${term.number} <small class="hint">The weeks after it alternate from here.</small></label>`}</fieldset>
+    <div id="weeks-review" aria-live="polite"></div>`;
+  showEditor({heading: `Change Week ${w.number} of Term ${term.number}`, subtitle: shortRange(w.first, w.last) + " " + w.first.slice(0, 4),
+    collection: "weeks-change", id: monday, body, submit: "Review change", remove: w.change ? "Undo my change" : ""});
+  const form = dialog.querySelector("form");
+  form.onchange = () => { form.pending = null; form.querySelector("#weeks-review").innerHTML = ""; form.querySelector('[type="submit"]').textContent = "Review change"; };
+}
+
+function weeksReview(result) {
+  if (!result.changed.length) return '<p class="hint">No week changes letter, so nothing needs to be saved.</p>';
+  const weeks = result.changed.length === 1 ? "1 week changes" : `${result.changed.length} weeks change`;
+  const lessons = result.moving || result.unplaced ? `<p>${result.moving} planned lesson${result.moving === 1 ? "" : "s"} move to keep their order in the new periods${result.unplaced ? `, and ${result.unplaced} no longer fit${result.unplaced === 1 ? "s" : ""} and will wait in ${result.unplaced === 1 ? "its" : "their"} week for you to place` : ""}.</p>` : "<p>No planned lessons need to move.</p>";
+  const rows = result.rows.filter(r => r.moving || r.unplaced).map(r => `<details><summary>${safe(r.name)} · ${safe(r.group)} · Term ${r.term} (${r.moving + r.unplaced})</summary><ul>${r.lessons.filter(l => !l.now || l.now.date !== l.was.date || l.now.start !== l.was.start).slice(0, 40).map(l =>
+    `<li>${safe(l.title)}: ${dateFormat(l.was.date, {weekday: "short"}) + " " + dayMonth(l.was.date)} → ${l.now ? dateFormat(l.now.date, {weekday: "short"}) + " " + dayMonth(l.now.date) + " " + safe(l.now.start) : "waits in its week"}</li>`).join("")}</ul></details>`).join("");
+  return `<div class="review-box"><h3>${weeks} letter</h3>${lessons}${rows}<p class="hint">You can undo this in History.</p></div>`;
+}
+
+async function reviewWeeks(request, area) {
+  const result = await api("/api/change/weeks-preview", request);
+  area.innerHTML = weeksReview(result);
+  return result;
+}
+
+async function applyWeeks(request, receipt) {
+  const result = await api("/api/change/weeks-apply", {request, receipt});
+  state = await api("/api/state");
+  notify(result.changed ? `Week A and B saved.${result.moved ? ` ${result.moved} planned lesson${result.moved === 1 ? "" : "s"} moved.` : ""}` : "Saved.");
+  await draw();
+}
+
+async function submitWeeks(form, remove = false) {
+  const error = form.querySelector(".form-error"), submit = form.querySelector('[type="submit"]'), area = form.querySelector("#weeks-review");
+  error.hidden = true;
+  const request = remove ? {week: form.dataset.id, rotation: ""}
+    : {week: form.dataset.id, rotation: form.elements.rotation.value, follow: form.elements.follow.value === "yes"};
+  try {
+    for (const b of form.querySelectorAll("button")) b.disabled = true;
+    if (form.pending && JSON.stringify(form.pending.request) === JSON.stringify(request)) {
+      await applyWeeks(request, form.pending.receipt);
+      dialog.close();
+      return;
+    }
+    const result = await reviewWeeks(request, area);
+    form.pending = {request, receipt: result.receipt};
+    submit.textContent = remove ? "Undo change" : "Save change";
+    if (remove) {
+      submit.textContent = "Confirm undo";
+      form.pending.remove = true;
+    }
+  } catch (err) {
+    error.textContent = err.message;
+    error.hidden = false;
+  } finally {
+    for (const b of form.querySelectorAll("button")) b.disabled = false;
+  }
+}
+
+function termStartDialog(term, letter) {
+  const request = {term_starts: {[term]: letter}};
+  showEditor({heading: `Start Term ${term} on Week ${letter}`, collection: "weeks-start", id: String(term),
+    body: `<p>The weeks of Term ${term} will alternate from Week ${letter}. Single weeks you changed stay as they are.</p><div id="weeks-review" aria-live="polite"><p class="hint">Checking your planned lessons…</p></div>`,
+    submit: "Save change"});
+  const form = dialog.querySelector("form"), submit = form.querySelector('[type="submit"]');
+  submit.disabled = true;
+  reviewWeeks(request, form.querySelector("#weeks-review")).then(result => {
+    form.pending = {request, receipt: result.receipt};
+    submit.disabled = false;
+  }).catch(err => { const box = form.querySelector(".form-error"); box.textContent = err.message; box.hidden = false; });
+  dialog.addEventListener("close", () => { if (ui.page === "settings" && settingsKey() === "weeks") showSettings("weeks", weeksPage(weeksData)); }, {once: true});
+}
+
+app.addEventListener("click", event => {
+  const tile = event.target.closest("[data-week]");
+  if (tile && weeksData) weekChangeDialog(tile.dataset.week, tile.dataset.term);
+});
+app.addEventListener("change", event => {
+  const term = event.target.dataset.termStart;
+  if (term) termStartDialog(term, event.target.value);
+});
+dialog.addEventListener("submit", async event => {
+  const form = event.target;
+  if (!["weeks-change", "weeks-start"].includes(form.dataset.collection)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (form.dataset.collection === "weeks-change") return submitWeeks(form, form.pending?.remove);
+  if (!form.pending) return;
+  const submit = form.querySelector('[type="submit"]');
+  submit.disabled = true;
+  try {
+    await applyWeeks(form.pending.request, form.pending.receipt);
+    dialog.close();
+  } catch (err) {
+    const box = form.querySelector(".form-error");
+    box.textContent = err.message;
+    box.hidden = false;
+    submit.disabled = false;
+  }
+}, true);
+dialog.addEventListener("click", event => {
+  const form = event.target.closest('form[data-collection="weeks-change"]');
+  if (!form || !event.target.closest('[data-action="remove"]')) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  submitWeeks(form, true);
+}, true);
