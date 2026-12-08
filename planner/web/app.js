@@ -714,8 +714,26 @@ function weeklyZoomControls() {
 
 function weeklyPreview() {
   const pages = reportWeekly();
-  return week.form ? `<div class="weekly-preview"><div class="weekly-spread">${pages}</div></div>` : pages;
+  if (!week.form) return pages;
+  const turn = (side, label, amount) => {
+    const enabled = isSchoolYear(dayShift(ui.date, amount));
+    return `<button type="button" class="page-turn page-turn-${side} no-print" tabindex="-1" data-action="date-offset"
+      data-value="${amount}" aria-label="${label}" title="${label}"${enabled ? "" : " disabled"}>${icon(side)}</button>`;
+  };
+  return `<div class="weekly-turn">${turn("left", "Previous week", -7)}
+    <div class="weekly-preview"><div class="weekly-spread">${pages}</div></div>${turn("right", "Next week", 7)}</div>`;
 }
+
+function turnWeeklyPage(event) {
+  if (ui.page !== "weekly" || !["ArrowLeft", "ArrowRight"].includes(event.key) || event.defaultPrevented) return;
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || document.querySelector("dialog[open]")) return;
+  if (event.target.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])")) return;
+  const amount = event.key === "ArrowLeft" ? -7 : 7;
+  if (!isSchoolYear(dayShift(ui.date, amount))) return;
+  event.preventDefault();
+  changeDate(dayShift(ui.date, amount));
+}
+document.addEventListener("keydown", turnWeeklyPage);
 
 function updateWeeklyZoom(action, sliderPercent) {
   const viewport = app.querySelector(".weekly-preview");

@@ -826,7 +826,14 @@ dialog:has([data-collection="workbook-import-apply"]) { width: min(900px, calc(1
 
 @media screen {
   .report.weekly-preview-report { max-width: none; padding: 0; border: 0; background: transparent; }
-  .weekly-preview { overflow: auto; }
+  .weekly-preview { overflow: auto; min-width: 0; }
+  .weekly-turn { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; align-items: stretch; gap: 4px; }
+  .page-turn {
+    display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--radius);
+    background: transparent; color: var(--muted); cursor: pointer; opacity: .45;
+  }
+  .page-turn:hover:not(:disabled) { background: var(--soft); color: var(--accent); opacity: 1; }
+  .page-turn:disabled { cursor: default; opacity: .15; }
   .weekly-spread {
     display: grid; grid-template-columns: repeat(2, 780px); align-items: start;
     width: max-content; gap: 18px; zoom: var(--weekly-zoom, 1);
