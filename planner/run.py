@@ -109,11 +109,11 @@ class Handler(BaseHTTPRequestHandler):
                 for i,c in enumerate(cols,1): sheet.put(1,i,c,1)
                 self.reply(200,workbook_bytes([sheet]),XLSX_MIME,attachment='Class-register.xlsx')
             elif url.path == '/api/register':
-                with self.active_store().connect() as conn:
+                with closing(self.active_store().connect()) as conn,conn:
                     conn.execute('CREATE TABLE IF NOT EXISTS registers (name TEXT PRIMARY KEY, roster TEXT)')
                     self.reply(200,{'classes':{k:json.loads(v) for k,v in conn.execute('SELECT name,roster FROM registers')}})
             elif url.path == '/api/history':
-                with self.active_store().connect() as conn:
+                with closing(self.active_store().connect()) as conn:
                     self.reply(200,self.active_store().history(conn,int(query.get('id',[0])[0]),query.get('lesson',[''])[0]))
             elif url.path == '/api/subject-planner':
                 self.reply(200,lesson_library.overview(self.active_store(),query.get('code',[''])[0],int(query.get('term',['1'])[0])))
@@ -270,7 +270,7 @@ class Handler(BaseHTTPRequestHandler):
                 rows=record.get('rows')
                 if not isinstance(name,str) or not name.strip() or len(name)>80 or not isinstance(rows,list) or any(not isinstance(r,list) or len(r)!=11 or not all(isinstance(x,str) for x in r) or not all(r[1:3]) for r in rows):
                     raise ValueError('Enter a class name and learner surnames and names.')
-                with self.active_store().connect() as conn:
+                with closing(self.active_store().connect()) as conn,conn:
                     conn.execute('BEGIN IMMEDIATE')
                     original=record.get('original',name)
                     if not isinstance(original,str):

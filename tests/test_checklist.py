@@ -1,3 +1,4 @@
+from contextlib import closing
 import json, sys, tempfile, unittest
 from datetime import datetime
 from pathlib import Path
@@ -56,7 +57,7 @@ class Checklist(unittest.TestCase):
         save(state='done', date='2027-02-01', note='Finished after the outing')
         row = self.view()['sections'][0]
         self.assertEqual((row['date'], row['state'], row['note']), ('2027-02-01', 'done', 'Finished after the outing'))
-        with self.store.connect() as conn:
+        with closing(self.store.connect()) as conn:
             latest = conn.execute('SELECT max(id) FROM history').fetchone()[0]
         self.store.change('restore', {'entry': latest, 'latest': latest, 'scope': 'one'})
         self.assertEqual(self.view()['sections'][0]['state'], 'auto')
