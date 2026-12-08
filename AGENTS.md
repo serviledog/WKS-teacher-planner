@@ -64,3 +64,16 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
 - Word checklists from the year plans: `outputs/Year-plans-2027/source/checklists.py` → `Year-plans-2027/Checklists/`
   (also in `Year-plans.zip`). These follow the year plan's subsections; the app follows the library's sections.
 - New sidebar tabs are placed after the tab before them in a saved sidebar (`Planner.public_state`).
+
+## Windows version (started 8 December 2026, branch `windows-version`)
+
+- `packaging/windows/build.sh` builds `dist/WKS-Staff-Planner-Windows.zip` on Linux with MinGW: a folder with
+  `WKS Staff Planner.exe` (`launcher.c`), the official Windows embeddable Python (pinned version and SHA-256,
+  downloaded once into `packaging/toolchain/windows/`) and `planner/`. `python313._pth` adds `..\planner`.
+- The launcher asks "Run now" or "Install". Install copies the folder to `%LOCALAPPDATA%\Programs\WKS Staff Planner`
+  (no admin), adds Start menu and desktop shortcuts and a Settings > Apps entry (`--uninstall`). The installed copy
+  opens the planner directly. Planner data on Windows: `%LOCALAPPDATA%\WKS Staff Planner\data` (`desktop.data_folder`).
+- `.github/workflows/windows.yml` builds the ZIP, runs `packaging/windows/smoke_test.py` on a real Windows runner
+  (start, open, Excel download, port clash, quit, quiet install/uninstall) and the unit tests on Windows.
+  Wine does not run in the Claude cloud sandbox, so GitHub is the only Windows check from there.
+- The launcher is not code-signed: Windows SmartScreen shows "Windows protected your PC" the first time.

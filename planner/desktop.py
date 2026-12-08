@@ -4,14 +4,32 @@ import os,sys,json,subprocess,shutil
 from urllib.request import build_opener, ProxyHandler,Request
 import run
 
+def edge():
+    """Microsoft Edge on Windows, wherever Windows put it."""
+    for base in (os.environ.get('ProgramFiles(x86)'),os.environ.get('ProgramFiles'),os.environ.get('LOCALAPPDATA')):
+        if base and (path:=Path(base)/'Microsoft/Edge/Application/msedge.exe').is_file():return str(path)
+    return shutil.which('msedge')
+
 def open_browser(address):
+    if os.name=='nt':
+        browser=edge()
+        if not browser:
+            os.startfile(address);return True
+        subprocess.Popen([browser,'--app='+address],creationflags=subprocess.DETACHED_PROCESS,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        return True
     browser=next((path for name in ('google-chrome-stable','google-chrome','chromium','chromium-browser','microsoft-edge') if (path:=shutil.which(name))),None)
     command=[browser, '--app='+address] if browser else ['xdg-open',address]
     subprocess.Popen(command,start_new_session=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     return True
 
+def data_folder():
+    """Each signed-in user keeps their own planner, outside the program folder."""
+    if os.name=='nt':
+        return Path(os.environ.get('LOCALAPPDATA') or Path.home()/'AppData/Local')/'WKS Staff Planner/data'
+    return Path(os.environ.get('XDG_DATA_HOME',Path.home()/'.local/share'))/'wks-staff-planner/data'
+
 def main():
-    db=Path(os.environ.get('XDG_DATA_HOME',Path.home()/'.local/share'))/'wks-staff-planner/data/planner.sqlite3'
+    db=data_folder()/'planner.sqlite3'
     if len(sys.argv)==1:
         try:
             port=int(db.with_suffix('.port').read_text());url='http://127.0.0.1:'+str(port)+'/'

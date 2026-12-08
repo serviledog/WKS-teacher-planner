@@ -109,11 +109,11 @@ class Handler(BaseHTTPRequestHandler):
                 for i,c in enumerate(cols,1): sheet.put(1,i,c,1)
                 self.reply(200,workbook_bytes([sheet]),XLSX_MIME,attachment='Class-register.xlsx')
             elif url.path == '/api/register':
-                with self.active_store().connect() as conn:
+                with closing(self.active_store().connect()) as conn,conn:
                     conn.execute('CREATE TABLE IF NOT EXISTS registers (name TEXT PRIMARY KEY, roster TEXT)')
                     self.reply(200,{'classes':{k:json.loads(v) for k,v in conn.execute('SELECT name,roster FROM registers')}})
             elif url.path == '/api/history':
-                with self.active_store().connect() as conn:
+                with closing(self.active_store().connect()) as conn:
                     self.reply(200,self.active_store().history(conn,int(query.get('id',[0])[0]),query.get('lesson',[''])[0]))
             elif url.path == '/api/subject-planner':
                 self.reply(200,lesson_library.overview(self.active_store(),query.get('code',[''])[0],int(query.get('term',['1'])[0])))
@@ -134,6 +134,7 @@ class Handler(BaseHTTPRequestHandler):
                 state['lesson_import'] = True
                 state['library_subjects'] = library_store.codes_with_libraries(planner)
                 state['data_catalog'] = data_catalog()
+                state['windows'] = os.name == 'nt'
                 self.reply(200, state)
             elif url.path == '/api/week':
                 day = query.get('date', [self.active_store().seed['default_date']])[0]
@@ -269,7 +270,7 @@ class Handler(BaseHTTPRequestHandler):
                 rows=record.get('rows')
                 if not isinstance(name,str) or not name.strip() or len(name)>80 or not isinstance(rows,list) or any(not isinstance(r,list) or len(r)!=11 or not all(isinstance(x,str) for x in r) or not all(r[1:3]) for r in rows):
                     raise ValueError('Enter a class name and learner surnames and names.')
-                with self.active_store().connect() as conn:
+                with closing(self.active_store().connect()) as conn,conn:
                     conn.execute('BEGIN IMMEDIATE')
                     original=record.get('original',name)
                     if not isinstance(original,str):
@@ -318,6 +319,16 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(500, {'error': 'Unable to write to the planner folder. Check disk space and try again.'})
 
 
+class Server(ThreadingHTTPServer):
+    # On Windows this option would let a second planner share the same port.
+    allow_reuse_address = os.name != 'nt'
+
+
+def in_use(exc):
+    """The port is taken (Windows reports this with its own error number)."""
+    return exc.errno == errno.EADDRINUSE or getattr(exc, 'winerror', None) == 10048
+
+
 def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
@@ -333,9 +344,9 @@ def main():
     store = Store(options.db, seed)
     store.initialize()
     try:
-        server = ThreadingHTTPServer(('127.0.0.1', options.port), Handler)
+        server = Server(('127.0.0.1', options.port), Handler)
     except OSError as exc:
-        if exc.errno==errno.EADDRINUSE and not options.no_browser:server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+        if in_use(exc) and not options.no_browser:server=Server(('127.0.0.1',0),Handler)
         else:
             print(f'Could not open the planner: {exc}',file=sys.stderr);return 1
     with server:
