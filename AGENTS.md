@@ -93,3 +93,11 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   `packaging/toolchain/` and unpacks it into the build's `planner/vendor/` (both build scripts call it).
   For local runs and tests: `pip install --require-hashes -r packaging/test-requirements.txt`; without it the
   converter still reads Word files and the PDF test is skipped.
+
+## User guide (8 December 2026)
+
+- `planner/web/User-guide.pdf` (served at `/User-guide.pdf`; linked from the sidebar, the welcome screen and Settings)
+  is printed from `docs/user-guide/guide.html` by `docs/user-guide/build.sh` (Node Playwright + Chromium).
+  `build.sh --capture "<WKS Planner import files.zip>"` first retakes the screenshots in `images/`: it starts a scratch
+  planner frozen at Tuesday 2 February 2027 (`run_fixed.py`), fills it with a made-up teacher, classes and learners
+  (`demo.py`) and runs `capture.js`. Rebuild the PDF whenever a screen in the guide changes.

@@ -31,6 +31,7 @@ STATIC = {
     '/': ('index.html', 'text/html; charset=utf-8'),
     '/Start-here.html': ('Start-here.html','text/html; charset=utf-8'),
     '/guide.css': ('guide.css','text/css; charset=utf-8'),
+    '/User-guide.pdf': ('User-guide.pdf','application/pdf'),
     '/subject.js': ('subject.js','text/javascript; charset=utf-8'),
     '/checklist.js': ('checklist.js','text/javascript; charset=utf-8'),
     '/subject.css': ('subject.css','text/css; charset=utf-8'),
