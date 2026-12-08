@@ -44,7 +44,7 @@ DATASETS = {
                            + tuple((key, label) for key, label, _ in ASSESSMENT_PROGRAMME_FIELDS)),
     'calendar': Dataset('School Calendar', 'School Events', 'events',
                         'School events and closures, with the published dates and terms for reference.',
-                        (('id', 'Record ID'), ('date', 'Date'), ('title', 'Event name'), ('kind', 'Event type'),
+                        (('id', 'Record ID'), ('date', 'Date'), ('end', 'Last day'), ('title', 'Event name'), ('kind', 'Event type'),
                          ('notes', 'Notes'), ('audience', 'Calendar audience'))),
     'daily-notes': Dataset('Daily Notes', 'Daily Notes', 'daily',
                            'Duties, sport, meetings, reminders and reflections, with one row per date.',
@@ -67,7 +67,7 @@ DATASETS = {
 
 DATE_FIELDS = {
     'assessments': ('start', 'end', 'pre', 'post'),
-    'events': ('date',),
+    'events': ('date', 'end'),
     'daily': ('id',),
     'rotation': ('id',),
 }
@@ -200,6 +200,8 @@ def read_dataset(blob, spec):
     optional = {'Notes for next week', *(label for _, label, _ in DAY_COMMITMENTS)} if spec.collection == 'daily' else set()
     if spec.collection == 'topics':
         optional = {label for _, label, _ in LANGUAGE_FIELDS}
+    if spec.collection == 'events':
+        optional = {'Last day'}
     if spec.collection == 'assessments':
         optional = {'Add to planner', 'Scheduled lesson ID', *(label for _, label, _ in ASSESSMENT_PROGRAMME_FIELDS)}
     values = [value for value in headers.values() if value]

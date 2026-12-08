@@ -73,6 +73,10 @@ const subjectsForForms = () => curriculumSubjects().filter(([code]) =>
 const termOptions = () => state.terms.map(term => [term.number, `Term ${term.number}`]);
 const isSchoolYear = day => day && day.startsWith(String(state.year) + "-");
 const termOn = day => state.terms.find(term => term.start <= day && day <= term.end);
+const eventOn = (event, day) => event.date <= day && day <= (event.end || event.date);
+const dayMonthLabel = day => `${Number(day.slice(8))} ${dateFormat(day, {month: "short"})}`;
+const dateSpan = (first, last) => !last || last === first ? dayMonthLabel(first)
+  : first.slice(0, 7) === last.slice(0, 7) ? `${Number(first.slice(8))}–${dayMonthLabel(last)}` : `${dayMonthLabel(first)} – ${dayMonthLabel(last)}`;
 const entriesByDate = array => [...array].sort((first, second) => first.date.localeCompare(second.date) || first.title.localeCompare(second.title));
 const weekday = (day, length = "long") => dateFormat(day, {weekday: length});
 
@@ -309,6 +313,14 @@ function calendarControls() {
     + (calendarLearner() ? selector("Learner calendar class", "calendarClass", [["", "All classes"], ...groups], ui.calendarClass) : "");
 }
 
+function monthPicker(heading = false) {
+  const months = Array.from({length: 12}, (_, index) => {
+    const month = monthShift(`${state.year}-01-01`, index);
+    return [month, dateFormat(month, {month: "long", year: "numeric"})];
+  });
+  return `<select class="input compact${heading ? " month-select" : ""}" aria-label="Choose a month" data-filter="month">${options(months, ui.month)}</select>`;
+}
+
 function monthButtons() {
   return iconButton("left", "Previous month", "month-offset", -1, isSchoolYear(monthShift(ui.month, -1)))
     + iconButton("right", "Next month", "month-offset", 1, isSchoolYear(monthShift(ui.month, 1)));
@@ -329,10 +341,19 @@ function calendarEntries() {
     const closure = event.kind !== "School event";
     if (learner && !closure && !shared) continue;
     const generic = learner && (event.kind === "Staff day" || event.kind === "Closure" && !shared);
-    add(event.date, {category: closure ? "closure" : "event", type: event.kind === "Holiday" ? "holiday" : closure ? "closure" : "event", action: "event", id: event.id,
-      title: generic ? "School closed" : event.title, detail: closure && !generic ? event.kind : ""});
+    const span = event.end ? dateSpan(event.date, event.end) : "";
+    for (let day = event.date; day <= (event.end || event.date); day = dayShift(day, 1)) {
+      const first = day === event.date || day.endsWith("-01");
+      add(day, {category: closure ? "closure" : "event", type: (event.kind === "Holiday" ? "holiday" : closure ? "closure" : "event") + (first ? "" : " continued"),
+        action: "event", id: event.id, title: generic ? "School closed" : event.title,
+        detail: first ? [closure && !generic ? event.kind : "", span].filter(Boolean).join(" · ") : ""});
+    }
   }
   for (const task of assessmentDates(learner)) {
+    // A task with a window shows once, on its first day with the dates; its last day shows only in a later month.
+    const saved = state.assessments.find(item => item.id === task.id) || {};
+    if (task.type === "Assessment ends" && saved.start?.startsWith(prefix)) continue;
+    if (task.type === "Assessment" && saved.end && saved.end !== saved.start) task.type = `Assessment · ${dateSpan(saved.start, saved.end)}`;
     const group = subjectGroup(task.code);
     if (learner && ui.calendarClass && !classGroups(group).includes(ui.calendarClass)) continue;
     const classLabel = [subjectLabel(task.code), group].filter(Boolean).join(" · ");
@@ -368,7 +389,7 @@ function calendarPage() {
     + (learner ? "" : button("Add event", "event", {icon: "plus"}))
     + button("Print month", "show-report", {icon: "print", value: "month", primary: true}))}
     <div class="filters no-print">${calendarControls()}</div>
-    <section class="panel no-print"><div class="panel-title"><h2>${monthLabel()}</h2>
+    <section class="panel no-print"><div class="panel-title"><h2>${monthPicker(true)}</h2>
     <div class="actions">${monthButtons()}</div></div>
     <div class="calendar-legend"><span class="legend-assessment">Assessment</span><span class="legend-holiday">School holiday</span><span class="legend-closure">Other non-teaching day</span><span class="legend-event">School event</span></div>
     <div class="calendar-grid">${calendarWeekdays.map(day => `<div class="cal-weekday">${day.slice(0, 3)}</div>`).join("")}${cells}</div>
@@ -448,7 +469,7 @@ function programmeTable(term = "", interactive = false) {
       subjectLabel(a.code).localeCompare(subjectLabel(b.code)) || sequence(a) - sequence(b) || a.title.localeCompare(b.title));
     const rows = items.map(task => {
       const closedDate = interactive && [task.start, task.end, task.pre, task.post].filter(Boolean).some(day =>
-        !termOn(day) || [0, 6].includes(dayObject(day).getUTCDay()) || state.events.some(event => event.date === day && event.kind !== "School event"));
+        !termOn(day) || [0, 6].includes(dayObject(day).getUTCDay()) || state.events.some(event => eventOn(event, day) && event.kind !== "School event"));
       const heading = interactive ? `<button type="button" class="table-link" data-action="assessment" data-value="${safe(task.id)}">${safe(task.title)}</button>` : `<strong>${safe(task.title)}</strong>`;
       return `<tr>
         <td>${safe(subjectLabel(task.code))}<small>${safe(subjectGroup(task.code))}</small></td>
@@ -488,7 +509,7 @@ function reportYear() {
     const month = monthShift(`${state.year}-01-01`, index);
     const cells = monthDays(month).map(day => {
       if (!day.startsWith(month.slice(0, 7))) return "<span></span>";
-      const entry = reference.find(event => event.date === day);
+      const entry = reference.find(event => eventOn(event, day));
       const term = termOn(day)?.number;
       const weekend = [0, 6].includes(dayObject(day).getUTCDay());
       const tone = entry ? " mini-holiday" : (term && !weekend ? ` mini-term-${term}` : "");
@@ -498,7 +519,7 @@ function reportYear() {
       ${["M", "T", "W", "T", "F", "S", "S"].map(day => `<strong>${day}</strong>`).join("")}${cells}</div></section>`;
   }).join("");
   const termLegend = state.terms.map(term => `<section class="term-key-${term.number}"><h3>Term ${term.number}</h3><p>${dateFormat(term.start)}–${dateFormat(term.end)}</p></section>`).join("");
-  const dates = entriesByDate(reference).map(item => `<div><strong>${dateFormat(item.date)}</strong> · ${safe(item.title)}</div>`).join("");
+  const dates = entriesByDate(reference).map(item => `<div><strong>${dateSpan(item.date, item.end)}</strong> · ${safe(item.title)}</div>`).join("");
   return `<div class="year-report"><div><div class="report-terms">${termLegend}
     </div><div class="mini-year">${months}</div></div><aside><h3>Non-teaching days</h3><div class="reference-dates">${dates}</div></aside></div>`;
 }
@@ -522,8 +543,8 @@ function reportTerm() {
       `<p>${dateFormat(item.date)} · ${item.type === "Assessment" ? "" : `${safe(item.type)} · `}${safe(item.title)}
       ${item.type === "Assessment" ? `(${marks(item.id)})` : ""}</p>`).join("")}
       ${tasks.filter(task => task.code === code).map(task => `<p>${safe(task.title)} · in progress</p>`).join("")}</td>`).join("");
-    const events = entriesByDate(state.events.filter(item => start <= item.date && item.date <= end))
-      .map(item => `<p>${dateFormat(item.date)} · ${safe(item.title)}</p>`).join("");
+    const events = entriesByDate(state.events.filter(item => item.date <= end && start <= (item.end || item.date)))
+      .map(item => `<p>${dateSpan(item.date, item.end)} · ${safe(item.title)}</p>`).join("");
     weeks.push(`<tr><th scope="row">${weeks.length + 1}</th><td>${dateFormat(beginTeaching)}–${dateFormat(lastTeaching)}</td>
       ${columns}<td>${events}</td></tr>`);
   }
@@ -871,7 +892,7 @@ async function printBatch(f) {
       if(!f.isConnected||!dialog.open) return;
       if(weekly) pages.push(reportWeekly(w,mode==="week"?0:mode==="term"?pages.length*2:pages.length*2+1));
       else {
-        const days=mode==="day"?[w.days.find(d=>d.date===start)||{date:start,closed:"Weekend",items:[],events:state.events.filter(e=>e.date===start)}]:w.days;
+        const days=mode==="day"?[w.days.find(d=>d.date===start)||{date:start,closed:"Weekend",items:[],events:state.events.filter(e=>eventOn(e,start))}]:w.days;
         for(const d of days) if(d.date>=start && d.date<=end && (mode==="day"||!d.closed))
           pages.push('<section class="batch-day">'+paperHeader("Daily lesson plan",dateFormat(d.date,fullDate)+" · Week "+w.rotation)+reportDaily(d)+'</section>');
       }
@@ -1028,7 +1049,7 @@ function reportsPage() {
     weekly: [weeklyPreview, `${weekLabel()} · Week ${week.rotation}`, "", week.form ? "portrait" : "landscape"],
     timetable: [reportTimetable, "", selector("Timetable view", "printView", cycleViews(), ui.printView)
       + selector("Rotation to print", "printRotation", [["both", "Weeks A and B"], ["A", "Week A"], ["B", "Week B"]], ui.printRotation), "landscape"],
-    month: [reportMonth, "", calendarControls(), "landscape", monthButtons()],
+    month: [reportMonth, "", calendarControls() + monthPicker(), "landscape", monthButtons()],
     year: [reportYear, String(state.year), "", "landscape"],
     curriculum: [reportCurriculum, curriculumContext(), curriculumControls(), curriculumOrientation()],
     annual: [reportAnnual, String(state.year), assessmentSubjectFilter(), "landscape"],
@@ -1253,12 +1274,48 @@ const themePresets = {
     light: {accent: "#4a47c4", canvas: "#f4f4fa", paper: "#ffffff", ink: "#191a2e", muted: "#545673", sidebar: "#151735"},
     dark: {accent: "#aeadff", canvas: "#0e0f1c", paper: "#191a2c", ink: "#eeeefa", muted: "#b0b1cc", sidebar: "#090a14"},
   },
+  "Sunrise": {
+    light: {accent: "#b4471b", canvas: "#fbf6f1", paper: "#ffffff", ink: "#2b1d16", muted: "#6b5548", sidebar: "#4a2316"},
+    dark: {accent: "#ffad80", canvas: "#17110e", paper: "#231a15", ink: "#f8eee8", muted: "#cbb3a5", sidebar: "#0f0a08"},
+  },
+  "Berry": {
+    light: {accent: "#a3245e", canvas: "#fbf4f7", paper: "#ffffff", ink: "#2a1520", muted: "#6a5060", sidebar: "#3d1430"},
+    dark: {accent: "#ff8fc0", canvas: "#170d13", paper: "#24161f", ink: "#f9ecf2", muted: "#ccb0bf", sidebar: "#0e070b"},
+  },
+  "Lavender": {
+    light: {accent: "#6b4bb8", canvas: "#f7f5fc", paper: "#ffffff", ink: "#221c33", muted: "#5c5574", sidebar: "#2e2452"},
+    dark: {accent: "#c3adff", canvas: "#121018", paper: "#1d1a27", ink: "#f1eef9", muted: "#b7b0cc", sidebar: "#0b0a10"},
+  },
+  "Sandstone": {
+    light: {accent: "#8a5a1c", canvas: "#f8f5ef", paper: "#fffdf9", ink: "#2a241b", muted: "#665c4d", sidebar: "#3f3324"},
+    dark: {accent: "#e8c07a", canvas: "#14120e", paper: "#201d17", ink: "#f4efe6", muted: "#c4b9a6", sidebar: "#0d0b08"},
+  },
+  "Sky": {
+    light: {accent: "#1f6fc2", canvas: "#f3f8fd", paper: "#ffffff", ink: "#132235", muted: "#4f6178", sidebar: "#1a4f86"},
+    dark: {accent: "#8cc4ff", canvas: "#0c1420", paper: "#15202f", ink: "#ebf3fc", muted: "#a8bbd2", sidebar: "#08101a"},
+  },
+  "Graphite": {
+    light: {accent: "#3a3f47", canvas: "#f4f4f5", paper: "#ffffff", ink: "#18191c", muted: "#5a5d64", sidebar: "#25272b"},
+    dark: {accent: "#d6d9de", canvas: "#111214", paper: "#1c1d20", ink: "#f1f2f4", muted: "#b0b3ba", sidebar: "#09090a"},
+  },
   "High Contrast": {
     light: {accent: "#003d83", canvas: "#ffffff", paper: "#ffffff", ink: "#111111", muted: "#333333", sidebar: "#0a1e33"},
     dark: {accent: "#ffe066", canvas: "#000000", paper: "#141414", ink: "#ffffff", muted: "#e0e0e0", sidebar: "#000000"},
   },
 };
-const themeNotes = {"Wartburg": "School navy and green", "Slate": "Neutral grey with blue", "Ocean": "Clear blue and teal", "Forest": "Calm deep green", "Midnight": "Deep blue with indigo", "High Contrast": "Strongest text contrast"};
+const themeNotes = {"Wartburg": "School navy and green", "Slate": "Neutral grey with blue", "Ocean": "Clear blue and teal", "Forest": "Calm deep green", "Midnight": "Deep blue with indigo", "Sunrise": "Warm orange and clay", "Berry": "Raspberry and plum", "Lavender": "Soft violet", "Sandstone": "Earthy gold and brown", "Sky": "Bright sky blue", "Graphite": "Quiet greys, no colour", "High Contrast": "Strongest text contrast"};
+/* Styles set the shape and feel of the planner; colours stay as chosen. */
+const themeStyles = {
+  "Standard": ["The planner's usual look", {font: "default", size: "16", density: "normal", corners: "standard", width: "standard"}],
+  "Classic": ["Serif text and square corners, like a printed page", {font: "serif", size: "16", density: "normal", corners: "square", width: "standard"}],
+  "Compact": ["More on screen: smaller text, tighter spacing", {font: "default", size: "14", density: "compact", corners: "square", width: "full"}],
+  "Comfortable": ["Larger text and more space", {font: "default", size: "18", density: "relaxed", corners: "soft", width: "standard"}],
+  "Soft": ["Rounded and airy", {font: "sans", size: "16", density: "relaxed", corners: "soft", width: "narrow"}],
+};
+function currentStyle() {
+  return Object.keys(themeStyles).find(name => Object.entries(themeStyles[name][1]).every(([key, value]) =>
+    String(theme[key] ?? themeDefaults[key]) === value)) || "";
+}
 const paletteKey = "teacher-planner-saved-palettes";
 let savedPalettes = [];
 try {
@@ -1334,7 +1391,13 @@ function paletteLibrary() {
         <em data-bg="${c.paper}" data-fg="${c.ink}"><b data-bg="${c.accent}"></b>Aa</em></span>
       <strong>${name}</strong><small>${themeNotes[name]}</small></button>`;
   }).join("");
-  return `<fieldset><legend>Choose a theme</legend><div class="theme-cards">${cards}</div></fieldset>
+  const style = currentStyle();
+  const styles = Object.entries(themeStyles).map(([name, [note, values]]) =>
+    `<button type="button" class="theme-card style-card" data-style-card="${name}" aria-pressed="${name === style}">
+      <span class="style-preview" data-style-font="${values.font}" data-style-corners="${values.corners}" data-style-density="${values.density}"><b></b><span>Aa</span><i></i><i></i></span>
+      <strong>${name}</strong><small>${note}</small></button>`).join("");
+  return `<fieldset><legend>Choose colours</legend><div class="theme-cards">${cards}</div></fieldset>
+  <fieldset><legend>Choose a style</legend><div class="theme-cards">${styles}</div></fieldset>
   <fieldset><legend>Your own palettes</legend>
     <div class="theme-fields palette-library">
       ${field("Saved palettes", "savedPalette", "", {choices: [["", "Choose a saved palette"], ...savedPalettes.map(({name}) => name)]})}
@@ -1380,7 +1443,10 @@ app.addEventListener("change", event => {
     return;
   }
   if (name === "paletteName") return;
-  if (Object.hasOwn(themeOptions, name)) theme = {...theme, [name]: value};
+  if (Object.hasOwn(themeOptions, name)) {
+    theme = {...theme, [name]: value};
+    queueMicrotask(() => { for (const card of event.target.form.querySelectorAll("[data-style-card]")) card.setAttribute("aria-pressed", String(card.dataset.styleCard === currentStyle())); });
+  }
   else {
     const [mode, colour] = name.split("-");
     theme = {...theme, [mode]: {...theme[mode], [colour]: value}};
@@ -1728,8 +1794,9 @@ function showEvent(id) {
     return;
   }
   const body = field("Event name", "title", event.title, {required: true})
-    + formPair(field("Date", "date", event.date || ui.month, {type: "date", required: true}),
-      field("Type", "kind", event.kind || "School event", {choices: ["School event", "Closure"]}))
+    + formPair(field("First day", "date", event.date || ui.month, {type: "date", required: true}),
+      field("Last day", "end", event.end || "", {type: "date", hint: "Leave empty for a one-day event."}))
+    + field("Type", "kind", event.kind || "School event", {choices: ["School event", "Closure"]})
     + field("Calendar audience", "audience", event.audience || eventAudiences[0], {choices: eventAudiences,
       hint: "Choose Teacher and learner for announcements. Both calendars show when school is closed."})
     + field("Teacher notes", "notes", event.notes, {area: true});
@@ -1779,7 +1846,7 @@ const commitmentFields = () => state.day_commitment_fields || [];
 
 function getDay() {
   return week.days.find(day => day.date === ui.date) || {date: ui.date, closed: "Weekend", items: [],
-    events: state.events.filter(event => event.date === ui.date)};
+    events: state.events.filter(event => eventOn(event, ui.date))};
 }
 
 function dayRecord(day) {
@@ -2175,6 +2242,16 @@ document.addEventListener("change", async event => {
 app.addEventListener("click", async event => {
   const card = event.target.closest("[data-theme-card]");
   if (card) applyPalette(card.form, themePresets[card.dataset.themeCard]);
+  const styleCard = event.target.closest("[data-style-card]");
+  if (styleCard) {
+    theme = {...theme, ...themeStyles[styleCard.dataset.styleCard][1]};
+    storeTheme();
+    for (const [key, value] of Object.entries(themeStyles[styleCard.dataset.styleCard][1])) {
+      const control = styleCard.form.elements.namedItem(key);
+      if (control) control.value = value;
+    }
+    for (const other of styleCard.form.querySelectorAll("[data-style-card]")) other.setAttribute("aria-pressed", String(other === styleCard));
+  }
   const set = event.target.closest("[data-colour-set]")?.dataset.colourSet;
   if (!set || !confirm(`Give all your subjects and activities colours from the ${set} set? This replaces their current colours. You can undo it in History.`)) return;
   try {
