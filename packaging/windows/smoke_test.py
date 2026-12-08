@@ -1,10 +1,10 @@
 """Check a built Windows folder: python smoke_test.py "<unzipped>/WKS Staff Planner"
 
 Starts the planner with the bundled Python on a scratch database, opens it the way the browser does,
-reads its state and an Excel download, checks that a second planner cannot take the same port, then
+reads its state and an Excel download, converts a small PDF, checks that a second planner cannot take the same port, then
 closes it. On Windows it also installs and uninstalls the folder quietly and checks the shortcuts.
 Uses no real planner data."""
-import json, os, subprocess, sys, tempfile, time, socket
+import base64, json, os, subprocess, sys, tempfile, time, socket
 from pathlib import Path
 from urllib.request import Request, build_opener, ProxyHandler, HTTPCookieProcessor
 from http.cookiejar import CookieJar
@@ -43,6 +43,14 @@ try:
     check(state.get('data_catalog'), 'the Excel workbooks are listed')
     sheet = web.open(f'{base}/exports/timetable.xlsx', timeout=20).read()
     check(sheet[:2] == b'PK', 'an Excel download is produced')
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tests'))
+    from test_converter import text_pdf
+    upload = json.dumps({'name': 'Test.pdf', 'data': base64.b64encode(text_pdf(['Fractions and decimals on page one'])).decode()})
+    converted = json.load(web.open(Request(f'{base}/api/change/convert', data=upload.encode(), method='POST',
+                                           headers={'Content-Type': 'application/json', 'Origin': base}), timeout=60))
+    check(converted.get('pages') == 1 and converted.get('empty') == [], 'a PDF is converted to text (pypdf is included)')
+    bundle = web.open(f'{base}/exports/conversions.zip?id={converted["id"]}', timeout=60).read()
+    check(bundle[:2] == b'PK', 'the AI chat ZIP is produced')
     probe = subprocess.run([str(python), '-E', '-s', '-B', '-c',
                             'import sys,run\n'
                             'try:\n run.Server(("127.0.0.1",int(sys.argv[1])),run.Handler)\nexcept OSError as e:\n'

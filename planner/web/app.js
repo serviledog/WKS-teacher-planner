@@ -1874,11 +1874,12 @@ async function draw(invalidate = false) {
     if(page==="settings"&&["#settings/activities","#settings/catalogue"].includes(location.hash))app.innerHTML=activityPage();
     if(page==="settings"&&location.hash==="#settings/backup")app.innerHTML=backupPage();
     if(page==="week"&&!Object.values(state.timetable.schedule).some(week=>week.some(day=>day.some(x=>x.class_code||x.other_code)))) app.querySelector(".page-title")?.insertAdjacentHTML("afterend",panel("Set up your teaching week",setupLinks()));
-    if(page==="data")app.querySelector(".page-title").insertAdjacentHTML("beforeend",'<a class="button" href="#settings/backup">Workspace backups</a>');
+    if(page==="data")app.querySelector(".page-title").insertAdjacentHTML("beforeend",'<a class="button" href="#settings/convert">File converter</a><a class="button" href="#settings/backup">Workspace backups</a>');
     if(page==="settings"&&location.hash==="#settings/catalogue")app.innerHTML=teachingPage();else subjectDraft=null;
-    if(page==="settings"&&location.hash==="#settings")app.insertAdjacentHTML("beforeend",installPanel()+panel("Lesson libraries",'<p>Import and manage the lesson libraries used by the Subject Planner.</p><a class="button" href="#settings/libraries">Lesson libraries</a>')+panel("Your data",'<p>Open the folder where your planner is saved, or remove information you no longer need.</p><a class="button" href="#settings/data">Your data</a>'));
+    if(page==="settings"&&location.hash==="#settings")app.insertAdjacentHTML("beforeend",installPanel()+panel("Lesson libraries",'<p>Import and manage the lesson libraries used by the Subject Planner.</p><a class="button" href="#settings/libraries">Lesson libraries</a>')+panel("File converter",'<p>Turn PDF and Word documents into text for an AI chat, with prompts for Annual Teaching Plans and lesson libraries.</p><a class="button" href="#settings/convert">File converter</a>')+panel("Your data",'<p>Open the folder where your planner is saved, or remove information you no longer need.</p><a class="button" href="#settings/data">Your data</a>'));
     if(page==="settings"&&location.hash==="#settings/libraries")await loadLibraries();
     if(page==="settings"&&location.hash==="#settings/data")await loadDataPage();
+    if(page==="settings"&&location.hash==="#settings/convert")await loadConverter();
     if(["curriculum","assessments","timetable","daily","weekly"].includes(page)&&!state.subjects.length&&!timetableDraft){const h=app.querySelector(".page-title,.weekly-screen-header,.weekly-screen-title");if(h){h.insertAdjacentHTML("afterend",prerequisites());for(const b of h.querySelectorAll('[data-action="topic"],[data-action="assessment"]'))b.disabled=true}}
     if(page==="subject-planner")await loadSubjectPlanner();
     if(page==="checklist")await loadChecklist();

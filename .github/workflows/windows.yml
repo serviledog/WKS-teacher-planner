@@ -2,7 +2,7 @@ name: Windows version
 
 on:
   push:
-    branches: [windows-version]
+    branches: [windows-version, guide-converter-templates]
   pull_request:
   workflow_dispatch:
 
@@ -49,5 +49,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Install pypdf
+        run: python -m pip install --require-hashes -r packaging/test-requirements.txt
       - name: Tests
         run: python -B -m unittest discover -s tests

@@ -34,6 +34,7 @@ unzip -q "$tools/$python_zip" -d "$out/python"
 printf 'python%s.zip\n.\n..\\planner\n' "$(echo "$python_version" | cut -d. -f1,2 | tr -d .)" > "$out/python/python$(echo "$python_version" | cut -d. -f1,2 | tr -d .)._pth"
 
 cp -a "$app/planner" "$out/planner"
+"$app/packaging/fetch-pypdf.sh" "$out/planner"
 find "$out/planner" -name __pycache__ -prune -exec rm -rf {} +
 
 mkdir -p "$app/dist"

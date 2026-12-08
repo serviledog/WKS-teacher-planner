@@ -8,7 +8,7 @@ import errno
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
-import lesson_library, library_store, data_admin, lesson_fill, timetable_change, checklist
+import lesson_library, library_store, converter, data_admin, lesson_fill, timetable_change, checklist
 import catalogue, workspace, secrets, hmac, time, threading, integration
 from http.cookies import SimpleCookie, CookieError
 import os
@@ -31,12 +31,14 @@ STATIC = {
     '/': ('index.html', 'text/html; charset=utf-8'),
     '/Start-here.html': ('Start-here.html','text/html; charset=utf-8'),
     '/guide.css': ('guide.css','text/css; charset=utf-8'),
+    '/User-guide.pdf': ('User-guide.pdf','application/pdf'),
     '/subject.js': ('subject.js','text/javascript; charset=utf-8'),
     '/checklist.js': ('checklist.js','text/javascript; charset=utf-8'),
     '/subject.css': ('subject.css','text/css; charset=utf-8'),
     '/staff.js': ('staff.js','text/javascript; charset=utf-8'),
     '/timetable.js': ('timetable.js','text/javascript; charset=utf-8'),
     '/fill.js': ('fill.js','text/javascript; charset=utf-8'),
+    '/converter.js': ('converter.js','text/javascript; charset=utf-8'),
     '/timetable-change.js': ('timetable-change.js','text/javascript; charset=utf-8'),
     '/crest.png': ('crest.png','image/png'),
     '/app.css': ('app.css', 'text/css; charset=utf-8'),
@@ -123,6 +125,18 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,lesson_library.library_lessons(self.active_store(),query.get('code',[''])[0],int(query.get('term',['1'])[0]),query.get('library',[''])[0]))
             elif url.path == '/api/data':
                 self.reply(200,data_admin.overview(self.server,self.active_store()))
+            elif url.path == '/api/conversions':
+                planner = self.active_store().snapshot()
+                self.reply(200, {'available': converter.available(), 'files': converter.listing(),
+                                 'subjects': converter.subjects(planner)})
+            elif url.path == '/exports/conversions.zip':
+                planner = self.active_store().snapshot()
+                day = self.active_store().seed['default_date']
+                code = query.get('code', [''])[0]
+                templates = {f'{DATASETS[kind].label} - template.xlsx': dataset_workbook(planner, kind, False, day)[0]
+                             for kind in ('atp', 'assessments')}
+                data = converter.download(query.get('id', []), converter.subject(planner, code), templates)
+                self.reply(200, data, 'application/zip', attachment='For an AI chat.zip')
             elif url.path == '/api/libraries':
                 self.reply(200,{'libraries':library_store.listing(),'folder':library_store.resource_folder()})
             elif url.path == '/library/source':
@@ -188,7 +202,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            cap = 21_000_000 if route.startswith('/api/change/library-import') else 50_000_000 if route in ('/api/change/restore-workspace','/api/change/check-workspace') else 4 * ((MAX_UPLOAD_BYTES + 2) // 3) + 110_000 if is_import else (2000000 if route.endswith(("/reschedule","/register")) else 40000)
+            cap = 4 * converter.MAX_BYTES // 3 + 10_000 if route == '/api/change/convert' else 21_000_000 if route.startswith('/api/change/library-import') else 50_000_000 if route in ('/api/change/restore-workspace','/api/change/check-workspace') else 4 * ((MAX_UPLOAD_BYTES + 2) // 3) + 110_000 if is_import else (2000000 if route.endswith(("/reschedule","/register")) else 40000)
             if not 0 < length <= cap:
                 raise ValueError('The change is empty or too large.')
             record = json.loads(self.rfile.read(length))
@@ -207,6 +221,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,library_store.review(library_store.read_upload(record),[self.server.previous.snapshot(),self.server.store.snapshot()]));return
             if route=='/api/change/library-import-apply':
                 self.reply(200,library_store.install(library_store.read_upload(record),record.get('receipt')));return
+            if route=='/api/change/convert':
+                self.reply(200,converter.convert(record.get('name',''),converter.read_upload(record)));return
+            if route=='/api/change/convert-remove':
+                self.reply(200,converter.remove(str(record.get('id',''))));return
             if route=='/api/change/library-remove':
                 self.reply(200,library_store.remove(record.get('id')));return
             if route=='/api/change/library-folder':
@@ -340,6 +358,7 @@ def main():
         parser.error('Choose a port from 0 to 65535.')
     options.db.parent.mkdir(parents=True, exist_ok=True)
     library_store.configure(options.db.parent)
+    converter.configure(options.db.parent)
     seed = json.loads((ROOT / 'seed.json').read_text(encoding='utf-8'))
     store = Store(options.db, seed)
     store.initialize()

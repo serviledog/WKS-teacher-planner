@@ -10,6 +10,7 @@ python3 -B -m unittest discover -s "$app/tests"
 cp -a "$tools/School.AppDir" "$stage/AppDir"
 rm -rf "$stage/AppDir/planner"
 cp -a "$app/planner" "$stage/AppDir/planner"
+"$app/packaging/fetch-pypdf.sh" "$stage/AppDir/planner"
 find "$stage/AppDir/planner" -name __pycache__ -prune -exec rm -rf {} +
 cp "$app/AppRun" "$app/wks-staff-planner.desktop" "$app/wks-staff-planner.png" "$stage/AppDir/"
 mkdir -p "$app/dist"

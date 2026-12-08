@@ -77,3 +77,27 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   (start, open, Excel download, port clash, quit, quiet install/uninstall) and the unit tests on Windows.
   Wine does not run in the Claude cloud sandbox, so GitHub is the only Windows check from there.
 - The launcher is not code-signed: Windows SmartScreen shows "Windows protected your PC" the first time.
+
+## File converter (8 December 2026, branch `guide-converter-templates`)
+
+- Settings → File converter (`planner/converter.py`, `planner/web/converter.js`; also linked from Import/Export and
+  Lesson libraries). Text PDFs (pypdf) and Word .docx only, no text recognition: PDF pages with under 20 characters
+  are listed as probably scanned. Each conversion is kept in `<data folder>/conversions/<pdf|docx>-<sha256>/`
+  (content.md with "## PDF page N" / "## Part N", metadata.json, issues.md, the original) and copied to the resource
+  folder's `documents/` when one is set, so libraries citing `pdf-<sha256>` can open the pages.
+- "Download ZIP for an AI chat" (`/exports/conversions.zip?id=…&code=<class subject>`) packs the chosen conversions
+  with prompts for an ATP, a lesson library and an assessment programme, the ATP and Assessments templates, the
+  library format example and a library checker (`planner/prompts/check_library.py` plus `library_store.py` and the
+  modules it imports). The library prompt's format rules are in `planner/prompts/lesson-library-format.txt`.
+- pypdf is not in git: `packaging/fetch-pypdf.sh` downloads a pinned wheel (SHA-256 checked) into
+  `packaging/toolchain/` and unpacks it into the build's `planner/vendor/` (both build scripts call it).
+  For local runs and tests: `pip install --require-hashes -r packaging/test-requirements.txt`; without it the
+  converter still reads Word files and the PDF test is skipped.
+
+## User guide (8 December 2026)
+
+- `planner/web/User-guide.pdf` (served at `/User-guide.pdf`; linked from the sidebar, the welcome screen and Settings)
+  is printed from `docs/user-guide/guide.html` by `docs/user-guide/build.sh` (Node Playwright + Chromium).
+  `build.sh --capture "<WKS Planner import files.zip>"` first retakes the screenshots in `images/`: it starts a scratch
+  planner frozen at Tuesday 2 February 2027 (`run_fixed.py`), fills it with a made-up teacher, classes and learners
+  (`demo.py`) and runs `capture.js`. Rebuild the PDF whenever a screen in the guide changes.

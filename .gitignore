@@ -8,3 +8,4 @@ data/
 docs/codex-history.md
 dist/
 packaging/toolchain/
+planner/vendor/
