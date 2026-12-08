@@ -88,6 +88,11 @@ const ui = {
   printRotation: "both", printView: "teacher", topicTerm: "", topicSubject: "",
   weeklyZoom: null, weeklyFit: "width", report: "weekly", reportTerm: "1", assessmentTerm: "", assessmentSubject: "",
 };
+try {
+  const zoom = localStorage.getItem("staff-weekly-zoom") || "";
+  if (/^\d+$/.test(zoom)) ui.weeklyZoom = Math.min(1.5, Math.max(.15, Number(zoom) / 100));
+  else if (["width", "single", "double"].includes(zoom)) ui.weeklyFit = zoom;
+} catch { /* the default zoom is used */ }
 
 async function api(path, body) {
   const response = await fetch(yearUrl(path), body === undefined ? {} : {
@@ -231,8 +236,8 @@ function weekPage() {
   return `${title("My Week", "Plan lessons, track progress and see what’s due.", weekReport)}
     <section class="hero week-hero" aria-label="Selected school week"><div class="week-hero-details">
       <h2>${weekLabel()}</h2><p class="meta">${term}</p>
-      <div class="actions"><span class="tag">${icon("clock")} Week ${week.rotation}${week.overridden ? " override" : ""}</span>
-      ${state.settings.confirmed ? "" : '<a class="demo-link" href="#settings">Set Week A start</a>'}</div>
+      <div class="actions"><span class="tag">${icon("clock")} Week ${week.rotation}${week.overridden ? " (changed)" : ""}</span>
+      ${state.settings.term_starts ? "" : '<a class="demo-link" href="#settings/weeks">Check Week A and B</a>'}</div>
     </div><div class="hero-controls">${dateControl()}${ui.date === state.default_date ? "" : button("Start of year", "demo-week", {kind: "text"})}</div></section>
     <div class="layout-week">
       <section class="panel"><div class="panel-title"><h2>${icon("table")} ${week.week_number ? `WEEK ${week.week_number} Teaching Summary` : "Teaching Summary"}</h2>
@@ -704,12 +709,14 @@ function reportWeekly(weekData = week, firstPage = 0) {
 const weeklyMinZoom = .15;
 const weeklyMaxZoom = 1.5;
 
+const weeklyZoomChoices = [["width", "Fit width"], ["single", "Single page"], ["double", "Double page"],
+  ...[50, 75, 90, 100, 110, 125, 150].map(percent => [String(percent), `${percent}%`])];
+
 function weeklyZoomControls() {
-  return week.form ? `<div class="weekly-zoom actions" role="group" aria-label="Weekly Plan zoom">
-    <button type="button" class="icon-button" data-action="weekly-zoom" data-value="out" aria-label="Zoom out">−</button>
-    <button type="button" class="icon-button" data-action="weekly-zoom" data-value="in" aria-label="Zoom in">+</button>
-    <button type="button" class="button" data-action="weekly-zoom" data-value="width">Fit width</button>
-  </div>` : "";
+  if (!week.form) return "";
+  const current = ui.weeklyZoom === null ? ui.weeklyFit : String(Math.round(ui.weeklyZoom * 100));
+  const choices = weeklyZoomChoices.some(([value]) => value === current) ? weeklyZoomChoices : [...weeklyZoomChoices, [current, `${current}%`]];
+  return `<label class="weekly-zoom">Zoom <select class="input compact" data-weekly-zoom aria-label="Zoom">${options(choices, current)}</select></label>`;
 }
 
 function weeklyPreview() {
@@ -735,72 +742,49 @@ function turnWeeklyPage(event) {
 }
 document.addEventListener("keydown", turnWeeklyPage);
 
-function updateWeeklyZoom(action, sliderPercent) {
+function updateWeeklyZoom(choice) {
+  if (choice) {
+    if (/^\d+$/.test(choice)) ui.weeklyZoom = Number(choice) / 100;
+    else { ui.weeklyFit = choice; ui.weeklyZoom = null; }
+    try { localStorage.setItem("staff-weekly-zoom", choice); } catch { /* the choice still applies until the planner closes */ }
+  }
   const viewport = app.querySelector(".weekly-preview");
   if (!viewport?.clientWidth) return;
   const spread = viewport.querySelector(".weekly-spread");
+  const single = ui.weeklyZoom === null && ui.weeklyFit === "single";
+  spread.classList.toggle("single-page", single);
   if (!spread.offsetHeight) return;
-  const controls = app.querySelector(".weekly-zoom");
-  const current = Number(spread.style.getPropertyValue("--weekly-zoom")) || 1;
-  if (action === "fit" || action === "width") {
-    ui.weeklyFit = action;
-    ui.weeklyZoom = null;
-    viewport.scrollLeft = 0;
-  }
-  if (action === "in" || action === "out") {
-    const step = action === "in" ? .02 : -.02;
-    ui.weeklyZoom = Math.min(weeklyMaxZoom, Math.max(weeklyMinZoom, Math.round((current + step) * 100) / 100));
-  }
-  if (action === "slider") ui.weeklyZoom = sliderPercent / 100;
+  if (choice) viewport.scrollLeft = 0;
   const bounds = viewport.getBoundingClientRect();
   const workspaceScale = bounds.width / viewport.offsetWidth || 1;
   const availableHeight = Math.max(0, app.getBoundingClientRect().bottom - bounds.top - app.scrollTop * workspaceScale - 14);
+  const page = single ? spread.firstElementChild : spread;
   const fitWidth = (viewport.clientWidth - 2) / spread.offsetWidth;
-  const fitHeight = availableHeight / (spread.offsetHeight * workspaceScale);
+  const fitHeight = availableHeight / (page.offsetHeight * workspaceScale);
   const fit = ui.weeklyFit === "width" ? fitWidth : Math.min(fitWidth, fitHeight);
   const zoom = ui.weeklyZoom ?? Math.min(weeklyMaxZoom, Math.max(weeklyMinZoom, fit));
   spread.style.setProperty("--weekly-zoom", zoom);
-  if(!controls)return;
-  controls.querySelector('[data-value="width"]').setAttribute("aria-pressed",String(ui.weeklyZoom===null));
-  controls.querySelector('[data-value="out"]').disabled = zoom <= weeklyMinZoom;
-  controls.querySelector('[data-value="in"]').disabled = zoom >= weeklyMaxZoom;
 }
 
 window.addEventListener("resize", () => updateWeeklyZoom());
 
-function weeklyScreenHeader(actions) {
-  return `<header class="weekly-screen-header no-print">
-    <div class="weekly-screen-title">
-      <p>${safe(state.school)}</p><h1>${safe(week.form?.title || "Weekly Lesson Plan")}</h1>
-      <p>${safe(week.form?.context || `Week ${week.rotation} · ${weekLabel()}`)}</p>
-    </div>
-    <div class="weekly-screen-tools">
-      <div class="actions">${actions}</div>
-      <div class="weekly-screen-controls">
-        ${dateField()}${weeklyZoomControls()}<div class="actions">${dateButtons()}</div>
-      </div>
-    </div>
-  </header>`;
+function weeklyToolbar() {
+  return `<div class="page-toolbar no-print"><div class="actions">${dateField()}${dateButtons()}</div>
+    <div class="actions">${colourToggle("planner")}${weeklyZoomControls()}</div></div>`;
 }
 
 function printOptions(kind) {
-  const weekly = kind === "weekly";
-  const modes = weekly ? [["week","Selected week"],["term","Whole term with cover"]] :
-    [["day","Selected day"],["week","School week"],["term","Whole term"],["range","Date range"]];
-  showEditor({heading: weekly ? "Print weekly planning" : "Print daily lesson plans", collection:"print-batch", submit:"Print / Save as PDF",
-    subtitle: weekly ? "For facing pages, print double-sided on A4, flip on the long edge and use one page per side." :
-      "Week, term and range include teaching days. Each day starts on a new page.",
+  if (kind === "weekly") return weeklyPrintOptions();
+  const modes = [["day","Selected day"],["week","School week"],["term","Whole term"],["range","Date range"]];
+  showEditor({heading: "Print daily lesson plans", collection:"print-batch", submit:"Print / Save as PDF",
+    subtitle: "Week, term and range include teaching days. Each day starts on a new page.",
     body: field("Print scope","scope",modes[0][0],{choices:modes}) +
       '<div data-print-field="term">'+field("Term","term",termOn(ui.date)?.number || 1,{choices:termOptions()})+'</div>' +
       '<div data-print-field="date">'+field("Date","from",ui.date,{type:"date"})+'</div>' +
       '<div data-print-field="range">'+field("Through (inclusive)","through",ui.date,{type:"date"})+'</div>'});
   const f=dialog.querySelector("form");
   f.dataset.kind=kind;
-  let excel;
-  if(weekly){excel=document.createElement("a");excel.className="button";excel.download="";excel.textContent="Download Excel";f.querySelector(".dialog-foot .actions").append(excel);}
-
   const sync=()=>{const mode=f.elements.scope.value;
-    if(excel)excel.href="/exports/weekly.xlsx?"+new URLSearchParams(mode==="term"?{term:f.elements.term.value}:{date:f.elements.from.value});
     for(const box of f.querySelectorAll("[data-print-field]")){
       const show=box.dataset.printField==="term" ? mode==="term" : box.dataset.printField==="range" ? mode==="range" : mode!=="term";
       box.hidden=!show; box.querySelector("input,select").disabled=!show;
@@ -808,23 +792,84 @@ function printOptions(kind) {
   };
   f.onchange=sync; sync();
 }
+
+/* Weekly plans print by school week: one week, a range of weeks or a whole term with a cover. */
+async function weeklyPrintOptions() {
+  let weeks;
+  try { weeks = (await api("/api/weeks")).terms; } catch (error) { notify(error.message); return; }
+  const current = termOn(ui.date)?.number || week.term || 1;
+  const label = w => `Week ${w.number} · ${Number(w.first.slice(8))}${w.first.slice(0, 7) === w.last.slice(0, 7) ? "" : " " + dateFormat(w.first, {month: "short"})}–${Number(w.last.slice(8))} ${dateFormat(w.last, {month: "short"})} (Week ${w.rotation})`;
+  const choices = number => (weeks.find(t => t.number === Number(number))?.weeks || []).map(w => [`${w.first}|${w.last}`, label(w)]);
+  const modes = [["week", "One week"], ["range", "Range of weeks"], ["term", "Whole term, with a cover page"]];
+  const radios = modes.map(([value, name], index) => `<label><input type="radio" name="scope" value="${value}"${index ? "" : " checked"}> ${name}</label>`).join("");
+  showEditor({heading: "Print weekly plans", collection: "print-batch", submit: "Print / Save as PDF",
+    subtitle: "For facing pages, print double-sided on A4, flip on the long edge and use one page per side.",
+    body: `<fieldset class="choice-list"><legend>Print</legend>${radios}</fieldset>`
+      + field("Term", "term", String(current), {choices: termOptions()})
+      + '<div data-print-field="week">' + field("Week", "week", "", {choices: []}) + "</div>"
+      + '<div data-print-field="range" class="field-pair">' + field("From", "weekFrom", "", {choices: []}) + field("To", "weekTo", "", {choices: []}) + "</div>"
+      + '<p class="hint" data-print-summary></p>'});
+  const f = dialog.querySelector("form");
+  f.dataset.kind = "weekly";
+  const excel = document.createElement("a");
+  excel.className = "button"; excel.download = ""; excel.textContent = "Download Excel";
+  f.querySelector(".dialog-foot .actions").append(excel);
+  const fill = (select, number, chosen) => {
+    select.innerHTML = options(choices(number), chosen);
+  };
+  const thisWeek = choices(current).find(([value]) => value.split("|")[0] <= ui.date && ui.date <= value.split("|")[1])?.[0]
+    || choices(current).find(([value]) => mondayOf(value.split("|")[0]) === week.monday)?.[0];
+  const refill = keep => {
+    const number = f.elements.term.value, list = choices(number);
+    const pick = keep && list.some(([v]) => v === thisWeek) ? thisWeek : list[0]?.[0];
+    fill(f.elements.week, number, pick);
+    fill(f.elements.weekFrom, number, pick);
+    fill(f.elements.weekTo, number, list.at(-1)?.[0]);
+  };
+  const sync = event => {
+    if (event?.target === f.elements.term) refill(false);
+    const mode = f.elements.scope.value;
+    for (const box of f.querySelectorAll("[data-print-field]")) {
+      box.hidden = box.dataset.printField !== mode;
+      for (const control of box.querySelectorAll("select")) control.disabled = box.hidden;
+    }
+    const [first] = (mode === "range" ? f.elements.weekFrom : f.elements.week).value.split("|");
+    const last = (mode === "range" ? f.elements.weekTo : f.elements.week).value.split("|")[1];
+    const count = mode === "term" ? choices(f.elements.term.value).length
+      : mode === "range" ? Math.max(0, Math.round((dayObject(mondayOf(last)) - dayObject(mondayOf(first))) / 6048e5) + 1) : 1;
+    f.querySelector("[data-print-summary]").textContent = mode === "range" && last < first ? "Choose a To week after the From week."
+      : `${count} week${count === 1 ? "" : "s"}${mode === "term" ? " and a cover page" : ""}.`;
+    excel.href = "/exports/weekly.xlsx?" + new URLSearchParams(mode === "term" ? {term: f.elements.term.value}
+      : mode === "range" ? {from: first, to: last} : {date: first});
+  };
+  refill(true);
+  f.onchange = sync; sync();
+}
 async function printBatch(f) {
   const error=f.querySelector(".form-error"), submit=f.querySelector('[type="submit"]');
   submit.disabled=true; error.hidden=true;
   let root;
   try {
     const mode=f.elements.scope.value, term=state.terms.find(t=>String(t.number)===f.elements.term.value);
-    let start=mode==="term"?term.start:f.elements.from.value, end=mode==="term"?term.end:mode==="range"?f.elements.through.value:start;
-    if (!isSchoolYear(start)||!isSchoolYear(end)||end<start) throw Error("Choose a valid start and end within the school year.");
     const weekly=f.dataset.kind==="weekly";
-    if(mode==="week"){start=mondayOf(start);end=dayShift(start,4);}
+    let start, end;
+    if (weekly) {
+      const pick = mode === "range" ? [f.elements.weekFrom.value, f.elements.weekTo.value] : [f.elements.week.value, f.elements.week.value];
+      start = mode === "term" ? term.start : pick[0].split("|")[0];
+      end = mode === "term" ? term.end : pick[1].split("|")[1];
+      if (!start || !end || end < start) throw Error("Choose a To week after the From week.");
+    } else {
+      start=mode==="term"?term.start:f.elements.from.value; end=mode==="term"?term.end:mode==="range"?f.elements.through.value:start;
+      if (!isSchoolYear(start)||!isSchoolYear(end)||end<start) throw Error("Choose a valid start and end within the school year.");
+      if(mode==="week"){start=mondayOf(start);end=dayShift(start,4);}
+    }
     const pages=[];
     if(weekly && mode==="term") pages.push('<section class="term-cover"><p>'+safe(state.school)+'</p><h1>Weekly Lesson Planning</h1><h2>Term '+term.number+' · '+state.year+'</h2><p>'+dateFormat(term.start)+' – '+dateFormat(term.end)+'</p><p>'+safe(state.teacher)+'</p></section>');
     for(let mon=mondayOf(start);mon<=end;mon=dayShift(mon,7)){
       const lookup=mon < state.year+"-01-01" ? state.year+"-01-01" : mon;
       const w=await api("/api/week?date="+lookup);
       if(!f.isConnected||!dialog.open) return;
-      if(weekly) pages.push(reportWeekly(w,mode==="term"?pages.length*2:0));
+      if(weekly) pages.push(reportWeekly(w,mode==="week"?0:mode==="term"?pages.length*2:pages.length*2+1));
       else {
         const days=mode==="day"?[w.days.find(d=>d.date===start)||{date:start,closed:"Weekend",items:[],events:state.events.filter(e=>e.date===start)}]:w.days;
         for(const d of days) if(d.date>=start && d.date<=end && (mode==="day"||!d.closed))
@@ -843,7 +888,8 @@ async function printBatch(f) {
 
 function weeklyPage() {
   const printing = button("Print / Save as PDF", "print-options", {value:"weekly", icon: "print", primary: true});
-  return `${weeklyScreenHeader(fillButton("week")+checklistLink()+colourToggle("planner")+dataLink("lesson-plans") + excelLink("weekly") + printing)}
+  const context = week.form?.context || `Week ${week.rotation} · ${weekLabel()}`;
+  return `${title("Weekly Plan", safe(context), fillButton("week") + checklistLink() + dataLink("lesson-plans") + printing)}${weeklyToolbar()}
     <article class="report paper-${week.form ? "portrait weekly-preview-report" : "landscape"}" id="print-report">
       ${week.form ? "" : paperHeader("Weekly lesson plan", weekLabel())}${weeklyPreview()}</article>${birthdayPanel()}`;
 }
@@ -989,18 +1035,17 @@ function reportsPage() {
     term: [reportTerm, `Term ${ui.reportTerm} · ${state.year}`, assessmentSubjectFilter() + selector("Term", "reportTerm", termOptions(), ui.reportTerm), "landscape"],
   };
   const [builder, context, controls, orientation, pager] = specs[view];
-  const excel = view === "weekly" ? excelLink("weekly")
-    : view === "timetable" ? excelLink("timetable", ui.printRotation, ui.printView) : "";
+  const excel = view === "timetable" ? excelLink("timetable", ui.printRotation, ui.printView) : "";
   const header = view === "annual" ? paperHeader(reportTypes.annual, assessmentSubtitle(ui.assessmentSubject), true, "", true)
     : view === "month" ? calendarPaperHeader()
     : view === "timetable" || (view === "weekly" && week.form) ? "" : paperHeader(reportTypes[view], context, true,
       view === "term" ? (subjectLabel(ui.assessmentSubject) || "All subjects") : "");
-  const actions = (view==="timetable"?colourToggle(ui.printView):view==="weekly"?colourToggle("planner"):"")+excel + dataLink({daily: "lesson-plans", weekly: "lesson-plans", timetable: "timetable", month: "calendar",
+  const actions = (view==="timetable"?colourToggle(ui.printView):"")+excel + dataLink({daily: "lesson-plans", weekly: "lesson-plans", timetable: "timetable", month: "calendar",
     year: "calendar", curriculum: "atp", annual: "assessments", term: "assessments"}[view])
     + button("Print / Save as PDF", ["daily","weekly"].includes(view)?"print-options":"print", {value:view, icon: "print", primary: true});
   const reportSelect = '<a class="button" href="#reports">All printable documents</a>';
-  const filters = view === "weekly" ? dateField() + weeklyZoomControls() : controls;
-  const paging = view === "weekly" ? dateButtons() : pager;
+  const filters = view === "weekly" ? "" : controls;
+  const paging = view === "weekly" ? "" : pager;
   const heading = view === "month" ? calendarTitle() : view === "weekly" && week.form ? week.form.title : reportTypes[view];
   const details = view === "month" ? monthLabel() : view === "weekly" && week.form ? week.form.context : context;
   return `<header class="reports-header no-print">
@@ -1008,7 +1053,7 @@ function reportsPage() {
     <div class="reports-selector">${reportSelect}</div>
     <div class="reports-actions actions">${actions}</div>
     ${filters || paging ? `<div class="reports-filters actions">${filters || ""}${paging ? `<div class="actions">${paging}</div>` : ""}</div>` : ""}
-    </header>
+    </header>${view === "weekly" ? weeklyToolbar() : ""}
     <article class="report paper-${orientation}${view === "year" ? " year-overview" : view === "curriculum" ? " atp-sheet" : view === "weekly" && week.form ? " weekly-preview-report" : ""}" id="print-report">
       ${header}${builder()}</article>`;
 }
@@ -1034,7 +1079,7 @@ function homeTab() {
 }
 
 function updateNavigation(active) {
-  const visible = currentTabs().filter(tab => tab.visible);
+  const visible = groupedTabs(currentTabs()).filter(tab => tab.visible);
   const order = visible.map(tab => tab.key).join(",");
   if (nav.dataset.order !== order) {
     nav.innerHTML = visible.map(({key},index) => {
@@ -1050,53 +1095,89 @@ function updateNavigation(active) {
   }
 }
 
+const navSectionOrder = ["Plan your day", "School year", "Workspace"];
+const navSection = key => navSections[key] || "Workspace";
+
+/* Tabs keep to their own sidebar section, so a section heading is never repeated. */
+function groupedTabs(list) {
+  return navSectionOrder.flatMap(section => list.filter(tab => navSection(tab.key) === section));
+}
+
 function navigationSettings() {
   if (!state.navigation) return "";
-  if (!navigationDraft) navigationDraft = currentTabs().map(tab => ({...tab}));
-  const rows = navigationDraft.map(({key, visible}, index) => {
-    const [label, glyph] = tabLabels[key];
-    return `<li data-order-key="${key}"><label class="tab-visibility" for="tab-${key}">
-      <input type="checkbox" class="tab-toggle" id="tab-${key}" data-nav-tab="${key}"${visible ? " checked" : ""}>
-      ${icon(glyph)}<span>${label}</span></label><button type="button" draggable="true" class="icon-button tab-grip" aria-label="Reorder ${label}" title="Drag or use the up and down arrow keys">☰</button></li>`;
-  }).join("");
-  return `<section class="panel navigation-settings spaced"><div class="panel-title"><h2>${icon("settings")} Sidebar tabs</h2></div>
-    <form id="navigation-form"><fieldset>
+  if (!navigationDraft) navigationDraft = groupedTabs(currentTabs()).map(tab => ({...tab}));
+  return `${title("Sidebar", "Choose which pages appear in the sidebar and put them in the order you want.")}
+    <form id="navigation-form" class="panel panel-body navigation-settings"><fieldset>
       <legend class="visually-hidden">Choose tabs and their order</legend>
-      <p class="hint">Tick the pages you want, then drag a handle to change their order. With a handle focused, use the up and down arrow keys.</p>
-      <ol class="navigation-list">${rows}</ol>
+      <p class="hint">Untick a page to hide it. To change the order, drag a page by its handle or use its up and down buttons. Pages stay in their own section.</p>
+      <div id="navigation-lists">${navigationLists()}</div>
       <p class="form-error" role="alert" hidden></p>
-      <div class="actions"><button class="button primary" type="submit">Save tabs</button>
-      ${button("Reset to default", "nav-reset")}</div>
-    </fieldset></form></section>`;
+      <div class="actions"><button class="button primary" type="submit">Save sidebar</button>
+      ${button("Restore the usual order", "nav-reset")}</div>
+    </fieldset></form>`;
+}
+
+function navigationLists() {
+  return navSectionOrder.map(section => {
+    const tabs = navigationDraft.filter(tab => navSection(tab.key) === section);
+    if (!tabs.length) return "";
+    const rows = tabs.map(({key, visible}, index) => {
+      const [label, glyph] = tabLabels[key];
+      return `<li data-order-key="${key}"><span class="tab-grip" draggable="true" aria-hidden="true" title="Drag to move">⋮⋮</span>
+        <label class="tab-visibility" for="tab-${key}">
+        <input type="checkbox" class="tab-toggle" id="tab-${key}" data-nav-tab="${key}"${visible ? " checked" : ""}>
+        ${icon(glyph)}<span>${label}</span></label>
+        <span class="tab-move">
+          <button type="button" class="icon-button" data-tab-move="-1" aria-label="Move ${label} up" title="Move up"${index ? "" : " disabled"}>${icon("up")}</button>
+          <button type="button" class="icon-button" data-tab-move="1" aria-label="Move ${label} down" title="Move down"${index < tabs.length - 1 ? "" : " disabled"}>${icon("down")}</button>
+        </span></li>`;
+    }).join("");
+    return `<h3 class="navigation-section">${section}</h3><ol class="navigation-list" data-section="${section}">${rows}</ol>`;
+  }).join("");
 }
 
 let draggedTab = "";
-function placeTab(key, position) {
+function placeTab(key, target, focus = "") {
   const from = navigationDraft.findIndex(tab => tab.key === key);
-  if (from < 0 || position < 0 || position >= navigationDraft.length) return;
+  const to = navigationDraft.findIndex(tab => tab.key === target);
+  if (from < 0 || to < 0 || from === to || navSection(key) !== navSection(target)) return;
   const [tab] = navigationDraft.splice(from, 1);
-  navigationDraft.splice(position, 0, tab);
-  draw().then(() => app.querySelector(`[data-order-key="${key}"] .tab-grip`)?.focus());
+  navigationDraft.splice(to, 0, tab);
+  const box = app.querySelector("#navigation-lists");
+  if (!box) return;
+  box.innerHTML = navigationLists();
+  const row = box.querySelector(`[data-order-key="${key}"]`);
+  (focus && row.querySelector(`${focus}:not(:disabled)`) || row.querySelector("[data-tab-move]:not(:disabled)"))?.focus();
 }
+function moveTab(key, step) {
+  const same = navigationDraft.filter(tab => navSection(tab.key) === navSection(key));
+  const target = same[same.findIndex(tab => tab.key === key) + step];
+  if (target) placeTab(key, target.key, `[data-tab-move="${step}"]`);
+}
+app.addEventListener("click", event => {
+  const control = event.target.closest("[data-tab-move]");
+  if (control) moveTab(control.closest("li").dataset.orderKey, Number(control.dataset.tabMove));
+});
 app.addEventListener("dragstart", event => {
-  if (!event.target.matches(".tab-grip")) return;
+  if (!event.target.matches?.(".tab-grip")) return;
   draggedTab = event.target.closest("li").dataset.orderKey;
   event.dataTransfer.setData("text/plain", draggedTab);
+  event.dataTransfer.setDragImage(event.target.closest("li"), 12, 12);
   event.dataTransfer.effectAllowed = "move";
 });
 app.addEventListener("dragover", event => {
-  const row = event.target.closest("[data-order-key]");
-  if (draggedTab && row) {
+  const row = event.target.closest?.("[data-order-key]");
+  if (draggedTab && row && navSection(row.dataset.orderKey) === navSection(draggedTab)) {
     event.preventDefault();
     app.querySelector(".tab-drop")?.classList.remove("tab-drop");
     row.classList.add("tab-drop");
   }
 });
 app.addEventListener("drop", event => {
-  const row = event.target.closest("[data-order-key]");
+  const row = event.target.closest?.("[data-order-key]");
   if (!row || !draggedTab) return;
   event.preventDefault();
-  placeTab(draggedTab, navigationDraft.findIndex(tab => tab.key === row.dataset.orderKey));
+  placeTab(draggedTab, row.dataset.orderKey);
   draggedTab = "";
 });
 app.addEventListener("dragend", () => {
@@ -1104,10 +1185,10 @@ app.addEventListener("dragend", () => {
   app.querySelector(".tab-drop")?.classList.remove("tab-drop");
 });
 app.addEventListener("keydown", event => {
-  if (!event.target.matches(".tab-grip") || !["ArrowUp","ArrowDown"].includes(event.key)) return;
+  const row = event.target.closest?.("#navigation-lists li");
+  if (!row || !["ArrowUp", "ArrowDown"].includes(event.key) || !event.altKey && !event.target.matches("[data-tab-move]")) return;
   event.preventDefault();
-  const key = event.target.closest("li").dataset.orderKey;
-  placeTab(key, navigationDraft.findIndex(tab => tab.key === key) + (event.key === "ArrowUp" ? -1 : 1));
+  moveTab(row.dataset.orderKey, event.key === "ArrowUp" ? -1 : 1);
 });
 
 async function saveNavigation(form) {
@@ -1122,7 +1203,7 @@ async function saveNavigation(form) {
     navigationDraft = null;
     await draw();
     if (ui.page === "settings") app.querySelector('#navigation-form [type="submit"]')?.focus();
-    notify("Sidebar tabs saved.");
+    notify("Sidebar saved.");
   } catch (error) {
     errorBox.textContent = error.message;
     errorBox.hidden = false;
@@ -1273,7 +1354,7 @@ function themePage() {
         const value = theme[mode]?.[name];
         return `<label>${label}<input type="color" name="${mode}-${name}" value="${colourValue(value) ? value : defaults[name]}"></label>`;
       }).join("")}</div></fieldset>`).join("");
-  return `${title("Theme", "Changes apply immediately and are saved in this browser.", '<a class="button" href="#settings">Back to Settings</a>')}
+  return `${title("Theme", "Changes apply straight away and are saved on this computer.")}
     <form id="theme-form" class="panel panel-body">
       ${paletteLibrary()}
       <fieldset><legend>Appearance and layout</legend><div class="theme-fields">${controls}</div></fieldset>
@@ -1313,28 +1394,10 @@ app.addEventListener("click", event => {
   if (event.target.id !== "theme-reset") return;
   theme = {};
   storeTheme();
-  app.innerHTML = themePage();
+  showSettings("theme", themePage());
   document.querySelector("#theme-reset").focus();
 });
 applyTheme();
-
-function settingsPage() {
-  const current = state.rotation.find(item => item.id === week.monday);
-  const basis = state.settings.confirmed ? "Confirmed by you" : "Confirm the Week A start";
-  const rotation = `<p class="hint">Choose a confirmed Monday. The app alternates by calendar week and supports a manual override when the school uses a different rotation. Plans outside the chosen rotation stay saved and are listed in My Week.</p>
-    <div class="actions"><span class="tag${state.settings.confirmed ? "" : " warning"}">${basis}</span>
-    <strong>${dateFormat(state.settings.anchor, {weekday: "long", day: "numeric", month: "long"})}</strong></div>
-    ${button("Edit anchor", "anchor")}`;
-  const override = `<p class="hint">Override rotation for the week selected in My Week.</p><div class="actions"><strong>${weekLabel()}</strong>
-    <span class="tag">Week ${week.rotation}${current ? " override" : ""}</span></div>
-    ${isSchoolYear(week.monday) ? button("Set week override", "rotation-override") : ""}`;
-  return `${title("Settings", "Manage your teaching workspace.", dataLink("rotation"))}
-    ${setupLinks()}<section class="panel welcome-card"><h2>Staff profile</h2><p>${safe(state.teacher)}</p><p><a href="#settings/profile" class="button">Edit profile</a></p></section><div class="settings-grid spaced">${panel("Week A start", `<div class="setting-fields">${rotation}</div>`, "clock")}
-    ${panel("Week override", `<div class="setting-fields">${override}</div>`, "calendar")}
-</div>
-    <div class="theme-settings">${panel("Theme", '<a class="button" href="#settings/theme">Customise theme</a>', "settings")}</div>
-    <details class="settings-advanced"><summary>Customise sidebar tabs</summary>${navigationSettings()}</details>`;
-}
 
 function field(label, name, value, config = {}) {
   const id = `edit-${name}`;
@@ -1674,19 +1737,6 @@ function showEvent(id) {
     body, submit: "Save event", remove: event.id ? "Delete event" : ""});
 }
 
-function showAnchor() {
-  const body = field("Confirmed Week A Monday", "anchor", state.settings.anchor, {type: "date", required: true})
-    + `<label class="check-field"><input type="checkbox" name="confirmed"${state.settings.confirmed ? " checked" : ""}> This matches the school's rotation</label>`;
-  showEditor({heading: "Edit Week A anchor", collection: "settings", body});
-}
-
-function showOverride() {
-  const current = state.rotation.find(item => item.id === week.monday);
-  const body = field("Use this rotation", "rotation", week.rotation, {choices: ["A", "B"]});
-  showEditor({heading: "Set week override", subtitle: weekLabel(), collection: "rotation", id: week.monday,
-    body, remove: current ? "Remove override" : ""});
-}
-
 const schoolDays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const cycleViews = () => [["teacher", "My teaching timetable"], ...(state.classes.length
   ? state.classes.map(name => [`class:${name}`, `${name} class timetable`]) : [["class", "Class timetable"]])];
@@ -1842,7 +1892,7 @@ function showReattach(id) {
 const builders = {
   "subject-planner": () => subjectPlannerPage(), checklist: () => checklistPage(),
   "report-year": yearPage, learners: registerPage, week: weekPage, weekly: weeklyPage, daily: dailyPage, timetable: timetablePage, calendar: calendarPage, curriculum: curriculumPage,
-  assessments: assessmentPage, reports: reportsPage, data: dataPage, settings: settingsPage,
+  assessments: assessmentPage, reports: reportsPage, data: dataPage, settings: () => settingsPage(),
 };
 
 async function draw(invalidate = false) {
@@ -1866,20 +1916,14 @@ async function draw(invalidate = false) {
       document.title = `${page === "reports" && location.hash!=="#reports" ? reportTypes[ui.report] : pages[page][0]} · WKS Staff Planner`;
     }
     document.querySelector("#breadcrumb").textContent = pages[page][0];
-    app.innerHTML = page === "settings" && location.hash === "#settings/theme" ? themePage() : builders[page]();
+    app.innerHTML = builders[page]();
 
     if (page === "timetable" && timetableDraft) draftFeedback();
     quickNav(); markLesson();
-    if(page==="settings" && location.hash==="#settings/profile")app.innerHTML=teacherProfile();
-    if(page==="settings"&&["#settings/activities","#settings/catalogue"].includes(location.hash))app.innerHTML=activityPage();
-    if(page==="settings"&&location.hash==="#settings/backup")app.innerHTML=backupPage();
     if(page==="week"&&!Object.values(state.timetable.schedule).some(week=>week.some(day=>day.some(x=>x.class_code||x.other_code)))) app.querySelector(".page-title")?.insertAdjacentHTML("afterend",panel("Set up your teaching week",setupLinks()));
-    if(page==="data")app.querySelector(".page-title").insertAdjacentHTML("beforeend",'<a class="button" href="#settings/convert">File converter</a><a class="button" href="#settings/backup">Workspace backups</a>');
-    if(page==="settings"&&location.hash==="#settings/catalogue")app.innerHTML=teachingPage();else subjectDraft=null;
-    if(page==="settings"&&location.hash==="#settings")app.insertAdjacentHTML("beforeend",installPanel()+panel("Lesson libraries",'<p>Import and manage the lesson libraries used by the Subject Planner.</p><a class="button" href="#settings/libraries">Lesson libraries</a>')+panel("File converter",'<p>Turn PDF and Word documents into text for an AI chat, with prompts for Annual Teaching Plans and lesson libraries.</p><a class="button" href="#settings/convert">File converter</a>')+panel("Your data",'<p>Open the folder where your planner is saved, or remove information you no longer need.</p><a class="button" href="#settings/data">Your data</a>'));
-    if(page==="settings"&&location.hash==="#settings/libraries")await loadLibraries();
-    if(page==="settings"&&location.hash==="#settings/data")await loadDataPage();
-    if(page==="settings"&&location.hash==="#settings/convert")await loadConverter();
+    if(page==="data")app.querySelector(".page-title").insertAdjacentHTML("beforeend",'<a class="button" href="#settings/convert">File converter</a><a class="button" href="#settings/backup">Backups</a>');
+    if(page!=="settings")subjectDraft=null;
+    if(page==="settings")await loadSettings();
     if(["curriculum","assessments","timetable","daily","weekly"].includes(page)&&!state.subjects.length&&!timetableDraft){const h=app.querySelector(".page-title,.weekly-screen-header,.weekly-screen-title");if(h){h.insertAdjacentHTML("afterend",prerequisites());for(const b of h.querySelectorAll('[data-action="topic"],[data-action="assessment"]'))b.disabled=true}}
     if(page==="subject-planner")await loadSubjectPlanner();
     if(page==="checklist")await loadChecklist();
@@ -1949,7 +1993,6 @@ async function save(form, remove = false) {
   if (form.dataset.saving === "true") return;
   let {collection, id} = form.dataset;
   let values = remove ? {id, delete: true} : {id, ...Object.fromEntries(new FormData(form))};
-  if (collection === "settings") values.confirmed = form.querySelector('[name="confirmed"]').checked;
   if (collection === "activities") values.teaches = form.querySelector('[name="teaches"]').checked;
   const errorBox = form.querySelector(".form-error");
   errorBox.hidden = true;
@@ -2040,7 +2083,7 @@ document.addEventListener("click", event => {
         if ([...choice.options].some(option => option.value === action)) choice.value = action;
       }
     },
-    "nav-reset": () => { navigationDraft = defaultTabs(); draw(); },
+    "nav-reset": () => { navigationDraft = groupedTabs(defaultTabs()); const box = app.querySelector("#navigation-lists"); if (box) box.innerHTML = navigationLists(); },
     ...timetableHandlers(value),
     ...subjectHandlers(value),
     "cycle-summary":cycleSummary,
@@ -2056,8 +2099,6 @@ document.addEventListener("click", event => {
     assessment: () => showAssessment(value),
     topic: () => showTopic(value),
     event: () => showEvent(value),
-    anchor: showAnchor,
-    "rotation-override": showOverride,
     "show-report": () => {
       ui.report = value;
       if (value === "timetable") {
@@ -2067,7 +2108,6 @@ document.addEventListener("click", event => {
       if (value === "term") ui.reportTerm = ui.assessmentTerm || String(week.term || 1);
       location.hash = "reports/"+value;
     },
-    "weekly-zoom": () => updateWeeklyZoom(value),
     "print-options": () => printOptions(value),
     print: () => window.print(),
     "history-edit": async () => {
@@ -2092,14 +2132,15 @@ document.addEventListener("click", event => {
 document.addEventListener("input", event => {
   const input = event.target;
   if (input.form?.dataset.collection === "plans") input.form.dataset.dirty = "true";
-  if (input.matches(".weekly-zoom-slider")) updateWeeklyZoom("slider", input.valueAsNumber);
   const count = input.id && document.getElementById(`count-${input.id}`);
   if (count) count.textContent = `${input.value.length}/${input.maxLength}`;
 });
 
 document.addEventListener("change", async event => {
   const {filter, navTab} = event.target.dataset;
-  if (navTab) {
+  if (event.target.matches("[data-weekly-zoom]")) {
+    updateWeeklyZoom(event.target.value);
+  } else if (navTab) {
     const preference = navigationDraft.find(tab => tab.key === navTab);
     preference.visible = event.target.checked;
   } else if (filter === "date") {
@@ -2351,7 +2392,6 @@ const age=r=>r[4]?Number(today().slice(0,4))-Number(r[4].slice(0,4))-(today().sl
 const sorted=rows=>[...rows].sort((a,b)=>a[1].localeCompare(b[1])||a[2].localeCompare(b[2])||a[0].localeCompare(b[0]));
 function birthdayPanel(){let list=[];for(let i=0;i<7;i++){const d=dayShift(week.monday,i);for(const [g,rows] of Object.entries(classes))for(const r of rows)if(r[4]?.slice(5)===d.slice(5))list.push('<li>'+safe(dateFormat(d)+' · '+r[2]+' '+r[1]+' · '+g)+'</li>')}return list.length?panel('Birthdays this week','<ul>'+list.join('')+'</ul>','calendar'):''}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="/exports/"]');if(a)a.href=yearUrl(a.href)},true);
-function teacherProfile(){return panel('Teacher profile','<form id="staffProfile"><label>Display name <input class="input" name="teacher" required maxlength="100" value="'+safe(state.teacher)+'"></label><button class="button">Save profile</button></form>')}
 app.addEventListener('submit',async e=>{if(e.target.id==='staffProfile'){e.preventDefault();const n=e.target.elements.teacher.value.trim();if(n){try{await api('/api/change/profile',{teacher:n});state.teacher=n;await draw();notify('Profile saved.')}catch(err){notify(err.message)}}}});
 function quickNav(){const staff=state.teacher;document.querySelector('.profile strong').textContent=staff;document.querySelector('.avatar').textContent=staff.split(/\s+/).map(w=>w[0]).slice(-2).join('').toUpperCase();
 const q=document.querySelector('#quick'),t=termOn(ui.date)||week.term&&state.terms.find(x=>x.number===week.term), ws=[];

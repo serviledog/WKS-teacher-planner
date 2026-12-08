@@ -354,12 +354,36 @@ class Planner:
         return next((term for term in self.seed['terms'] if term['start'] <= day <= term['end']), None)
 
     def rotation_for(self, day):
+        """Week A or B. Each term starts on the week chosen for it (term_starts) and the weeks then alternate;
+        a week override changes that week only, or (follow) restarts the alternation from that week to the
+        end of its term. Workspaces without term_starts alternate from one anchor Monday through the year."""
         monday = day - timedelta(days=day.weekday())
-        override = self.data['rotation'].get(monday.isoformat())
-        if override:
+        key = monday.isoformat()
+        override = self.data['rotation'].get(key)
+        if override and not override.get('follow'):
             return override['rotation']
-        anchor = date.fromisoformat(self.data['settings']['anchor'])
-        return 'A' if ((monday - anchor).days // 7) % 2 == 0 else 'B'
+        settings = self.data['settings']
+        starts = settings.get('term_starts')
+        if not starts:
+            if override:
+                return override['rotation']
+            anchor = date.fromisoformat(settings['anchor'])
+            return 'A' if ((monday - anchor).days // 7) % 2 == 0 else 'B'
+        term = self.term_of_week(monday)
+        start = date.fromisoformat(term['start'])
+        base, letter = start - timedelta(days=start.weekday()), starts.get(str(term['number']), 'A')
+        friday = (date.fromisoformat(term['end'])).isoformat()
+        for when, item in sorted(self.data['rotation'].items()):
+            if item.get('follow') and base.isoformat() <= when <= key and when <= friday:
+                base, letter = date.fromisoformat(when), item['rotation']
+        return letter if ((monday - base).days // 7) % 2 == 0 else ('B' if letter == 'A' else 'A')
+
+    def term_of_week(self, monday):
+        """The term a week belongs to: the term it overlaps, else the last term that started before it."""
+        friday = (monday + timedelta(days=4)).isoformat()
+        terms = self.seed['terms']
+        return next((t for t in terms if t['start'] <= friday and monday.isoformat() <= t['end']), None) \
+            or next((t for t in reversed(terms) if t['start'] <= friday), terms[0])
 
     def events(self, day):
         return [event for event in self.data['events'].values() if event['date'] == day]
@@ -1047,7 +1071,14 @@ class Planner:
             delta = (date.fromisoformat(anchor) - date.fromisoformat(current['anchor'])).days // 7
             if delta % 2 and self.data['moves']:
                 raise ValueError('Restore moved lessons before changing the rotation pattern.')
-            return {'id': 'local', 'anchor': anchor, 'confirmed': value.get('confirmed') is True}, False
+            record = {'id': 'local', 'anchor': anchor, 'confirmed': value.get('confirmed') is True}
+            starts = value.get('term_starts', current.get('term_starts'))
+            if starts is not None:
+                if not isinstance(starts, dict) or set(starts) != {str(t['number']) for t in self.seed['terms']} \
+                        or any(v not in ('A', 'B') for v in starts.values()):
+                    raise ValueError('Choose Week A or Week B for the start of each term.')
+                record['term_starts'] = dict(sorted(starts.items()))
+            return record, False
 
         if collection == 'rotation':
             iso_date(key, self.year)
@@ -1057,7 +1088,12 @@ class Planner:
             if any(key <= move_id[:10] <= end or key <= move['date'] <= end
                    for move_id, move in self.data['moves'].items()):
                 raise ValueError('Restore moved lessons in this week before changing its rotation.')
-            return ({'id': key} if remove else {'id': key, 'rotation': choice('rotation', ('A', 'B'))}), remove
+            if remove:
+                return {'id': key}, True
+            record = {'id': key, 'rotation': choice('rotation', ('A', 'B'))}
+            if value.get('follow') in (True, 'true', 'Yes'):
+                record['follow'] = True
+            return record, False
 
         if remove:
             item = self.data[collection].get(key)

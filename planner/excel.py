@@ -370,6 +370,32 @@ def term_weekly_workbook(planner, number):
     return workbook_bytes(sheets), f"Weekly-Planning-{planner.year}-Term-{number}.xlsx"
 
 
+def range_weekly_workbook(planner, first, last):
+    """Weekly plans for the school weeks from the week of ISO date first to the week of last, without a cover."""
+    try:
+        start, end = date.fromisoformat(first), date.fromisoformat(last)
+    except ValueError:
+        raise ValueError('Choose the first and last week.') from None
+    if end < start or (end - start).days > 400:
+        raise ValueError('Choose the first and last week.')
+    weeks, monday = [], start - timedelta(days=start.weekday())
+    while monday <= end:
+        weeks.append(planner.week(max(start, monday).isoformat()))
+        monday += timedelta(days=7)
+    several_terms = len({w.get('term') for w in weeks}) > 1
+    sheets, names = [], []
+    for week in weeks:
+        name = f"Week {week['week_number']}" if week.get('week_number') else week['monday']
+        if several_terms and week.get('term'):
+            name = f"Term {week['term']} {name}"
+        visible, details = weekly_sheets(planner, week)
+        visible.name, details.name = name, name + ' details'
+        sheets.extend([visible, details])
+        names.append(name)
+    label = names[0] if len(names) == 1 else f"{names[0]} to {names[-1]}"
+    return workbook_bytes(sheets), f"Weekly-Planning-{planner.year}-{label.replace(' ', '-')}.xlsx"
+
+
 def timetable_workbook(planner, rotation, view):
     classes = {item['group'] for item in planner.subjects.values()}
     if rotation not in ('A', 'B', 'both') or not (view in ('class', 'teacher') or view.removeprefix('class:') in classes):

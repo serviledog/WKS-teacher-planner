@@ -69,6 +69,16 @@ def build(p, request):
     data = {**p.data, 'timetables': {'local': record}, 'moves': {k: v for k, v in moves.items() if k not in released}}
     new = Planner(p.seed, data)
     kept = set(data['moves'])
+    mapping, rows = follow(p, new, begin, kept, mode)
+    changes = records(p, record, released, {old: target['id'] for old, target in mapping.items()})
+    return dict(start=start, begin=begin, mode=mode, rows=rows, released=len(released), changes=changes)
+
+
+def follow(p, new, begin, kept, mode='move'):
+    """Plans from begin on follow the periods of planner new (in order per class and term), or stay on their dates.
+
+    Returns ({old plan id: new lesson item}, rows for the review)."""
+    plans = p.data['plans']
     before, after = lessons(p, begin, kept), lessons(new, begin, kept)
     mapping, rows = {}, []
     if mode == 'move':
@@ -104,14 +114,14 @@ def build(p, request):
                                  staying=sum(1 for i in old if i['id'] in plans) - len(lost), unplaced=len(lost),
                                  lessons=[dict(title=plans[i['id']].get('title') or 'Untitled plan',
                                                was=dict(date=i['date'], start=i['start']), now=None) for i in lost]))
-    changes = records(p, record, released, {old: target['id'] for old, target in mapping.items()})
-    return dict(start=start, begin=begin, mode=mode, rows=rows, released=len(released), changes=changes)
+    return mapping, rows
 
 
-def records(p, timetable, released, mapping):
-    """[(collection, id, record or None)] for the timetable, moved plans and everything that points at them."""
+def records(p, timetable, released, mapping, base=None):
+    """[(collection, id, record or None)] for the timetable (or the base changes given), moved plans and
+    everything that points at them."""
     plans = p.data['plans']
-    out = [('timetables', 'local', timetable)] + [('moves', key, None) for key in sorted(released)]
+    out = (base if base is not None else [('timetables', 'local', timetable)]) + [('moves', key, None) for key in sorted(released)]
     final = {k: v for k, v in plans.items() if k not in mapping}
     for old, target in mapping.items():
         final[target] = {**plans[old], 'id': target}

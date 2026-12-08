@@ -434,7 +434,7 @@ function activityPage() {
     <form class="grade-form" data-grade="${grade}"><table class="subject-table"><thead><tr><th scope="col">I teach</th><th scope="col">Subject</th><th scope="col">Hours a week</th></tr></thead>
     <tbody>${subjects.map(([short, name, hours]) => `<tr><td><input type="checkbox" name="teach" value="${short}" aria-label="I teach Grade ${grade} ${safe(name)}"></td><th scope="row">${safe(name)}</th><td>${hours}</td></tr>`).join("")}</tbody></table>
     <div class="actions"><label>Class letter <input class="input compact" name="letter" maxlength="3" value="A"></label><button class="button primary">Add Grade ${grade} class</button></div></form></details>`).join("");
-  return `${title("Subjects and activities", "Tick what you teach. These are the choices offered in the timetable.",
+  return `${title("Subjects and classes", "Tick what you teach in each class. These are the choices offered in the timetable.",
       `${button("New subject or activity", "activity", {icon: "plus"})} <a class="button primary" href="#timetable">Open timetable</a>`)}
     ${classPanels}
     ${addonActivities().length ? panel("Half-hour activities (placed on top of lessons)", subjectTable(addonActivities(), true)) : ""}

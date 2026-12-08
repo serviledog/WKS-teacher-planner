@@ -8,7 +8,7 @@ import errno
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
-import lesson_library, library_store, converter, data_admin, lesson_fill, timetable_change, checklist
+import lesson_library, library_store, converter, data_admin, lesson_fill, timetable_change, checklist, weeks_change
 import catalogue, workspace, secrets, hmac, time, threading, integration
 from http.cookies import SimpleCookie, CookieError
 import os
@@ -21,7 +21,7 @@ import webbrowser
 
 from planner import Store
 from dataset_io import DATASETS, data_catalog, dataset_workbook, import_dataset
-from excel import XLSX_MIME, timetable_workbook, weekly_workbook, term_weekly_workbook
+from excel import XLSX_MIME, timetable_workbook, weekly_workbook, term_weekly_workbook, range_weekly_workbook
 from forms import timetable_headers, weekly_form
 from plan_io import MAX_UPLOAD_BYTES, lesson_template
 
@@ -40,6 +40,7 @@ STATIC = {
     '/fill.js': ('fill.js','text/javascript; charset=utf-8'),
     '/converter.js': ('converter.js','text/javascript; charset=utf-8'),
     '/timetable-change.js': ('timetable-change.js','text/javascript; charset=utf-8'),
+    '/settings.js': ('settings.js','text/javascript; charset=utf-8'),
     '/crest.png': ('crest.png','image/png'),
     '/app.css': ('app.css', 'text/css; charset=utf-8'),
     '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
@@ -119,6 +120,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.reply(200,self.active_store().history(conn,int(query.get('id',[0])[0]),query.get('lesson',[''])[0]))
             elif url.path == '/api/subject-planner':
                 self.reply(200,lesson_library.overview(self.active_store(),query.get('code',[''])[0],int(query.get('term',['1'])[0])))
+            elif url.path == '/api/weeks':
+                self.reply(200,weeks_change.overview(self.active_store().snapshot()))
             elif url.path == '/api/checklist':
                 self.reply(200,checklist.overview(self.active_store(),query.get('code',[''])[0],int(query.get('term',['0'])[0] or 0)))
             elif url.path == '/api/library-lessons':
@@ -158,7 +161,9 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == '/exports/weekly.xlsx':
                 day = query.get('date', [self.active_store().seed['default_date']])[0]
                 planner = self.active_store().snapshot()
-                data, filename = (term_weekly_workbook(planner, query["term"][0]) if "term" in query else weekly_workbook(planner, day))
+                data, filename = (term_weekly_workbook(planner, query["term"][0]) if "term" in query
+                                  else range_weekly_workbook(planner, query["from"][0], query.get("to", query["from"])[0]) if "from" in query
+                                  else weekly_workbook(planner, day))
                 self.reply(200, data, XLSX_MIME, attachment=filename)
             elif url.path == '/exports/timetable.xlsx':
                 rotation = query.get('rotation', ['both'])[0]
@@ -241,6 +246,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,lesson_fill.preview(self.active_store(),record));return
             if route=='/api/change/library-fill-apply':
                 self.reply(200,lesson_fill.apply(self.active_store(),record));return
+            if route=='/api/change/weeks-preview':
+                self.reply(200,weeks_change.preview(self.active_store(),record));return
+            if route=='/api/change/weeks-apply':
+                self.reply(200,weeks_change.apply(self.active_store(),record));return
             if route=='/api/change/checklist':
                 self.reply(200,checklist.save(self.active_store(),record));return
             if route=='/api/change/subject-hold':

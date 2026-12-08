@@ -62,7 +62,7 @@ th { background: #eef3f7; }
   <li><strong>8. Printing</strong></li>
   <li><strong>9. Import/Export and the import files</strong></li>
   <li><strong>10. File converter and AI chats</strong><ul><li>Converting documents</li><li>The ZIP for an AI chat</li><li>Bringing the results back</li></ul></li>
-  <li><strong>11. Settings</strong><ul><li>Profile, Week A and theme</li><li>Subjects and activities</li><li>Your data</li><li>Workspace backups</li></ul></li>
+  <li><strong>11. Settings</strong><ul><li>School weeks (Week A and B)</li><li>Subjects and classes</li><li>Theme and sidebar</li><li>Your data and backups</li></ul></li>
   <li><strong>12. Keeping your data safe</strong></li>
   <li><strong>13. Questions and problems</strong></li>
 </ol>
@@ -88,7 +88,7 @@ th { background: #eef3f7; }
 <p>To remove it, open Windows <strong>Settings → Apps</strong>, find <strong>WKS Staff Planner</strong> and choose <strong>Uninstall</strong>. Your plans are kept in your user folder and come back if you install the planner again.</p>
 
 <h2>Linux computers</h2>
-<p>Extract the Linux download, then double-click <strong>Open WKS Staff Planner</strong> inside the folder. Once the planner is open, go to <strong>Settings → Add to applications menu</strong> so that you can start it from your applications in future.</p>
+<p>Extract the Linux download, then double-click <strong>Open WKS Staff Planner</strong> inside the folder. Once the planner is open, go to <strong>Settings → Applications menu → Add to applications menu</strong> so that you can start it from your applications in future.</p>
 
 <h2>Creating your workspace</h2>
 <p>The first time the planner opens, it shows the welcome screen.</p>
@@ -101,7 +101,7 @@ th { background: #eef3f7; }
 <p>If you already have a backup file from another computer, use <strong>Restore a planner</strong> instead (see section 11).</p>
 
 <h2>Choosing your subjects</h2>
-<p>Next, the planner opens <strong>My teaching subjects</strong>. Tick the phases you teach, choose a class (or the whole phase), then tick your subjects. <strong>School languages</strong> are listed first. Select <strong>Save teaching subjects</strong>. You can come back here at any time from <strong>Settings → Subjects and activities</strong>.</p>
+<p>Next, the planner opens <strong>My teaching subjects</strong>. Tick the phases you teach, choose a class (or the whole phase), then tick your subjects. <strong>School languages</strong> are listed first. Select <strong>Save teaching subjects</strong>. You can come back here at any time from <strong>Settings → Subjects and classes</strong>.</p>
 <figure><img src="images/subjects.jpg" alt=""><figcaption>My teaching subjects: phases at the top, then the subjects for each class.</figcaption></figure>
 
 <h2>Setting up your timetable</h2>
@@ -112,7 +112,7 @@ th { background: #eef3f7; }
   <li>Choose <strong>Week A</strong> or <strong>Week B</strong>. Choose a subject, then click its periods. Each subject button counts the hours placed against the hours required over the two weeks. <strong>Copy Week A to Week B</strong> saves time when both weeks are the same.</li>
   <li><strong>Library</strong>, <strong>Music</strong> and <strong>Assembly</strong> sit on top of a lesson: choose one and click the top or bottom half of a period.</li>
   <li><strong>My duties</strong> holds duty reminders for each term.</li>
-  <li>Select <strong>Save timetable</strong>. Then, in <strong>Settings</strong>, confirm the Monday that starts Week A.</li>
+  <li>Select <strong>Save timetable</strong>. Each term starts on Week A. If your school does something different, change it in <strong>Settings → School weeks</strong>.</li>
 </ol>
 <div class="tip"><strong>Changing the timetable during the year.</strong> Edit it and save as usual. The planner asks from which date the new timetable applies, and whether your planned lessons should move to the new periods (in the same order) or stay on their dates. It lists every lesson that moves before anything changes, and History / undo can reverse it.</div>
 
@@ -187,8 +187,8 @@ th { background: #eef3f7; }
 <figure><img src="images/weekly.jpg" alt=""><figcaption>The Weekly Plan. Click a lesson to open it; click the strips at the left and right edges to turn to the previous or next week.</figcaption></figure>
 <ul>
   <li>Turn the page with the strips at either side, the arrow buttons, or the <span class="k">←</span> and <span class="k">→</span> keys.</li>
-  <li><strong>−</strong>, <strong>+</strong> and <strong>Fit width</strong> change the size on screen. <strong>Subject colours</strong> switches the colour bars on or off.</li>
-  <li><strong>Download Excel</strong> saves the week as a spreadsheet. <strong>Print / Save as PDF</strong> prints it (section 8).</li>
+  <li><strong>Zoom</strong> sets the size on screen: <strong>Fit width</strong>, <strong>Single page</strong> (one page at a time, the whole page in view), <strong>Double page</strong> (both pages in view) or a percentage. The planner remembers your choice. <strong>Subject colours</strong> switches the colour bars on or off.</li>
+  <li><strong>Print / Save as PDF</strong> prints one week, a range of weeks or a whole term, and has <strong>Download Excel</strong> for a spreadsheet copy (section 8).</li>
 </ul>
 
 <!-- 4 -->
@@ -271,6 +271,8 @@ th { background: #eef3f7; }
 <p>The <strong>Print Centre</strong> collects every printable document: daily and weekly lesson plans, the timetable, the monthly calendar, Year at a Glance, the Annual Teaching Plan, the Programme of Assessment and the Term Assessment Planner. Choose one to preview it.</p>
 <figure><img src="images/print-centre.jpg" alt=""><figcaption>The Print Centre.</figcaption></figure>
 <figure><img src="images/print-weekly.jpg" alt=""><figcaption>A weekly lesson plan ready to print. Choose the week with the date box or arrows.</figcaption></figure>
+<p>For weekly plans, <strong>Print / Save as PDF</strong> first asks what to print: <strong>One week</strong>, a <strong>Range of weeks</strong> (choose the term, then the first and last week) or the <strong>Whole term, with a cover page</strong>. Each week is listed with its number, dates and whether it is Week A or B. <strong>Download Excel</strong> in the same window saves the same weeks as a spreadsheet.</p>
+<figure><img src="images/print-dialog.jpg" alt=""><figcaption>Printing a range of weeks.</figcaption></figure>
 <p>Select <strong>Print / Save as PDF</strong>. In the print window, choose your printer, or <strong>Save as PDF</strong> to keep a file. If the colours do not print, switch on <strong>Background graphics</strong> under More settings.</p>
 
 <!-- 9 -->
@@ -346,26 +348,36 @@ th { background: #eef3f7; }
 
 <!-- 11 -->
 <h1>11. Settings</h1>
-<figure><img src="images/settings.jpg" alt=""><figcaption>Settings. The cards at the top lead to classes, subjects, the timetable, Excel workbooks and backups.</figcaption></figure>
-<h2>Profile, Week A and theme</h2>
+<p>Settings opens with a list of everything you can set up, in four groups: <strong>Teaching</strong>, <strong>Appearance</strong>, <strong>Your data</strong> and <strong>Help</strong>. On each settings page, the menu on the left takes you to the others; <strong>All settings</strong> goes back to the list. Your name is changed by clicking your name at the bottom of the sidebar.</p>
+<figure><img src="images/settings.jpg" alt=""><figcaption>Settings.</figcaption></figure>
+
+<h2>School weeks (Week A and B)</h2>
+<p>Your timetable alternates between Week A and Week B. Each term starts on Week A, unless you choose Week B under <strong>Term starts on</strong>. Every week of the year is shown with its number, dates and letter; this week has a border.</p>
 <ul>
-  <li><strong>Staff profile → Edit profile</strong> changes the name printed on your plans.</li>
-  <li><strong>Week A start</strong>: confirm a Monday that starts Week A. The planner then alternates A and B weeks. <strong>Week override</strong> changes the rotation for one week when the school uses a different pattern.</li>
-  <li><strong>Theme → Customise theme</strong> chooses colours, font, text size, spacing and the sidebar or top navigation. Changes apply immediately.</li>
+  <li>To change a week, select it, choose <strong>Week A</strong> or <strong>Week B</strong>, then <strong>This week only</strong> or <strong>This week and the rest of the term</strong> (the weeks after it then alternate from there). Select <strong>Review change</strong>.</li>
+  <li>The planner shows how many weeks change and which planned lessons move. Lessons keep their order and follow your classes' new periods; any that no longer fit wait in their week for you to place. Select <strong>Save change</strong>. History / undo can reverse it.</li>
+  <li>A changed week is marked <strong>Changed</strong> or <strong>From here</strong>. Select it and choose <strong>Undo my change</strong> to go back.</li>
 </ul>
-<figure><img src="images/theme.jpg" alt=""><figcaption>Customising the theme.</figcaption></figure>
+<figure><img src="images/weeks.jpg" alt=""><figcaption>Settings → School weeks.</figcaption></figure>
 
-<h2>Subjects and activities</h2>
+<h2>Subjects and classes</h2>
 <p>Each class lists its CAPS subjects with weekly hours and colour. Tick <strong>I teach</strong> for your own subjects. <strong>Edit</strong> changes a subject's display code or colour, <strong>Hide</strong> takes it off your lists but keeps its plans, and <strong>Delete</strong> removes one that has no saved work. <strong>New subject or activity</strong> adds your own, such as a club.</p>
-<figure><img src="images/activities.jpg" alt=""><figcaption>Subjects and activities for each class.</figcaption></figure>
+<figure><img src="images/activities.jpg" alt=""><figcaption>Subjects and classes.</figcaption></figure>
 
-<h2>Your data</h2>
-<p><strong>Settings → Your data</strong> shows where the planner keeps your work, with <strong>Open folder</strong>. You can remove lesson plans, ATP topics, assessments, events or notes for the year, for one term or subject if you wish. These can be brought back with History / undo. Removing class registers or the change history is permanent, and the planner asks you to confirm first.</p>
-<figure><img src="images/your-data.jpg" alt=""><figcaption>Your data: where it is saved, and removing information you no longer need.</figcaption></figure>
+<h2>Theme and sidebar</h2>
+<ul>
+  <li><strong>Theme</strong> chooses colours, font, text size, spacing and the sidebar or top navigation. Changes apply straight away.</li>
+  <li><strong>Sidebar</strong> chooses which pages appear in the sidebar and their order. Untick a page to hide it. Move a page with its up and down buttons, or drag it by its handle; pages stay in their own section. Select <strong>Save sidebar</strong>.</li>
+</ul>
+<figure><img src="images/theme.jpg" alt=""><figcaption>Choosing a theme.</figcaption></figure>
+<figure><img src="images/sidebar.jpg" alt=""><figcaption>Settings → Sidebar.</figcaption></figure>
 
-<h2>Workspace backups</h2>
-<p><strong>Download workspace backup</strong> saves both school years, class registers, teaching plans, libraries and the change history in one file. Use <strong>Restore a planner</strong> to bring a backup into this computer: the planner shows the years and record counts before restoring, and keeps a copy of the current workspace first.</p>
-<figure><img src="images/backups.jpg" alt=""><figcaption>Workspace backups.</figcaption></figure>
+<h2>Your data and backups</h2>
+<p><strong>Settings → Data on this computer</strong> shows where the planner keeps your work, with <strong>Open folder</strong>. You can remove lesson plans, ATP topics, assessments, events or notes for the year, for one term or subject if you wish. These can be brought back with History / undo. Removing class registers or the change history is permanent, and the planner asks you to confirm first.</p>
+<figure><img src="images/your-data.jpg" alt=""><figcaption>Data on this computer.</figcaption></figure>
+<p><strong>Settings → Backups → Download backup</strong> saves both school years, class registers, teaching plans, libraries and the change history in one file. Use <strong>Restore a planner</strong> to bring a backup into this computer: the planner shows the years and record counts before restoring, and keeps a copy of the current workspace first.</p>
+<figure><img src="images/backups.jpg" alt=""><figcaption>Backups.</figcaption></figure>
+<p>On Linux, <strong>Settings → Applications menu</strong> adds the planner to your applications menu.</p>
 
 <!-- 12 -->
 <h1>12. Keeping your data safe</h1>
