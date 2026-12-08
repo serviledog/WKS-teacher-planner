@@ -1,0 +1,37 @@
+WHAT EACH LESSON HOLDS (keep it brief and practical: a plan a teacher can teach from at a glance)
+Every lesson has every field shown in "Lesson library - format example.json", kept short:
+- content_points: 2 to 4 short points. objectives: 1 to 3. success_criteria: 1 or 2.
+- stages: 3 to 5 timed steps that add up to estimated_minutes (the lesson length I give, else 60). Each step says
+  in one to three sentences what the teacher does and what learners do, with the real example, question or exercise.
+- assessment: 2 or 3 check questions with their answers (verify calculations and units).
+- differentiation: one sentence each for support and extension, specific to the lesson.
+- homework, resources (textbook pages, equipment) and safety: one line each ("None." if none).
+- weekly: the summary printed in the weekly plan, making sense on its own: topic (up to 50 characters),
+  outline (up to 72): what is taught, activities (up to 72): what learners do, homework (up to 45) or "None".
+Lessons in a sequence must differ in substance, not just in title. Formal tasks and exams: kind "assessment_draft",
+using only the tasks and marks the documents state. Practicals: kind "practical". Never propose unsafe work
+(tasting, learner mains-electricity experiments, looking at the sun, unapproved chemicals or tools).
+
+FORMAT (the planner refuses the file if any of these fail)
+- Root keys: schema "wks.lesson-library.v1", id, revision 1, title, subject_template, grade, language,
+  review_status "draft_for_teacher_review", source_year, planning_year, year_approval, sources, modules,
+  requirements, lessons, capacity, decisions. grade is text; term and revision are whole numbers.
+- Ids use letters, numbers, dots, dashes or underscores. Start every module, section, requirement and lesson id
+  with the subject and grade (for example MAT7-). Lesson ids: <prefix>T<term>-L<position in the term, 3 digits>.
+- Every lesson repeats the library's grade and subject_template. Its section belongs to its module, and its term
+  equals the module's term. scope is "core". kind is "teaching", "practical" or "assessment_draft".
+- Requirement records come from CAPS and the ATP: the content, skills and formal assessment each term must cover.
+  Link every lesson to the requirements it serves; one requirement may span several lessons.
+- Every lesson and requirement has at least one source reference with document_id (listed in sources), "source"
+  ("caps", "atp" or "book") and a non-empty pdf_pages list.
+- Text fields: at most 3,000 characters. Lesson titles: at most 140 characters.
+- capacity: one record per term, as in the example; leave unknown values null.
+- decisions: real decisions or problems only. Remove the example's entry.
+
+CHECK BEFORE YOU DELIVER
+Run: python3 "Library checker/check_library.py" library.json
+It runs the planner's own import checks. Fix every ERROR and run it again until there are none. Spot-check ten
+lessons against their source pages.
+
+DELIVER library.json, plus Source-decisions.txt (conflicts between documents, assumptions, what you could not
+check) and the checker's output. Then reply briefly with the lesson count per term and any decision I need to make.
