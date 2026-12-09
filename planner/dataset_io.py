@@ -12,6 +12,7 @@ from excel import DETAIL, FIXED, HEADER, SUBTITLE, SUMMARY, TITLE, Sheet, workbo
 from forms import DAYS, time_range
 from import_review import Review, supplied_values
 from plan_io import import_lesson_plans, label_date, lesson_template, worksheet_records
+import school
 from planner import ASSESSMENT_PROGRAMME_FIELDS, ASSESSMENT_STATUS, DAY_COMMITMENTS, EVENT_AUDIENCES, EVENT_TYPES, LANGUAGE_FIELDS, TOPIC_FIELDS, Planner
 
 CLEAR = '[clear]'
@@ -279,9 +280,33 @@ def natural_key(collection, values):
     return None
 
 
+def framework_rows(planner, rows):
+    """Give rows with a CAPS starter framework code (G7-MAT) the codes of the matching saved subjects.
+
+    A row that fits several classes becomes one row per class, labelled like "12 · 7B"."""
+    spread, missing = {}, {}
+    for number, row in rows.items():
+        code = row.get('code')
+        targets = school.framework_targets(planner.subjects, code.strip().upper()) if isinstance(code, str) else None
+        if targets is None:
+            spread[number] = row
+        elif not targets:
+            missing[code.strip().upper()] = missing.get(code.strip().upper(), 0) + 1
+        else:
+            for target in targets:
+                label = number if len(targets) == 1 else f"{number} · {planner.subjects[target].get('group') or target}"
+                spread[label] = {**row, 'code': target}
+    errors = [f"{code}: no Grade {code[1]} class has this subject yet. Add a Grade {code[1]} class under Settings → "
+              f"Subjects and classes, then import this workbook again ({count} row{'s' if count != 1 else ''})."
+              for code, count in missing.items()]
+    return spread, errors
+
+
 def prepare_records(planner, spec, rows, file_id, review):
     collection = spec.collection
     records, errors = [], []
+    if collection in ('topics', 'assessments'):
+        rows, errors = framework_rows(planner, rows)
     seen = {}
     identities = {}
     if collection in AUTOMATIC_IDS:

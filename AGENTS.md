@@ -129,3 +129,14 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   only in a month where the window started earlier.
 - The Calendar and the Print Centre month view have a month menu (`monthPicker`, `data-filter="month"`).
 - Theme: twelve colour presets (`themePresets`) and five styles (`themeStyles`: font, size, spacing, corners, width).
+
+## CAPS starter frameworks (9 December 2026, branch `caps-frameworks`)
+
+- Import/Export → CAPS starter frameworks (`#data/frameworks`, `frameworkPanel` in app.js): ATP and POA workbooks for
+  the main subjects of Grades 1-9 (`planner/frameworks.py`, data `planner/frameworks/caps.json`, route
+  `/exports/framework.xlsx?id=7-MAT&kind=atp|poa`). Each has an "About this framework" tab with codes, weighting
+  (Circular S33 of 2022, kept by S19 of 2025), DBE sources and gaps. How the data was read: `docs/caps-frameworks/`.
+- Framework codes are `G<grade>-<short code>` (G7-MAT, G4-PSW). On ATP and Assessments import,
+  `dataset_io.framework_rows` gives them to that grade's class subjects (`school.framework_targets`: taught ones
+  first, else every class of the grade, else whole-phase catalogue subjects, LSK for Life Skills parts). A row that
+  fits several classes becomes one review row per class, labelled like "12 · 7B". No match gives one plain message.

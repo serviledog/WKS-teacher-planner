@@ -21,6 +21,7 @@ import webbrowser
 
 from planner import Store
 from dataset_io import DATASETS, data_catalog, dataset_workbook, import_dataset
+import frameworks
 from excel import XLSX_MIME, timetable_workbook, weekly_workbook, term_weekly_workbook, range_weekly_workbook
 from forms import timetable_headers, weekly_form
 from plan_io import MAX_UPLOAD_BYTES, lesson_template
@@ -151,6 +152,7 @@ class Handler(BaseHTTPRequestHandler):
                 state['lesson_import'] = True
                 state['library_subjects'] = library_store.codes_with_libraries(planner)
                 state['data_catalog'] = data_catalog()
+                state['frameworks'] = frameworks.catalogue()
                 state['windows'] = os.name == 'nt'
                 self.reply(200, state)
             elif url.path == '/api/week':
@@ -173,6 +175,9 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == '/exports/lesson-plan-template.xlsx':
                 day = query.get('date', [self.active_store().seed['default_date']])[0]
                 data, filename = lesson_template(self.active_store().snapshot(), day)
+                self.reply(200, data, XLSX_MIME, attachment=filename)
+            elif url.path == '/exports/framework.xlsx':
+                data, filename = frameworks.workbook(query.get('id', [''])[0], query.get('kind', [''])[0])
                 self.reply(200, data, XLSX_MIME, attachment=filename)
             elif url.path.startswith('/exports/data/') and url.path.endswith('.xlsx'):
                 kind = url.path.removeprefix('/exports/data/').removesuffix('.xlsx')

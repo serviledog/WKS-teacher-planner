@@ -2014,7 +2014,7 @@ function route() {
   if(ui.page!=='learners'&&page==='learners'){editing=null;bulk=false}
   ui.page = Object.hasOwn(pages, page) ? page : "settings";
   if (ui.page === "reports" && Object.hasOwn(reportTypes, requested)) ui.report = requested;
-  if (ui.page === "data" && state.data_catalog?.some(item => item.key === requested)) ui.dataset = requested;
+  if (ui.page === "data" && (requested === "frameworks" || state.data_catalog?.some(item => item.key === requested))) ui.dataset = requested;
   return draw();
 }
 
@@ -2316,9 +2316,14 @@ function dataWorkbookLink(kind, current = false) {
 function dataPage() {
   const catalog = state.data_catalog;
   if (!catalog) return `${title("Import/Export", "Restart the planner to open the data workbooks.")}`;
-  const selected = catalog.find(item => item.key === ui.dataset) || catalog[0];
+  const starters = ui.dataset === "frameworks" && state.frameworks?.length;
+  const selected = starters ? {} : catalog.find(item => item.key === ui.dataset) || catalog[0];
   const menu = catalog.map(item =>
-    `<a href="#data/${item.key}"${item.key === selected.key ? ' aria-current="true"' : ""}>${safe(item.label)}</a>`).join("");
+    `<a href="#data/${item.key}"${item.key === selected.key ? ' aria-current="true"' : ""}>${safe(item.label)}</a>`).join("")
+    + (state.frameworks?.length ? `<h2>Starting material</h2><a href="#data/frameworks"${starters ? ' aria-current="true"' : ""}>CAPS starter frameworks</a>` : "");
+  if (starters) return `${title("Import/Export", "Choose a workbook, fill in its template and preview your changes before saving.")}
+    <div class="dataset-layout"><nav class="panel dataset-list" aria-label="Data workbooks"><h2>Workbooks</h2>${menu}</nav>
+      ${frameworkPanel()}</div>`;
   const help = selected.key === "timetable"
     ? "Keep Week, Day and Slot as supplied. Add any new activity codes before importing timetable assignments."
     : selected.key === "lesson-plans"
@@ -2346,6 +2351,34 @@ function dataPage() {
         </div>
       </section>
     </div>`;
+}
+
+function frameworkPanel() {
+  const grades = [...new Set(state.frameworks.map(item => item.grade))];
+  const phases = {FP: "Foundation Phase", IP: "Intermediate Phase", SP: "Senior Phase"};
+  const groups = grades.map(grade => {
+    const items = state.frameworks.filter(item => item.grade === grade);
+    return `<optgroup label="Grade ${grade} · ${phases[items[0].phase]}">${items.map(item =>
+      `<option value="${safe(item.id)}">Grade ${grade} ${safe(item.subject)}</option>`).join("")}</optgroup>`;
+  }).join("");
+  return `<section class="panel dataset-workbook" id="frameworks" aria-label="CAPS starter frameworks">
+    <div class="panel-title"><h2>CAPS starter frameworks</h2></div>
+    <div class="dataset-content">
+      <p>Ready-made Annual Teaching Plan (ATP) and Programme of Assessment (POA) workbooks for the main subjects of Grades 1 to 9, taken from the Department of Basic Education’s Annual Teaching Plans. Each one gives the subject code, the topics and content term by term, and the formal assessment tasks with their marks where the ATP states them.</p>
+      <form class="actions" method="get" action="/exports/framework.xlsx">
+        <label for="framework-choice">Grade and subject</label>
+        <select class="input" id="framework-choice" name="id">${groups}</select>
+        <button class="button" name="kind" value="atp">Download ATP framework</button>
+        <button class="button" name="kind" value="poa">Download POA framework</button>
+      </form>
+      <div class="actions">${button("Import ATP workbook", "workbook-import", {value: "atp", primary: true})}
+        ${button("Import POA workbook", "workbook-import", {value: "assessments"})}</div>
+      <div class="dataset-help">
+        <p>Add the class first under Settings → Subjects and classes. Codes such as G7-MAT are given to your Grade 7 classes when you import, and you preview every row before anything is saved.</p>
+        <p>These are starting points. Check them against the ATP, then add your own resources, dates and marks. The About this framework tab in each workbook lists the sources and anything the ATP did not make clear.</p>
+      </div>
+    </div>
+  </section>`;
 }
 
 let workbookUpload;

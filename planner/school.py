@@ -62,6 +62,41 @@ def names_of(item):
     return {item.get('template'), item.get('short_code'), item['code']} - {None, ''}
 
 
+FRAMEWORK_CODE = re.compile(r'G([1-9])-([A-Z]{2,4})')
+LIFE_SKILLS_PARTS = ('BK', 'PSW', 'CA', 'PE')
+
+
+def framework_targets(subjects, code):
+    """Saved subject codes that a CAPS starter framework code such as G7-MAT belongs to.
+
+    None means the code is not a framework code (or is itself a saved code). The subjects
+    of that grade's classes come first, the ones I teach before the rest; without a class of
+    that grade, subjects chosen for the whole phase are used. An empty list means no match."""
+    found = FRAMEWORK_CODE.fullmatch(code or '')
+    if not found or code in subjects:
+        return None
+    grade, short = found[1], found[2]
+    wanted = set(ALIASES.get(short, (short,)))
+
+    def named(item, names=wanted):
+        own = names_of(item)
+        return bool(own & names) or short == 'FAL' and any(name.endswith('-FAL') for name in own)
+
+    live = [item for item in subjects.values() if item.get('selected') is not False
+            and item.get('grid', 'Class') == 'Class' and not item.get('addon')]
+    classes = [item for item in live if grade_of(item.get('group')) == grade and named(item)]
+    taught = [item for item in classes if item.get('teaches')]
+    if classes:
+        return sorted(item['code'] for item in taught or classes)
+    number = int(grade)
+    phase = 'FP' if number <= 3 else 'IP' if number <= 6 else 'SP'
+    shared = [item for item in live if item.get('phase') == phase and not grade_of(item.get('group'))]
+    matches = [item for item in shared if named(item)]
+    if not matches and short in LIFE_SKILLS_PARTS and number <= 6:
+        matches = [item for item in shared if named(item, {'LSK'})]
+    return sorted(item['code'] for item in matches)
+
+
 def add_class(planner, name, teaches=()):
     """Records to save so the class has every CAPS subject for its grade.
 
