@@ -234,6 +234,7 @@ class Store:
         with closing(self.connect()) as conn, conn:
             conn.execute('BEGIN IMMEDIATE')
             label = ('Revert change #' + str(data.get('entry')) if collection == 'restore' else
+                     'Add CAPS starter frameworks for ' + str(data.get('group', ''))[:12] if collection == 'add-frameworks' else
                      str(data.get('mode','Move')).capitalize() + ' lesson plans' if collection == 'reschedule' else
                      ('Remove ' if data.get('delete') else 'Update ') + collection)
             with self.journal(conn,label):
@@ -248,6 +249,13 @@ class Store:
                     for item, colour in zip(records, colours.assign(len(records), chosen)):
                         self.put(conn, 'activities', {**item, 'id': item['code'], 'colour': colour})
                     return {'changed': len(records)}
+                if collection == 'add-frameworks':
+                    import framework_import
+                    found = framework_import.records(planner, str(data.get('group', '')), data.get('choices'))
+                    for kind, record in found:
+                        self.put(conn, kind, record)
+                    return {'topics': sum(kind == 'topics' for kind, _ in found),
+                            'assessments': sum(kind == 'assessments' for kind, _ in found)}
                 if collection == 'add-class':
                     name = str(data.get('name', '')).strip().upper()
                     teaches = data.get('teaches') if isinstance(data.get('teaches'), list) else []

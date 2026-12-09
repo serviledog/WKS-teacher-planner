@@ -140,3 +140,8 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   `dataset_io.framework_rows` gives them to that grade's class subjects (`school.framework_targets`: taught ones
   first, else every class of the grade, else whole-phase catalogue subjects, LSK for Life Skills parts). A row that
   fits several classes becomes one review row per class, labelled like "12 · 7B". No match gives one plain message.
+- Adding a class (or "Add missing CAPS subjects", or the class panel's "Add CAPS starter frameworks", or the class
+  chooser on Import/Export) offers every subject's frameworks at once: `planner/framework_import.py` (GET
+  `/api/frameworks/offer?group=7A`; change `add-frameworks` {group, choices: {code: {atp, poa}}}), `showFrameworkOffer`
+  in app.js. One tick box per subject, expandable to its ATP and POA parts and rows; rows already saved (same code, term
+  and title) are left alone; one History entry undoes it.

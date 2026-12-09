@@ -1465,3 +1465,12 @@ summary{cursor:pointer}.welcome-card details[open] summary,.subject-panel detail
 .style-preview[data-style-corners="soft"] :is(i, b) { border-radius: 9px; }
 .style-preview[data-style-density="compact"] { gap: 2px 4px; }
 .style-preview[data-style-density="relaxed"] { gap: 8px 12px; }
+
+.framework-offer { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.framework-offer > li { border: 1px solid #d8e2dc; border-radius: 8px; padding: 10px 12px; }
+.framework-subject { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; cursor: pointer; }
+.framework-offer details { margin: 6px 0 0 26px; }
+.framework-offer summary { cursor: pointer; color: #397364; }
+.framework-part { display: block; margin: 10px 0 4px; font-weight: 600; }
+.framework-rows { margin: 0 0 6px; padding-left: 22px; max-height: 220px; overflow: auto; }
+.framework-rows li { margin: 2px 0; }

@@ -2295,6 +2295,7 @@ dialog.addEventListener("submit", event => {
   if(event.target.dataset.collection==="copy-class-year")copyClassYear(event.target);
   else if (event.target.dataset.collection === "print-batch") printBatch(event.target);
   else if (event.target.dataset.collection.startsWith("workbook-import-")) submitWorkbookImport(event.target);
+  else if (event.target.dataset.collection === "framework-offer") submitFrameworkOffer(event.target);
   else save(event.target);
 });
 dialog.addEventListener("cancel", event => {
@@ -2371,14 +2372,109 @@ function frameworkPanel() {
         <button class="button" name="kind" value="atp">Download ATP framework</button>
         <button class="button" name="kind" value="poa">Download POA framework</button>
       </form>
-      <div class="actions">${button("Import ATP workbook", "workbook-import", {value: "atp", primary: true})}
+      <div class="actions">${button("Import ATP workbook", "workbook-import", {value: "atp"})}
         ${button("Import POA workbook", "workbook-import", {value: "assessments"})}</div>
+      ${state.classes?.length ? `<form class="actions" id="framework-class-form">
+        <label for="framework-class">Add every subject’s frameworks to a class</label>
+        <select class="input compact" id="framework-class" name="group">${options(state.classes, state.classes[0])}</select>
+        <button class="button primary">Choose subjects</button></form>` : ""}
       <div class="dataset-help">
-        <p>Add the class first under Settings → Subjects and classes. Codes such as G7-MAT are given to your Grade 7 classes when you import, and you preview every row before anything is saved.</p>
+        <p>Adding a class under Settings → Subjects and classes also offers its frameworks. To import a single workbook instead, add the class first: codes such as G7-MAT are given to your Grade 7 classes, and you preview every row before anything is saved.</p>
         <p>These are starting points. Check them against the ATP, then add your own resources, dates and marks. The About this framework tab in each workbook lists the sources and anything the ATP did not make clear.</p>
       </div>
     </div>
   </section>`;
+}
+
+let frameworkGroup = "";
+
+async function showFrameworkOffer(group, tellIfNone = false) {
+  let offer;
+  try {
+    offer = await api(`/api/frameworks/offer?group=${encodeURIComponent(group)}`);
+  } catch (error) {
+    notify(error.message);
+    return;
+  }
+  const fresh = list => list.filter(row => !row.saved);
+  const subjects = offer.subjects.filter(item => fresh(item.topics).length || fresh(item.tasks).length);
+  if (!subjects.length) {
+    if (tellIfNone) notify(offer.subjects.length ? `The CAPS starter frameworks for ${group} are already added.` : `There are no CAPS starter frameworks for ${group}.`);
+    return;
+  }
+  const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
+  const rows = (list, describe) => list.length ? `<ul class="framework-rows">${list.map(row =>
+    `<li${row.saved ? ' class="hint"' : ""}>Term ${safe(row.term)} · ${safe(describe(row))}${row.saved ? " · already saved, left as it is" : ""}</li>`).join("")}</ul>` : "";
+  const body = `<p>Each subject below can get its Annual Teaching Plan topics and Programme of Assessment tasks from the Department of Basic Education’s Annual Teaching Plans. Untick any subject you do not want. Open a subject to see every row. Rows you already have are left as they are, and you can undo this in History.</p>
+    <div class="actions"><button type="button" class="button" data-framework-all="on">Tick all</button><button type="button" class="button" data-framework-all="off">Untick all</button></div>
+    <ul class="framework-offer">${subjects.map(item => {
+      const topics = fresh(item.topics).length, tasks = fresh(item.tasks).length;
+      return `<li><label class="framework-subject"><input type="checkbox" data-framework-subject="${safe(item.code)}" checked>
+          <strong>${safe(item.name)}</strong><span class="hint">${plural(topics, "topic")} and ${plural(tasks, "assessment task")}</span></label>
+        <details><summary>Show the changes</summary>
+          <label class="framework-part"><input type="checkbox" name="atp:${safe(item.code)}" data-framework-part="${safe(item.code)}"${topics ? " checked" : " disabled"}> Annual Teaching Plan: ${plural(topics, "new topic")}</label>
+          ${rows(item.topics, row => row.title + (row.pacing && !row.title.includes(row.pacing) ? ` · ${row.pacing}` : ""))}
+          <label class="framework-part"><input type="checkbox" name="poa:${safe(item.code)}" data-framework-part="${safe(item.code)}"${tasks ? " checked" : " disabled"}> Programme of Assessment: ${plural(tasks, "new task")}</label>
+          ${rows(item.tasks, row => row.title + (row.marks ? ` · ${row.marks} marks` : ""))}
+        </details></li>`;
+    }).join("")}</ul>`;
+  frameworkGroup = group;
+  showEditor({heading: `Add CAPS starter frameworks for ${safe(group)}`, collection: "framework-offer", body, submit: "Add ticked subjects"});
+}
+
+dialog.addEventListener("change", event => {
+  const box = event.target;
+  const form = box.closest('form[data-collection="framework-offer"]');
+  if (!form) return;
+  if (box.dataset.frameworkSubject) {
+    for (const part of form.querySelectorAll(`[data-framework-part="${CSS.escape(box.dataset.frameworkSubject)}"]:not(:disabled)`)) part.checked = box.checked;
+  } else if (box.dataset.frameworkPart) {
+    const parts = [...form.querySelectorAll(`[data-framework-part="${CSS.escape(box.dataset.frameworkPart)}"]:not(:disabled)`)];
+    form.querySelector(`[data-framework-subject="${CSS.escape(box.dataset.frameworkPart)}"]`).checked = parts.some(part => part.checked);
+  }
+});
+
+dialog.addEventListener("click", event => {
+  const all = event.target.closest("[data-framework-all]");
+  if (!all) return;
+  for (const box of dialog.querySelectorAll("[data-framework-subject], [data-framework-part]:not(:disabled)")) box.checked = all.dataset.frameworkAll === "on";
+});
+
+app.addEventListener("submit", event => {
+  if (event.target.id !== "framework-class-form") return;
+  event.preventDefault();
+  showFrameworkOffer(event.target.elements.group.value, true);
+});
+
+async function submitFrameworkOffer(form) {
+  if (form.dataset.saving === "true") return;
+  const error = form.querySelector(".form-error");
+  const choices = {};
+  for (const box of form.querySelectorAll("[data-framework-part]")) {
+    const kind = box.name.slice(0, 3);
+    choices[box.dataset.frameworkPart] ??= {atp: false, poa: false};
+    choices[box.dataset.frameworkPart][kind] = box.checked && !box.disabled;
+  }
+  if (!Object.values(choices).some(choice => choice.atp || choice.poa)) {
+    dialog.close();
+    return;
+  }
+  form.dataset.saving = "true";
+  const controls = [...form.querySelectorAll("button,input")];
+  for (const control of controls) control.disabled = true;
+  try {
+    const result = await api("/api/change/add-frameworks", {group: frameworkGroup, choices});
+    state = await api("/api/state");
+    form.dataset.saving = "false";
+    dialog.close();
+    await draw();
+    notify(`Added ${result.topics} topic${result.topics === 1 ? "" : "s"} and ${result.assessments} assessment task${result.assessments === 1 ? "" : "s"} for ${frameworkGroup}. You can undo this in History.`);
+  } catch (failure) {
+    form.dataset.saving = "false";
+    for (const control of controls) control.disabled = false;
+    error.textContent = failure.message;
+    error.hidden = false;
+  }
 }
 
 let workbookUpload;

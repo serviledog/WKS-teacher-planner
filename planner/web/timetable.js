@@ -427,7 +427,8 @@ function activityPage() {
     <label>Class letter <input class="input compact" name="letter" maxlength="3" value="B"></label><button class="button primary">Add class</button></form>`;
   const classPanels = state.classes.map(name => panel(`Class ${safe(name)}${state.grids.class_group === name ? " · my register class" : ""}`,
     subjectTable(classSubjects(name)), "", "", `<div class="actions">${state.grids.class_group === name ? "" : button("Make my register class", "home-class", {value: name, kind: "text"})}
-      ${button("Add missing CAPS subjects", "class-fill", {value: name, kind: "text"})}</div>`)).join("");
+      ${button("Add missing CAPS subjects", "class-fill", {value: name, kind: "text"})}
+      ${state.frameworks?.some(item => String(item.grade) === name.match(/^(R|\d+)/)[1]) ? button("Add CAPS starter frameworks", "class-frameworks", {value: name, kind: "text"}) : ""}</div>`)).join("");
   const hidden = state.subjects.filter(item => !visibleActivity(item));
   const used = new Set(state.classes.map(name => name.match(/^(R|\d+)/)[1]));
   const grades = state.caps.filter(([grade]) => !used.has(grade)).map(([grade, subjects]) => `<details><summary>Grade ${grade}</summary>
@@ -450,9 +451,11 @@ async function subjectChange(path, body, message) {
     state = await api("/api/state");
     await redrawEditor();
     if (message) notify(message);
+    return true;
   } catch (error) {
     await redrawEditor();
     notify(error.message);
+    return false;
   }
 }
 
@@ -504,7 +507,10 @@ function subjectHandlers(value) {
   return {
     activity: () => showActivity(value),
     "home-class": () => subjectChange("home-class", {name: value}, `${value} is your register class.`),
-    "class-fill": () => subjectChange("add-class", {name: value}, `CAPS subjects checked for ${value}.`),
+    "class-fill": async () => {
+      if (await subjectChange("add-class", {name: value}, `CAPS subjects checked for ${value}.`)) showFrameworkOffer(value);
+    },
+    "class-frameworks": () => showFrameworkOffer(value, false),
     "subject-show": () => subjectChange("hide-activity", {code: value, show: true}),
     "subject-hide": () => {
       if (onTimetable(value) && !confirm(`Hide ${item().name}? It is also taken off the timetable. You can undo this in History.`)) return;
@@ -531,7 +537,7 @@ document.addEventListener("submit", async event => {
   event.preventDefault();
   const name = (form.dataset.grade || form.elements.grade.value) + form.elements.letter.value.trim().toUpperCase();
   const teaches = [...form.querySelectorAll('[name="teach"]:checked')].map(box => box.value);
-  await subjectChange("add-class", {name, teaches}, `Class ${name} is set up.`);
+  if (await subjectChange("add-class", {name, teaches}, `Class ${name} is set up.`)) showFrameworkOffer(name);
 });
 
 document.addEventListener("click", async event => {
