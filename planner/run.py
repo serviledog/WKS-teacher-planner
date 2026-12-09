@@ -41,6 +41,7 @@ STATIC = {
     '/converter.js': ('converter.js','text/javascript; charset=utf-8'),
     '/timetable-change.js': ('timetable-change.js','text/javascript; charset=utf-8'),
     '/settings.js': ('settings.js','text/javascript; charset=utf-8'),
+    '/start.js': ('start.js','text/javascript; charset=utf-8'),
     '/crest.png': ('crest.png','image/png'),
     '/app.css': ('app.css', 'text/css; charset=utf-8'),
     '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
