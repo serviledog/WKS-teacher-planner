@@ -13,8 +13,9 @@ from uuid import uuid4
 
 COLLECTIONS = ('plans', 'assessments', 'events', 'topics', 'moves', 'rotation',
                'daily', 'activities', 'timetables', 'navigation', 'catalogue', 'reference', 'lesson_sequences', 'checklist')
-NAVIGATION_TABS = ('subject-planner','checklist','week','daily','weekly','timetable','calendar','report-year','curriculum','assessments','learners','reports','data','settings')
+NAVIGATION_TABS = ('subject-planner','checklist','week','daily','weekly','timetable','calendar','report-year','curriculum','assessments','start','learners','reports','data','settings')
 REPORT_TABS = ()
+HIDDEN_TABS = ('start',)  # Reached from the sidebar's help links; a teacher can add it to the sidebar.
 LESSON_FIELDS = ('objectives', 'activities', 'resources', 'assessment', 'differentiation',
                  'homework', 'reflection', 'exercises')
 WEEKLY_FIELDS = (('weekly_topic', 'Topic', 50), ('weekly_outline', 'Outline', 72),
@@ -658,7 +659,7 @@ class Planner:
                 continue
             placed = [tab['key'] for tab in tabs]
             after = next((k for k in reversed(order[:number]) if k in placed), None)
-            tabs.insert(placed.index(after) + 1 if after else 0, {'key': key, 'visible': key in NAVIGATION_TABS})
+            tabs.insert(placed.index(after) + 1 if after else 0, {'key': key, 'visible': key in NAVIGATION_TABS and key not in HIDDEN_TABS})
         info['navigation'] = tabs
         info['teaching_choices']=self.data['catalogue'].get('local',{'phases':[],'revision':0})
         info['subjects'] = list(self.subjects.values())
@@ -1185,7 +1186,10 @@ class Planner:
                 record['end'] = last
             return record, False
 
-        code = choice('code', self.subjects)
+        code = field('code', 200, True)
+        if code not in self.subjects:
+            raise ValueError(f'{code} is not one of your subjects. Choose your subjects under Settings → Subjects and classes, '
+                             'or restore a backup that has them, then try again.')
         term = integer('term', 1, 4)
         if collection == 'topics':
             if existing and code != existing['code'] and any(

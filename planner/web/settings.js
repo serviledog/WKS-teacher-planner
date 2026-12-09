@@ -28,7 +28,7 @@ function settingsFrame(key, html) {
     `<a href="#settings/${id}"${id === current ? ' aria-current="page"' : ""}>${icon(glyph)}<span>${name}</span></a>`).join("")).join("");
   return `<div class="settings-layout"><nav class="settings-nav no-print" aria-label="Settings">
       <a class="settings-nav-home" href="#settings">${icon("left")}All settings</a>${groups}
-      <p class="settings-nav-label">Help</p><a href="/User-guide.pdf" target="_blank" rel="noopener">${icon("book")}<span>User guide (PDF)</span></a>
+      <p class="settings-nav-label">Help</p><a href="#start">${icon("start")}<span>Quick start</span></a><a href="/User-guide.pdf" target="_blank" rel="noopener">${icon("book")}<span>User guide (PDF)</span></a>
     </nav><div class="settings-main">${html}</div></div>`;
 }
 
@@ -36,7 +36,8 @@ function settingsHome() {
   const groups = settingsMenu().map(([group, items]) => `<section class="settings-group"><h2>${group}</h2><div class="panel settings-list">` +
     items.map(([id, name, info, glyph]) => `<a href="#settings/${id}"><span class="settings-icon">${icon(glyph)}</span>
       <span><strong>${name}</strong><small>${info}</small></span>${icon("right")}</a>`).join("") + "</div></section>").join("");
-  const help = `<section class="settings-group"><h2>Help</h2><div class="panel settings-list"><a href="/User-guide.pdf" target="_blank" rel="noopener">
+  const help = `<section class="settings-group"><h2>Help</h2><div class="panel settings-list"><a href="#start">
+    <span class="settings-icon">${icon("start")}</span><span><strong>Quick start</strong><small>What to set up first, step by step, and where to find starting material</small></span>${icon("right")}</a><a href="/User-guide.pdf" target="_blank" rel="noopener">
     <span class="settings-icon">${icon("book")}</span><span><strong>User guide</strong><small>Every page of the planner explained, with pictures (PDF)</small></span>${icon("right")}</a></div></section>`;
   return title("Settings", "Set up your teaching, choose how the planner looks and look after your data.")
     + `<div class="settings-home">${groups}${help}</div>`;

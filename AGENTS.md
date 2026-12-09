@@ -145,3 +145,9 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   `/api/frameworks/offer?group=7A`; change `add-frameworks` {group, choices: {code: {atp, poa}}}), `showFrameworkOffer`
   in app.js. One tick box per subject, expandable to its ATP and POA parts and rows; rows already saved (same code, term
   and title) are left alone; one History entry undoes it.
+## Quick start (9 December 2026, branch `small-fixes`)
+
+- `planner/web/start.js` draws `#start`: the setup steps in order (name, subjects, learners, timetable, School weeks, ATP, POA,
+  school dates, lesson libraries, planning, backups), each marked Done / To do / Optional from `state`, and a Starting material panel.
+  Reached from the sidebar's help links (beside User guide), Settings → Help, My Week's setup panel and, after a new workspace is
+  created, straight from the welcome screen. It is a sidebar tab that is hidden by default (`HIDDEN_TABS` in planner.py).
