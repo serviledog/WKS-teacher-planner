@@ -16,6 +16,8 @@ cp "$app/AppRun" "$app/wks-staff-planner.desktop" "$app/wks-staff-planner.png" "
 mkdir -p "$app/dist"
 tool="$tools/appimage/squashfs-root/appimagetool-prefix/AppRun"
 [ -x "$tool" ] || tool="$tools/appimage/squashfs-root/AppRun"
+# Strongest zstd level and 1 MB blocks keep the AppImage small (under 25 MB) without slowing start-up much.
 ARCH=x86_64 "$tool" --runtime-file "$tools/appimage/runtime" \
+    --mksquashfs-opt -Xcompression-level --mksquashfs-opt 22 --mksquashfs-opt -b --mksquashfs-opt 1M \
     "$stage/AppDir" "$app/dist/WKS-Staff-Planner-x86_64.AppImage" >"$app/dist/build.log" 2>&1
 echo "Built $app/dist/WKS-Staff-Planner-x86_64.AppImage"
