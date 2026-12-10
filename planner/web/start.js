@@ -36,7 +36,7 @@ function quickSteps() {
       links: [["#settings/weeks", "School weeks"]]},
     {name: "Add your Annual Teaching Plan (ATP)", done: state.topics.length > 0,
       status: state.topics.length ? count(state.topics, "topic", "topics") : "",
-      why: "The ATP lists the topics for each term and week. The planner uses it on the Subject Planner, the Checklist and printed plans.",
+      why: "The ATP lists the topics for each term and week. The planner uses it on the Subject Planner, the ATP Checklists and printed plans.",
       how: "Import an ATP workbook under Import/Export, or add topics one at a time on the Annual Teaching Plan page. "
         + "To start from the CAPS, download a starter framework for your grade and subject under Import/Export → CAPS starter frameworks. It lists the main topics for each term, ready to import and change.",
       links: [["#data/atp", "Import an ATP", true], ["#data/frameworks", "CAPS starter frameworks"], ["#curriculum", "Annual Teaching Plan"]]},

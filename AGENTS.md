@@ -151,3 +151,24 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   school dates, lesson libraries, planning, backups), each marked Done / To do / Optional from `state`, and a Starting material panel.
   Reached from the sidebar's help links (beside User guide), Settings → Help, My Week's setup panel and, after a new workspace is
   created, straight from the welcome screen. It is a sidebar tab that is hidden by default (`HIDDEN_TABS` in planner.py).
+
+## Lesson Library, Subject Planner topics and the School timetable look (10 December 2026, branch `library-planner-theme`)
+
+- Checklist tab renamed "ATP Checklists" (`checklist` page key unchanged).
+- Lesson Library tab (`#library`, `planner/web/library.js`, `planner/library_browser.py`; GET `/api/library-browser?id=`):
+  two panes, term → topic (module) → sub-topic (section) → lesson tree with tri-state tick boxes, lesson view on the right.
+  "Add selected lessons" (`library-add-preview` / `library-add-apply`, receipt) puts ticked lessons in library order into
+  the class's first empty or topic-only periods from today in each lesson's term (not held, not the catch-up week, no
+  assessments); lessons already planned for the class are skipped.
+- Teacher edits of library lessons: `library_edits` record per lesson id ({library, based_on_revision, library_revision,
+  use: edited|original, saved, lesson}), via `/api/change/library-edit` (save/use/remove) only; the generic change route
+  refuses it. `library_browser.effective(p, id)` is what fill, prepare and the Subject Planner use. Kept on re-import.
+- Subject Planner rows: Topic / Sub-topic selects (library modules and sections, else ATP topics) and a lesson select.
+  `/api/change/subject-topic` (`lesson_library.set_topic`) stores a topic-only plan (`library_module`, `library_section`,
+  `topic`, `weekly_topic`); `library_browser._empty` treats it as free. My Week shows "Topic only".
+- Theme look (`theme.look` school|flat, default school; `planner/web/look.js`, `look.css`): `schoolGrid` draws the timetable
+  as a CSS grid of half-hour tracks (`data-grid-columns` / `data-grid-area`, applied by an observer because of the CSP),
+  `fitTiles` shrinks tile text to fit (dropping times first). My Week, Daily Planner and Timetable follow the look.
+  Printing has its own Design choice (`ui.printDesign`) for the timetable and daily plans; the crest header is print-only;
+  class timetables leave out the subject key and counts (`ttLegend` is teacher view only).
+- First run is a five-page setup in `staff.js` (About you, Your first class, Look, Colours, Ready).

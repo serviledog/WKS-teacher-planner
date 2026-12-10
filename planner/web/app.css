@@ -1493,3 +1493,7 @@ summary{cursor:pointer}.welcome-card details[open] summary,.subject-panel detail
 .qs-next { background: var(--soft); box-shadow: inset 4px 0 0 var(--accent); }
 .help-links{display:flex;gap:2px;margin-bottom:10px}.help-links .guide-link{flex:1 1 auto;margin:0;min-width:0;white-space:nowrap;gap:6px;padding:8px 6px;font-size:.9rem}.help-links .guide-link svg{width:16px;height:16px}
 @media(min-width:960px){.folded .sidebar .help-links{flex-direction:column}}
+
+/* Drop-down lists and the Import/Export workbook list follow the theme's colours (night mode included). */
+select option { background-color: var(--paper); color: var(--ink); }
+.dataset-list a { color: var(--ink); }

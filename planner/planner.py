@@ -12,8 +12,8 @@ from uuid import uuid4
 
 
 COLLECTIONS = ('plans', 'assessments', 'events', 'topics', 'moves', 'rotation',
-               'daily', 'activities', 'timetables', 'navigation', 'catalogue', 'reference', 'lesson_sequences', 'checklist')
-NAVIGATION_TABS = ('subject-planner','checklist','week','daily','weekly','timetable','calendar','report-year','curriculum','assessments','start','learners','reports','data','settings')
+               'daily', 'activities', 'timetables', 'navigation', 'catalogue', 'reference', 'lesson_sequences', 'checklist', 'library_edits')
+NAVIGATION_TABS = ('subject-planner','library','checklist','week','daily','weekly','timetable','calendar','report-year','curriculum','assessments','start','learners','reports','data','settings')
 REPORT_TABS = ()
 HIDDEN_TABS = ('start',)  # Reached from the sidebar's help links; a teacher can add it to the sidebar.
 LESSON_FIELDS = ('objectives', 'activities', 'resources', 'assessment', 'differentiation',
@@ -647,7 +647,7 @@ class Planner:
             'school', 'teacher', 'year', 'default_date', 'workbook', 'terms', 'sources', 'bells',
         )}
         info.update({name: list(self.data[name].values()) for name in COLLECTIONS
-                     if name not in ('activities','timetables','navigation','catalogue','reference','checklist')})
+                     if name not in ('activities','timetables','navigation','catalogue','reference','checklist','library_edits')})
         saved_tabs = self.data['navigation'].get('local', {}).get('tabs', [])
         configured = [tab for tab in saved_tabs if tab['key'] in (*NAVIGATION_TABS, *REPORT_TABS)]
         configured_keys = {tab['key'] for tab in configured}
@@ -936,7 +936,8 @@ class Planner:
         if collection not in (*COLLECTIONS, 'settings') or not isinstance(value, dict):
             raise ValueError('Unknown change.')
         if collection == 'catalogue':raise ValueError('Use My teaching subjects to update the catalogue.')
-        if collection == 'checklist':raise ValueError('Change sections on the Checklist page.')
+        if collection == 'checklist':raise ValueError('Change sections on the ATP Checklists page.')
+        if collection == 'library_edits':raise ValueError('Edit library lessons on the Lesson Library page.')
         if collection == 'navigation':
             tabs = value.get('tabs')
             if not isinstance(tabs, list) or len(tabs) > len(NAVIGATION_TABS) + len(REPORT_TABS):
@@ -1123,7 +1124,20 @@ class Planner:
             if topic_id and (not topic or topic['code'] != lesson['code']):
                 raise ValueError('Choose a topic for this subject.')
             previous = self.data['plans'].get(key, {})
-            carry = {name: previous[name] for name in ('merged', 'rescheduled_to', 'reschedule_reason', 'reschedule_note', 'outcome_note', 'library_ids', 'library_revision', 'library_basis') if name in previous}
+            carry = {name: previous[name] for name in ('merged', 'rescheduled_to', 'reschedule_reason', 'reschedule_note', 'outcome_note', 'library_ids', 'library_revision', 'library_basis', 'library_module', 'library_section') if name in previous}
+            if 'library_module' in value or 'library_section' in value:
+                import library_store
+                module, section = value.get('library_module', ''), value.get('library_section', '')
+                if not isinstance(module, str) or not isinstance(section, str) or len(module) > 100 or len(section) > 120:
+                    raise ValueError('Choose a topic and sub-topic from the lesson library.')
+                found = library_store.MODULES.get(module)
+                if module and not found and module != previous.get('library_module'):
+                    raise ValueError('Choose a topic from the lesson library.')
+                if section and found and section not in {x['id'] for x in found[1]['sections']}:
+                    raise ValueError('Choose a sub-topic of the chosen topic.')
+                if section and not module:
+                    raise ValueError('Choose a topic before the sub-topic.')
+                carry.update(library_module=module, library_section=section)
             if 'library_ids' in value:
                 import lesson_library, library_store
                 ids=value['library_ids']

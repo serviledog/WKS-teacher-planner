@@ -2,8 +2,8 @@
 // Dates come from the lessons on the Weekly Plan; the teacher can change any entry.
 let checklistData=null,checklistDialog=null;
 const checklistIntro='Each section of the year plan with the date it was completed. Dates fill in once its lessons have taken place.';
-function checklistPage(){return title('Checklist',checklistIntro)+'<p>Loading…</p>'}
-function checklistLink(){return '<a class="button" href="#checklist">Checklist</a>'}
+function checklistPage(){return title('ATP Checklists',checklistIntro)+'<p>Loading…</p>'}
+function checklistLink(){return '<a class="button" href="#checklist">ATP Checklists</a>'}
 async function loadChecklist(){
  const request=sequence;
  if(subjectPrefs.checklistTerm===undefined)subjectPrefs.checklistTerm=currentTerm();
@@ -28,7 +28,7 @@ function renderChecklist(){
  if(ui.page!=='checklist'||!checklistData)return;
  const d=checklistData,term=d.term,links='<a class="button" href="#subject-planner">Subject Planner</a><a class="button" href="#weekly">Weekly Plan</a>';
  const print='<button type="button" class="button primary" data-cl="print">'+icon('print')+'Print</button>';
- if(!d.code){app.innerHTML=title('Checklist',checklistIntro,links)+'<section class="panel panel-body"><h2>No classes to show yet</h2><p>Subjects you teach appear here once they are on your timetable.</p></section>';return}
+ if(!d.code){app.innerHTML=title('ATP Checklists',checklistIntro,links)+'<section class="panel panel-body"><h2>No classes to show yet</h2><p>Subjects you teach appear here once they are on your timetable.</p></section>';return}
  const subject=d.subjects.find(s=>s.code===d.code);
  const chips=[1,2,3,4].map(n=>`<button type="button" data-cl="term" data-value="${n}" aria-pressed="${n===term}">Term ${n} <small>${d.counts[n][0]}/${d.counts[n][1]}</small></button>`).join('')+`<button type="button" data-cl="term" data-value="0" aria-pressed="${term===0}">Whole year</button>`;
  let body='',lastTerm=0,lastTopic=null,number=0;
@@ -44,11 +44,11 @@ function renderChecklist(){
  const source=d.source==='library'?`From the lesson library <strong>${safe(d.title)}</strong>. A section is complete once all its lessons have taken place; lessons marked Not taught or Partly taught count when they are taught later.`
   :d.source==='topics'?'This class has no lesson library, so the list follows your Annual Teaching Plan topics. A topic is complete once lessons linked to it have taken place for its full number of lessons.'
   :'There is no lesson library or Annual Teaching Plan for this class yet.';
- app.innerHTML=title('Checklist',checklistIntro,print+links)+
+ app.innerHTML=title('ATP Checklists',checklistIntro,print+links)+
   `<div class="panel panel-body sp-controls no-print"><label>Class and subject<select class="input" id="cl-subject">${options(d.subjects.map(a=>[a.code,a.group+' · '+a.name]),d.code)}</select></label>
    <div class="chips" role="group" aria-label="Term">${chips}</div></div>
   <p class="hint no-print">${source} Choose <strong>Edit</strong> to change a date or add a note.</p>
-  <article class="report cl-report"><header class="cl-head"><div><p>${safe(state.school)}</p><h2>Checklist · ${safe(subject?subject.group+' '+subject.name:d.code)}</h2></div>
+  <article class="report cl-report"><header class="cl-head"><div><p>${safe(state.school)}</p><h2>ATP Checklist · ${safe(subject?subject.group+' '+subject.name:d.code)}</h2></div>
    <p>${term?'Term '+term:'Whole year'} · ${done} of ${d.sections.length} section${d.sections.length===1?'':'s'} complete</p></header>
   <table class="cl-table"><colgroup><col class="cl-c1"><col><col class="cl-c3"><col class="cl-c4"></colgroup>
    <thead><tr><th>Section</th><th>Lessons and activities</th><th>Completed</th><th>Notes</th></tr></thead>
@@ -72,7 +72,7 @@ function editChecklist(key){
  form.querySelector('[data-cl="cancel"]').onclick=()=>checklistDialog.close();
  form.onsubmit=async e=>{e.preventDefault();const submit=form.querySelector('[type="submit"]');submit.disabled=true;error.hidden=true;
   try{await api('/api/change/checklist',{code:checklistData.code,section:r.key,state:form.elements.state.value,date:form.elements.date.value,note:form.elements.note.value});
-   checklistDialog.close();notify('Checklist updated. Undo is in History.');await loadChecklist()}
+   checklistDialog.close();notify('ATP Checklist updated. Undo is in History.');await loadChecklist()}
   catch(err){error.textContent=err.message;error.hidden=false}finally{submit.disabled=false}};
  checklistDialog.showModal();
 }
