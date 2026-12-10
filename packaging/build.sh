@@ -14,6 +14,8 @@ cp -a "$app/planner" "$stage/AppDir/planner"
 find "$stage/AppDir/planner" -name __pycache__ -prune -exec rm -rf {} +
 cp "$app/AppRun" "$app/wks-staff-planner.desktop" "$app/wks-staff-planner.png" "$stage/AppDir/"
 mkdir -p "$app/dist"
-ARCH=x86_64 "$tools/appimage/squashfs-root/appimagetool-prefix/AppRun" --runtime-file "$tools/appimage/runtime" \
+tool="$tools/appimage/squashfs-root/appimagetool-prefix/AppRun"
+[ -x "$tool" ] || tool="$tools/appimage/squashfs-root/AppRun"
+ARCH=x86_64 "$tool" --runtime-file "$tools/appimage/runtime" \
     "$stage/AppDir" "$app/dist/WKS-Staff-Planner-x86_64.AppImage" >"$app/dist/build.log" 2>&1
 echo "Built $app/dist/WKS-Staff-Planner-x86_64.AppImage"

@@ -19,6 +19,7 @@ const paths = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   up: '<path d="m6 15 6-6 6 6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
+  download: '<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>',
   move: '<path d="M4 8h16M4 8l4-4M4 8l4 4m12 4H4m16 0-4-4m4 4-4 4"/>',
   sequence: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M14 6h4v5m-12 3v4h5m-1-3 3 3-3 3"/>',
   chart: '<path d="M4 20h16M7 16v-5m5 5V5m5 11V8"/>',

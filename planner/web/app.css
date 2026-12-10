@@ -1465,3 +1465,8 @@ summary{cursor:pointer}.welcome-card details[open] summary,.subject-panel detail
 .style-preview[data-style-corners="soft"] :is(i, b) { border-radius: 9px; }
 .style-preview[data-style-density="compact"] { gap: 2px 4px; }
 .style-preview[data-style-density="relaxed"] { gap: 8px 12px; }
+/* Settings → Updates */
+#update-area > * + * { margin-top: 10px; }
+.update-notes p { white-space: pre-wrap; max-height: 260px; overflow: auto; }
+.update-progress { display: flex; align-items: center; gap: 10px; }
+.update-progress progress { width: min(360px, 100%); }
