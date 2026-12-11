@@ -1548,6 +1548,12 @@ dialog.addEventListener("pointerdown", event => {
   dialog.addEventListener("lostpointercapture", stop, {once: true});
 });
 
+// A lesson in the week on screen, or (for another week) as last loaded by the move editor.
+let movedWeek = null;
+function findLessonAnywhere(id, day) {
+  return findLesson(id) || movedWeek?.days.flatMap(d => d.items).find(item => item.id === id) || null;
+}
+
 function findLesson(id) {
   return week.days.flatMap(day => day.items).find(item => item.id === id);
 }
@@ -1584,6 +1590,28 @@ function movedOriginNotes(day) {
 
 const dayLessons = day => day?.closed ? [] : day?.items.filter(item => item.kind === "lesson") || [];
 
+// Subjects that can be taught in a period, for changing one period's subject on one day.
+function teachingSubjects(current = "") {
+  return state.subjects.filter(s => (s.teaches && s.selected !== false) || s.code === current)
+    .map(s => [s.code, [s.name, s.group].filter(Boolean).join(" · ")]);
+}
+
+// Change the subject of one period on one day (a swapped lesson). Returns the lesson's new id, or "" if cancelled.
+async function changePeriodSubject(item, code, extra = {}) {
+  const subject = state.subjects.find(s => s.code === code);
+  const from = [item.name, item.group].filter(Boolean).join(" · ");
+  const to = subject ? [subject.name, subject.group].filter(Boolean).join(" · ") : code;
+  const original = item.swapped_from === code;
+  const moving = extra.bring ? `\n\nThe lesson you are moving then goes into this period.` : "";
+  const note = moving + (item.plan ? `\n\nThe saved plan for ${from} is kept. It waits in this week's list of lessons to place, and comes back if you change the subject back.` : "");
+  if (!confirm((original ? `Change this period back to ${to}?` : `Change this period from ${from} to ${to}?`)
+    + `\n\n${dateFormat(item.date, fullDate)}, ${timeRange(item)}. Only this day changes; your timetable stays the same.` + note)) return "";
+  const result = await api("/api/change/swap-period", {date: item.date, slot: item.slot, code, ...extra});
+  state = await api("/api/state");
+  await draw(true);
+  return result.id;
+}
+
 function showLesson(id) {
   const item = findLesson(id);
   if (!item) return;
@@ -1599,6 +1627,7 @@ function showLesson(id) {
     <div class="actions" aria-label="Teaching day">
       ${iconButton("left", "Previous teaching day", "lesson-day", -1)}<strong>${dateFormat(item.date, {weekday:"long"})}</strong>
       ${iconButton("right", "Next teaching day", "lesson-day", 1)}</div>
+    <label class="lesson-subject"><span>Subject</span><select class="input" id="lesson-subject" data-lesson="${safe(id)}"${item.moved_from ? " disabled title=\"Restore this lesson's original time to change its subject.\"" : ""}>${options(teachingSubjects(item.code), item.code)}</select></label>
     <div class="actions" aria-label="Lesson">
       ${iconButton("left", "Previous lesson", "lesson", lessons[index - 1]?.id || "", index > 0)}
       <strong>${safe(lessonLabel)}</strong>
@@ -1621,7 +1650,7 @@ function showLesson(id) {
   showEditor({heading: `Plan ${safe(item.name)}`, subtitle: `${safe(item.group)} · ${dateFormat(item.date, fullDate)} · ${timeRange(item)}
       ${item.moved_from ? ` · Moved from ${dateFormat(item.moved_from)}` : ""}`,
     collection: "plans", id, body, submit: "Save lesson", remove: item.plan ? "Clear plan" : "",
-    extra: (libraryCompatible(item.code)?`<button type="button" class="button" data-library-picker="${safe(id)}">Choose library lesson</button>`:"") + button("History / undo", "history", {value:id}) + (moved ? "" : button("Move lesson", "move", {icon: "move", value: id}))});
+    extra: (state.subjects.some(s => libraryCompatible(s.code)) && !item.moved_from ?`<button type="button" class="button" data-library-picker="${safe(id)}">Choose library lesson</button>`:"") + button("History / undo", "history", {value:id}) + (moved ? "" : button("Move lesson", "move", {icon: "move", value: id}))});
 }
 
 function leaveLesson() {
@@ -1677,6 +1706,7 @@ async function refreshMoveBells(form) {
   try {
     const dated = mondayOf(requested) === week.monday ? week : await api(`/api/week?date=${requested}`);
     if (!form.isConnected || requested !== date.value || method !== mode.value) return;
+    movedWeek = dated;
     const day = dated.days.find(day => day.date === requested);
     const item = findLesson(form.dataset.id);
     const slots = requested && dayObject(requested).getUTCDay() === 5 ? state.bells.friday : state.bells.regular;
@@ -1694,10 +1724,14 @@ async function refreshMoveBells(form) {
           choices.push([bell.slot, `${bell.start}–${end} · ${busy.join(" / ") || "Free"}`, busy.length > 0]);
         });
       } else {
-        teacherItems.forEach(other => choices.push([other.id,
-          `${timeRange(other)} · ${other.name} · ${other.group}${other.plan?.title ? ` · ${other.plan.title}` : ""}`,
-          other.id === item.id || other.code !== item.code || other.group !== item.group || !!other.moved_from || !!other.plan?.rescheduled_to,
-          other.plan || null]));
+        // Replace may also use another subject's period: that period then becomes this lesson's subject for the day.
+        teacherItems.forEach(other => {
+          const otherSubject = other.code !== item.code || other.group !== item.group;
+          choices.push([other.id,
+          `${timeRange(other)} · ${other.name} · ${other.group}${other.plan?.title ? ` · ${other.plan.title}` : ""}${otherSubject && method === "replace" ? ` (becomes ${item.name} · ${item.group})` : ""}`,
+          other.id === item.id || (otherSubject && method !== "replace") || !!other.moved_from || !!other.plan?.rescheduled_to,
+          other.plan || null]);
+        });
       }
     }
     select.innerHTML = options([["", "Choose a destination"], ...choices.map(([id, text]) => [id, text])],
@@ -1725,7 +1759,7 @@ function showMove(id) {
     + field("Destination lesson", "target", "", {choices: [["", "Choose a lesson"]], required: true})
     + formPair(field("Reason", "reason", lesson.move_reason, {choices: [["", "Choose a reason"], "Not taught", "Partly taught", "Other"]}),
       field("Reason or notes", "reason_note", lesson.move_note, {limit: 250}))
-    + '<p class="move-status hint" role="status"></p><p class="hint">Replace, shift and merge work on plans for the same subject and class. Shifting stops at the first empty lesson. Scheduled assessments stay with their lessons. Save any draft changes before moving.</p>';
+    + '<p class="move-status hint" role="status"></p><p class="hint">Replace can also use another subject\'s period: you are asked first, and that period becomes this subject for the day. Shift and merge work on plans for the same subject and class. Shifting stops at the first empty lesson. Scheduled assessments stay with their lessons. Save any draft changes before moving.</p>';
   showEditor({heading: `Move ${safe(lesson.name)}`, subtitle: `${safe(lesson.group)} · ${dateFormat(lesson.date, fullDate)} · ${timeRange(lesson)}`,
     collection: "moves", id, body, submit: "Move lesson", remove: lesson.moved_from ? "Restore original time" : "",
     extra: button("Back to lesson", "lesson", {value: id})});
@@ -2126,6 +2160,14 @@ async function save(form, remove = false) {
     if (transfer) {
       if(!reviewed) values.expected_target = JSON.parse(form.elements.target.selectedOptions[0]?.dataset.plan || "null");
       if(values.mode==="merge"&&!reviewed){reviewMerge(values);return;}
+      const destination = values.mode === "replace" && findLessonAnywhere(values.target, values.date);
+      const source = findLesson(id);
+      if (destination && source && (destination.code !== source.code || destination.group !== source.group)) {
+        // Another subject's period: change that period's subject, then move this lesson into it, in one step.
+        const moved = await changePeriodSubject(destination, source.code, {bring: id, reason: values.reason, reason_note: values.reason_note});
+        if (moved) { committed = true; dialog.close(); notify("Lesson moved and that period's subject changed for the day. Undo it in History if needed."); }
+        return;
+      }
       if (values.mode === "replace" && values.expected_target && !window.confirm("Replace the saved plan at the destination?")) return;
       if (values.mode === "shift" && !window.confirm("Shift plans for this subject and class up to the first empty lesson? Later plans and scheduled assessments will stay in place.")) return;
     }
@@ -2249,7 +2291,7 @@ document.addEventListener("click", event => {
 
 document.addEventListener("input", event => {
   const input = event.target;
-  if (input.form?.dataset.collection === "plans") input.form.dataset.dirty = "true";
+  if (input.form?.dataset.collection === "plans" && input.id !== "lesson-subject") input.form.dataset.dirty = "true";
   const count = input.id && document.getElementById(`count-${input.id}`);
   if (count) count.textContent = `${input.value.length}/${input.maxLength}`;
 });
@@ -2481,6 +2523,20 @@ async function showFrameworkOffer(group, tellIfNone = false) {
   frameworkGroup = group;
   showEditor({heading: `Add CAPS starter frameworks for ${safe(group)}`, collection: "framework-offer", body, submit: "Add ticked subjects"});
 }
+
+dialog.addEventListener("change", async event => {
+  const select = event.target;
+  if (select.id !== "lesson-subject") return;
+  const item = findLesson(select.dataset.lesson);
+  if (!item || select.value === item.code) return;
+  const chosen = select.value;
+  select.value = item.code;
+  if (select.form.dataset.dirty) { notify("Save or cancel your changes to this lesson first, then change the subject."); return; }
+  try {
+    const id = await changePeriodSubject(item, chosen);
+    if (id) { showLesson(id); notify("Subject changed for this lesson. Undo it in History if needed."); }
+  } catch (error) { notify(error.message); }
+});
 
 dialog.addEventListener("change", event => {
   const form = event.target.closest('form[data-collection="events"]');

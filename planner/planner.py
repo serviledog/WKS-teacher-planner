@@ -12,7 +12,7 @@ from uuid import uuid4
 
 
 COLLECTIONS = ('plans', 'assessments', 'events', 'topics', 'moves', 'rotation',
-               'daily', 'activities', 'timetables', 'navigation', 'catalogue', 'reference', 'lesson_sequences', 'checklist', 'library_edits')
+               'daily', 'activities', 'timetables', 'navigation', 'catalogue', 'reference', 'lesson_sequences', 'checklist', 'library_edits', 'swaps')
 NAVIGATION_TABS = ('subject-planner','library','checklist','week','daily','weekly','timetable','calendar','report-year','curriculum','assessments','start','learners','reports','data','settings')
 REPORT_TABS = ()
 HIDDEN_TABS = ('start',)  # Reached from the sidebar's help links; a teacher can add it to the sidebar.
@@ -264,6 +264,7 @@ class Store:
             label = ('Revert change #' + str(data.get('entry')) if collection == 'restore' else
                      'Add CAPS starter frameworks for ' + str(data.get('group', ''))[:12] if collection == 'add-frameworks' else
                      str(data.get('mode','Move')).capitalize() + ' lesson plans' if collection == 'reschedule' else
+                     'Change the subject of a lesson' if collection == 'swap-period' else
                      ('Remove ' if data.get('delete') else 'Update ') + collection)
             with self.journal(conn,label):
                 if collection == 'restore':
@@ -336,6 +337,21 @@ class Store:
                     note = data.get('reason_note', '')
                     planner.move_reason({'reason': '' if outcome == 'Taught' else outcome, 'reason_note': note})
                     self.put(conn, 'plans', {**previous, 'status': status, 'outcome_note': note.strip()})
+                    return {'id': key}
+                if collection == 'swap-period':
+                    swaps, key = planner.swap_period(data)
+                    for record in swaps:
+                        if record.get('delete'):
+                            conn.execute("DELETE FROM records WHERE collection='swaps' AND id=?", (record['id'],))
+                        else:
+                            self.put(conn, 'swaps', record)
+                    bring = data.get('bring')
+                    if bring:
+                        # Moving a lesson into another subject's period: that period becomes this subject's, then the plan moves in.
+                        planner = Planner(self.seed, self.read(conn))
+                        records, key = planner.reschedule_plans({**data, 'id': bring, 'target': key, 'mode': 'replace'})
+                        for record in records:
+                            self.put(conn, 'plans', record)
                     return {'id': key}
                 if collection == 'reschedule':
                     records, target = planner.reschedule_plans(data)
@@ -525,7 +541,7 @@ class Planner:
                 result[rotation].append(normalized)
         return result
 
-    def template(self, rotation, weekday, view, day=None):
+    def template(self, rotation, weekday, view, day=None, swaps=True):
         if weekday > 4:
             return []
         layout, schedule = self.pattern(day)
@@ -579,7 +595,55 @@ class Planner:
                 entry['label'] = '/'.join([short(x) for x in extras] + [short(self.subjects[entry['code']])])
                 entry['name'] = ' / '.join([x['name'] for x in extras] + [entry['name']])
                 entry['overlay'] = [x['code'] for x in extras]
+        if day and swaps:
+            self.apply_swaps(result, day, view)
         return result
+
+    def apply_swaps(self, result, day, view):
+        """A period whose subject was changed for this one day (swaps record '<date>:<slot>')."""
+        shown = (view.partition(':')[2] or self.class_group()) if view.startswith('class') else ''
+        for entry in result:
+            swap = self.data.get('swaps', {}).get(f"{day}:{entry['slot']}")
+            if entry['kind'] != 'lesson' or not swap or swap['from'] != entry['code'] or swap['code'] not in self.subjects:
+                continue
+            subject = self.subjects[swap['code']]
+            for name in ('label', 'overlay'):
+                entry.pop(name, None)
+            if shown and subject['group'] != shown:
+                entry.update(code='', name='Open period', group='', grid=None, kind='open')
+                continue
+            entry.update(code=subject['code'], name=subject['name'], group=subject['group'], grid=subject.get('grid'),
+                         swapped_from=swap['from'])
+
+    def swap_period(self, value):
+        """Records for teaching another subject in one period on one day, and the lesson key it then has."""
+        day = iso_date(str(value.get('date', '')), self.year)
+        slot, code = value.get('slot'), value.get('code')
+        if type(slot) is not int or not isinstance(code, str):
+            raise ValueError('Choose a lesson and a subject.')
+        if self.non_teaching(day):
+            raise ValueError('Choose a normal teaching day.')
+        parsed = date.fromisoformat(day)
+        rotation = self.rotation_for(parsed)
+        base = next((e for e in self.template(rotation, parsed.weekday(), 'teacher', day, swaps=False)
+                     if e['kind'] == 'lesson' and e['slot'] == slot), None)
+        current = next((e for e in self.template(rotation, parsed.weekday(), 'teacher', day)
+                        if e['kind'] == 'lesson' and e['slot'] == slot), None)
+        if not base or not current:
+            raise ValueError('This lesson is no longer on the timetable. Reload the page.')
+        subject = self.subjects.get(code)
+        if not subject or not subject.get('teaches') or subject.get('selected') is False:
+            raise ValueError('Choose one of the subjects you teach.')
+        old_key, new_key = f"{day}:{slot}:{current['code']}", f"{day}:{slot}:{code}"
+        if code == current['code']:
+            return [], new_key
+        if old_key in self.data['moves'] or new_key in self.data['moves']:
+            raise ValueError('This lesson was moved to another time. Restore its original time first.')
+        if any(task.get('planning') == 'Lesson plan' and task.get('lesson') == old_key for task in self.data['assessments'].values()):
+            raise ValueError('This lesson has a scheduled assessment. Move the assessment to another lesson first.')
+        record = ({'id': f"{day}:{slot}", 'delete': True} if code == base['code'] else
+                  {'id': f"{day}:{slot}", 'date': day, 'slot': slot, 'from': base['code'], 'code': code})
+        return [record], new_key
 
     def original(self, key):
         try:
@@ -967,6 +1031,7 @@ class Planner:
         if collection == 'catalogue':raise ValueError('Use My teaching subjects to update the catalogue.')
         if collection == 'checklist':raise ValueError('Change sections on the ATP Checklists page.')
         if collection == 'library_edits':raise ValueError('Edit library lessons on the Lesson Library page.')
+        if collection == 'swaps':raise ValueError('Change a lesson\'s subject in the lesson editor.')
         if collection == 'navigation':
             tabs = value.get('tabs')
             if not isinstance(tabs, list) or len(tabs) > len(NAVIGATION_TABS) + len(REPORT_TABS):

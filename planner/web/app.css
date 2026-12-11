@@ -1517,3 +1517,7 @@ select option { background-color: var(--paper); color: var(--ink); }
 .school-badge-preview { flex: none; display: grid; place-items: center; width: 84px; height: 84px; border: 1px solid var(--line, #d9e1dc); border-radius: 12px; background: #fff; }
 .school-badge-preview img { width: 72px; height: 72px; object-fit: contain; }
 .school-badge-row .hint { margin: 0; }
+
+/* Lesson editor: the subject taught in this period (can be changed for one day). */
+.lesson-subject { display: flex; align-items: center; gap: 8px; font-weight: 650; }
+.lesson-subject select { width: auto; min-width: 210px; max-width: 320px; }

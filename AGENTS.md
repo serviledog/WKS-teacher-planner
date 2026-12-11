@@ -214,3 +214,10 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   topic, one marked with that library topic, else the same term's ATP topic sharing most of the library topic's name).
   Used by "Choose library lesson" in the lesson editor (`prepare`) and by Fill from library (`library_plan`).
   "Choose library lesson" only asks before replacing when the editor already has something in it.
+- One period, another subject (11 Dec): `swaps` records ('<date>:<slot>' → {from, code}) change that period's subject for
+  one day; `Planner.template(..., day)` applies them (`apply_swaps`; `swapped_from` on the lesson), so the lesson's key
+  becomes `<date>:<slot>:<new code>`. Changed only through `/api/change/swap-period` {date, slot, code, bring?}
+  (`Planner.swap_period`; back to the timetable's subject removes the record). The old subject's plan is kept and shows
+  in that week's unplaced list. `bring` moves a lesson into the period in the same step (reschedule replace). Front end:
+  the Subject select in the lesson editor, Move lesson → Replace into another subject's period, and the Subject select in
+  Choose library lesson (`changePeriodSubject` asks first).
