@@ -2759,6 +2759,7 @@ async function start() {
     ui.month = ui.date.slice(0, 7) + "-01";
     window.addEventListener("hashchange", route);
     await route();
+    if (typeof startupUpdateCheck === "function") startupUpdateCheck();
   } catch (error) {
     app.removeAttribute("aria-busy");
     showFailure(error);

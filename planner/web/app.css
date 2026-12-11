@@ -1541,3 +1541,10 @@ select option { background-color: var(--paper); color: var(--ink); }
 .educator-row .input { flex: 1; max-width: 30rem; }
 .educator-select { min-width: 11rem; max-width: 16rem; }
 .form-timetable td small.form-educator { display: block; font-weight: 400; }
+
+/* Startup notice that a newer version is available */
+.update-bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 12px;
+  flex-wrap: wrap; max-width: min(760px, calc(100vw - 32px)); padding: 10px 14px; border-radius: 10px; background: var(--paper, #fff);
+  color: var(--ink, #153a33); border: 1px solid #1d6b5a; box-shadow: 0 10px 24px #19362c30; }
+.update-bar svg { width: 20px; height: 20px; flex: none; }
+.update-bar span { flex: 1 1 260px; }

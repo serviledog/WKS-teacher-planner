@@ -262,3 +262,11 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   blocks, which one subject per class per period cannot hold.
 - `grids.derive`: the same short code in two classes at once (isiZulu for 6A and 7A together) is one combined lesson,
   not a clash; My teaching timetable shows it once with the classes joined (`7A/6A`).
+
+## Opens maximised, update notice on start (11 December 2026, release 2026.12.11.3)
+
+- `desktop.open_browser` starts the app window with `--start-maximized` (Edge on Windows, Chrome/Chromium on Linux).
+- `startupUpdateCheck` (settings.js), called at the end of `start()` in app.js, asks `/api/updates/check` once per start;
+  if a newer release exists it shows `#update-bar` at the top ("See the update" opens `#settings/updates` with the result
+  already shown; "Later" hides it until the planner is opened again, `sessionStorage` `staff-update-later`). No internet
+  or no release: nothing is shown.
