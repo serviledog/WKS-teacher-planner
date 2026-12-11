@@ -1521,3 +1521,7 @@ select option { background-color: var(--paper); color: var(--ink); }
 /* Lesson editor: the subject taught in this period (can be changed for one day). */
 .lesson-subject { display: flex; align-items: center; gap: 8px; font-weight: 650; }
 .lesson-subject select { width: auto; min-width: 210px; max-width: 320px; }
+.atp-downloads { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
+.atp-downloads > li { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; }
+.atp-downloads .button { justify-content: center; }
+.atp-downloads span { color: var(--muted, #5b6770); font-size: .92em; }

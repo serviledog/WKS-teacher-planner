@@ -181,6 +181,7 @@ class Handler(BaseHTTPRequestHandler):
                 state['library_subjects'] = library_store.codes_with_libraries(planner)
                 state['data_catalog'] = data_catalog()
                 state['frameworks'] = frameworks.catalogue()
+                state['framework_for'] = framework_import.subject_frameworks(planner)
                 state['windows'] = os.name == 'nt'
                 state['version'] = VERSION
                 self.reply(200, state)
@@ -207,6 +208,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200, data, XLSX_MIME, attachment=filename)
             elif url.path == '/api/frameworks/offer':
                 self.reply(200, framework_import.offer(self.active_store().snapshot(), query.get('group', [''])[0]))
+            elif url.path == '/exports/atp-frameworks.zip':
+                data, filename = frameworks.atp_versions_zip()
+                self.reply(200, data, 'application/zip', attachment=filename)
             elif url.path == '/exports/framework.xlsx':
                 data, filename = frameworks.workbook(query.get('id', [''])[0], query.get('kind', [''])[0])
                 self.reply(200, data, XLSX_MIME, attachment=filename)

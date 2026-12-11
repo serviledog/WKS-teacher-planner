@@ -3,7 +3,9 @@
 The data in frameworks/caps.json was read from the DBE Annual Teaching Plans (Grades 1-9)
 linked from education.gov.za on 9 December 2026. Each framework gives subject codes such as
 G7-MAT; on import they are matched to the teacher's own classes (school.framework_targets)."""
+import io
 import json
+import zipfile
 from functools import lru_cache
 from pathlib import Path
 
@@ -13,7 +15,19 @@ from planner import LANGUAGE_FIELDS
 
 DATA = Path(__file__).with_name('frameworks') / 'caps.json'
 PHASES = {'FP': 'Foundation Phase', 'IP': 'Intermediate Phase', 'SP': 'Senior Phase'}
-KINDS = {'atp': ('atp', 'ATP framework'), 'poa': ('assessments', 'POA framework')}
+KINDS = {'atp': ('atp', 'ATP framework'), 'poa': ('assessments', 'POA framework'),
+         'atp-structure': ('atp', 'ATP structure'), 'atp-blank': ('atp', 'ATP blank template')}
+# The three ATP versions offered on the Annual Teaching Plan page and in the all-grades zip.
+ATP_VERSIONS = (('atp-blank', '1'), ('atp-structure', '2'), ('atp', '3'))
+# Columns kept in the structure version: where each topic sits, not what it teaches.
+STRUCTURE = ('code', 'term', 'title', 'pacing', 'duration', 'strand', 'caps',
+             'source_document', 'source_edition', 'source_pages')
+SUBTITLES = {
+    'atp': 'CAPS starter framework from the DBE Annual Teaching Plan',
+    'poa': 'CAPS starter framework from the DBE Annual Teaching Plan',
+    'atp-structure': 'Terms, strands and topics from the DBE Annual Teaching Plan, with the content left for you',
+    'atp-blank': 'Blank ATP template with the same headings, ready to fill in',
+}
 EDITION = ('Most plans are the DBE 2023/24 Annual Teaching Plans, which DBE Circular S19 of 2025 kept for 2026. '
            'Natural Sciences, Natural Sciences and Technology, and Mathematics for Grades 4, 5, 8 and 9 use the '
            'new 2026 plans. No circular for 2027 had been published when these frameworks were made (9 December 2026).')
@@ -65,17 +79,34 @@ def gaps(item):
     return notes
 
 
+WHAT_THIS_IS = {
+    'atp': 'A starting point taken from the Department of Basic Education’s Annual Teaching Plan (ATP). '
+           'It gives topics in teaching order, content and the formal assessment tasks. Check it against '
+           'the ATP, then add your own resources, dates and marks.',
+    'atp-structure': 'The outline of the Department of Basic Education’s Annual Teaching Plan (ATP): each term’s '
+                     'strands (modules) and topics in teaching order, with the pacing and teaching time. The '
+                     'content columns are empty for you to fill in. The full ATP version has the content.',
+    'atp-blank': 'An empty Annual Teaching Plan workbook with the headings the planner imports. Fill in one row per '
+                 'topic: the subject code, the term (1 to 4) and the topic title are needed; the rest is optional.',
+}
+
+
+def structure_record(record):
+    kept = {key: record.get(key, '') for key in STRUCTURE}
+    if len(str(kept['caps'] or '')) > 120:
+        kept['caps'] = ''  # some ATPs put whole content blocks here; the structure keeps only short references
+    return kept
+
+
 def about_sheet(item, kind):
     sheet = Sheet('About this framework', [30, 100])
     sheet.bar(1, 1, 2, f"Grade {item['grade']} {item['subject']}: CAPS starter framework", TITLE)
     sheet.heights[1] = 31
     rows = [
-        ('What this is', 'A starting point taken from the Department of Basic Education’s Annual Teaching Plan (ATP). '
-                         'It gives topics in teaching order, content and the formal assessment tasks. Check it against '
-                         'the ATP, then add your own resources, dates and marks.'),
+        ('What this is', WHAT_THIS_IS.get(kind, WHAT_THIS_IS['atp'])),
         ('Phase', PHASES[item['phase']]),
         ('Subject codes', '; '.join(f'{code} = {name}' for code, name in item['codes'].items())),
-        ('Importing', f"Use Import/Export → {'Annual Teaching Plans' if kind == 'atp' else 'Assessments'} "
+        ('Importing', f"Use Import/Export → {'Assessments' if kind == 'poa' else 'Annual Teaching Plans'} "
                       f"→ Import workbook. Codes such as {next(iter(item['codes']))} are given to your Grade "
                       f"{item['grade']} classes when you import. Add the class under Settings → Subjects and "
                       'classes first. You can preview every row and skip any of them.'),
@@ -99,22 +130,26 @@ def workbook(framework, kind):
     item = unit(framework)
     dataset, label = KINDS[kind]
     spec = DATASETS[dataset]
-    records = item['topics'] if kind == 'atp' else item['tasks']
+    records = item['tasks'] if kind == 'poa' else item['topics']
     skip = {'planning', 'lesson'}
-    if kind == 'atp' and not any(key in record for record in records for key, _, _ in LANGUAGE_FIELDS):
+    if kind != 'poa' and not any(key in record for record in records for key, _, _ in LANGUAGE_FIELDS):
         skip |= {key for key, _, _ in LANGUAGE_FIELDS}
     columns = [(key, name) for key, name in spec.columns if key not in skip]
     end = min(len(columns), 9)
     sheet = Sheet(spec.sheet, [max(15, min(34, len(name) + 8)) for _, name in columns], freeze_rows=4)
     sheet.bar(1, 1, end, f"Grade {item['grade']} {item['subject']}: {label}", TITLE)
     sheet.heights[1] = 31
-    sheet.bar(2, 1, end, 'CAPS starter framework from the DBE Annual Teaching Plan', SUBTITLE)
+    sheet.bar(2, 1, end, SUBTITLES[kind], SUBTITLE)
     sheet.heights[2] = 23
     sheet.bar(3, 1, end, 'Keep the headings on row 4. See the About this framework tab before importing.', SUMMARY)
     sheet.heights[3] = 27
     for col, (_, name) in enumerate(columns, 1):
         sheet.put(4, col, name, HEADER)
     sheet.heights[4] = 31
+    if kind == 'atp-blank':
+        records = []
+    elif kind == 'atp-structure':
+        records = [structure_record(record) for record in records]
     for row, record in enumerate(records, 5):
         sheet.heights[row] = 45
         values = {'status': 'Draft', **record} if kind == 'poa' else record
@@ -123,3 +158,35 @@ def workbook(framework, kind):
             sheet.put(row, col, '' if value is None else value, DETAIL)
     filename = f"Grade {item['grade']} {item['subject']} - {label}.xlsx"
     return workbook_bytes([sheet, about_sheet(item, kind)]), filename
+
+
+def atp_versions_zip():
+    """All three ATP versions for every grade and subject, in Grade/Subject folders."""
+    buffer = io.BytesIO()
+    root = 'CAPS ATP workbooks (Gr 1-9)'
+    with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
+        for item in data()['units']:
+            folder = f"{root}/Grade {item['grade']}/{item['subject']}"
+            for kind, number in ATP_VERSIONS:
+                blob, filename = workbook(item['id'], kind)
+                archive.writestr(f'{folder}/{number} {filename}', blob)
+        archive.writestr(f'{root}/Read me.txt', README)
+    return buffer.getvalue(), f'{root}.zip'
+
+
+README = """CAPS ATP workbooks, Grades 1 to 9
+
+Each grade and subject folder has three Annual Teaching Plan workbooks in the planner's import format:
+
+1 ATP blank template: the headings only, to write your own plan.
+2 ATP structure: the terms, strands (modules) and topics in teaching order, with pacing and
+  teaching time, and the content columns left empty.
+3 ATP framework: the full starter ATP with the content, prerequisites, resources and informal
+  assessment from the DBE Annual Teaching Plan.
+
+To import one, open the planner, add the class under Settings -> Subjects and classes, then use
+Import/Export -> Annual Teaching Plans -> Import workbook. Codes such as G7-MAT are given to your
+Grade 7 classes, and you preview every row before anything is saved.
+
+Each workbook's "About this framework" tab lists its sources and anything the ATP did not make clear.
+"""

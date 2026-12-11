@@ -9,6 +9,12 @@ from dataset_io import import_dataset
 from planner import Store
 
 
+def structure_text(blob):
+    import io, zipfile
+    archive = zipfile.ZipFile(io.BytesIO(blob))
+    return b''.join(archive.read(n) for n in archive.namelist() if n.endswith('.xml'))
+
+
 class CapsFrameworks(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -34,6 +40,35 @@ class CapsFrameworks(unittest.TestCase):
                     expected = frameworks.unit(item['id'])['topics' if kind == 'atp' else 'tasks']
                     self.assertEqual(len(review['changes']), len(expected))
                     self.assertTrue(all(row['detail'].startswith(f"{item['grade']}A-") for row in review['changes']))
+
+    def test_atp_blank_and_structure_versions_import(self):
+        self.add('7A')
+        full, _ = frameworks.workbook('7-MAT', 'atp')
+        structure, name = frameworks.workbook('7-MAT', 'atp-structure')
+        self.assertEqual(name, 'Grade 7 Mathematics - ATP structure.xlsx')
+        review = import_dataset(self.store, 'atp', structure)
+        self.assertEqual(review['errors'], [])
+        self.assertEqual(len(review['changes']), len(frameworks.unit('7-MAT')['topics']))
+        self.assertIn(b'Whole Numbers', structure_text(structure))
+        self.assertNotIn(b'Long division', structure_text(structure))
+        self.assertIn(b'Long division', structure_text(full))
+        blank, name = frameworks.workbook('7-MAT', 'atp-blank')
+        self.assertEqual(name, 'Grade 7 Mathematics - ATP blank template.xlsx')
+        review = import_dataset(self.store, 'atp', blank)
+        self.assertEqual((review['errors'], review['changes']), ([], []))
+
+    def test_zip_has_three_versions_per_subject(self):
+        import io, zipfile
+        blob, name = frameworks.atp_versions_zip()
+        self.assertEqual(name, 'CAPS ATP workbooks (Gr 1-9).zip')
+        names = zipfile.ZipFile(io.BytesIO(blob)).namelist()
+        self.assertEqual(len([n for n in names if n.endswith('.xlsx')]), 3 * 56)
+        self.assertIn('CAPS ATP workbooks (Gr 1-9)/Grade 7/Mathematics/2 Grade 7 Mathematics - ATP structure.xlsx', names)
+
+    def test_saved_subjects_know_their_framework(self):
+        self.add('7A', ['MAT'])
+        found = framework_import.subject_frameworks(self.store.snapshot())
+        self.assertIn('7-MAT', found.values())
 
     def test_codes_follow_the_classes_of_that_grade(self):
         self.add('7A', ['MAT'])

@@ -435,7 +435,8 @@ function curriculumContext() {
 function curriculumPage() {
   const controls = curriculumControls();
   return `${title("Annual Teaching Plan", "Choose a subject for its year summary or a detailed term plan.",
-    dataLink("atp") + button("Print ATP", "show-report", {icon: "print", value: "curriculum"})
+    dataLink("atp") + (state.frameworks?.length ? button("Download ATP", "atp-downloads") : "")
+    + button("Print ATP", "show-report", {icon: "print", value: "curriculum"})
     + button("Add topic", "topic", {icon: "plus", primary: true}))}
     <div class="filters no-print">${controls}</div>
     
@@ -2258,6 +2259,7 @@ document.addEventListener("click", event => {
     move: () => { if (leaveLesson()) showMove(value); },
     assessment: () => showAssessment(value),
     topic: () => showTopic(value),
+    "atp-downloads": () => showAtpDownloads(),
     event: () => showEvent(value),
     "show-report": () => {
       ui.report = value;
@@ -2457,13 +2459,7 @@ function dataPage() {
 }
 
 function frameworkPanel() {
-  const grades = [...new Set(state.frameworks.map(item => item.grade))];
-  const phases = {FP: "Foundation Phase", IP: "Intermediate Phase", SP: "Senior Phase"};
-  const groups = grades.map(grade => {
-    const items = state.frameworks.filter(item => item.grade === grade);
-    return `<optgroup label="Grade ${grade} · ${phases[items[0].phase]}">${items.map(item =>
-      `<option value="${safe(item.id)}">Grade ${grade} ${safe(item.subject)}</option>`).join("")}</optgroup>`;
-  }).join("");
+  const groups = frameworkOptions();
   return `<section class="panel dataset-workbook" id="frameworks" aria-label="CAPS starter frameworks">
     <div class="panel-title"><h2>CAPS starter frameworks</h2></div>
     <div class="dataset-content">
@@ -2471,9 +2467,12 @@ function frameworkPanel() {
       <form class="actions" method="get" action="/exports/framework.xlsx">
         <label for="framework-choice">Grade and subject</label>
         <select class="input" id="framework-choice" name="id">${groups}</select>
+        <button class="button" name="kind" value="atp-blank">ATP blank template</button>
+        <button class="button" name="kind" value="atp-structure">ATP structure only</button>
         <button class="button" name="kind" value="atp">Download ATP framework</button>
         <button class="button" name="kind" value="poa">Download POA framework</button>
       </form>
+      <p><a class="button" download href="/exports/atp-frameworks.zip">All ATP workbooks, Grades 1 to 9 (.zip)</a></p>
       <div class="actions">${button("Import ATP workbook", "workbook-import", {value: "atp"})}
         ${button("Import POA workbook", "workbook-import", {value: "assessments"})}</div>
       ${state.classes?.length ? `<form class="actions" id="framework-class-form">
@@ -2487,6 +2486,42 @@ function frameworkPanel() {
     </div>
   </section>`;
 }
+
+const ATP_VERSIONS = [
+  ["atp-blank", "Blank template", "The headings only, to write your own plan."],
+  ["atp-structure", "Structure only", "Terms, strands (modules) and topics in teaching order, with pacing and teaching time. The content columns are left empty."],
+  ["atp", "Full ATP", "The starter ATP with content, prerequisites, resources and informal assessment."],
+];
+
+function frameworkOptions(chosen = "") {
+  const phases = {FP: "Foundation Phase", IP: "Intermediate Phase", SP: "Senior Phase"};
+  return [...new Set(state.frameworks.map(item => item.grade))].map(grade => {
+    const items = state.frameworks.filter(item => item.grade === grade);
+    return `<optgroup label="Grade ${grade} · ${phases[items[0].phase]}">${items.map(item =>
+      `<option value="${safe(item.id)}"${item.id === chosen ? " selected" : ""}>Grade ${grade} ${safe(item.subject)}</option>`).join("")}</optgroup>`;
+  }).join("");
+}
+
+function atpDownloadLinks(id) {
+  return ATP_VERSIONS.map(([kind, label, about]) =>
+    `<li><a class="button" download href="/exports/framework.xlsx?${new URLSearchParams({id, kind})}">${label}</a><span>${about}</span></li>`).join("");
+}
+
+function showAtpDownloads() {
+  const chosen = state.framework_for?.[selectedTopicSubject()] || state.frameworks[0].id;
+  const body = `<p>Excel workbooks in the planner’s ATP import format, from the CAPS starter frameworks for Grades 1 to 9.</p>
+    <div class="field"><label for="atp-download-choice">Grade and subject</label>
+      <select class="input" id="atp-download-choice">${frameworkOptions(chosen)}</select></div>
+    <ul class="atp-downloads" id="atp-download-links">${atpDownloadLinks(chosen)}</ul>
+    <p><a class="button" download href="/exports/atp-frameworks.zip">All grades and subjects (.zip)</a></p>
+    <p class="hint">The zip has a folder for each grade and subject with all three versions. To use one, add the class under Settings → Subjects and classes, then import it under Import/Export → Annual Teaching Plans. You preview every row before anything is saved.</p>`;
+  showEditor({heading: "Download ATP workbooks", collection: "", body});
+}
+
+dialog.addEventListener("change", event => {
+  if (event.target.id !== "atp-download-choice") return;
+  dialog.querySelector("#atp-download-links").innerHTML = atpDownloadLinks(event.target.value);
+});
 
 let frameworkGroup = "";
 

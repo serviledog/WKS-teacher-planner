@@ -92,3 +92,16 @@ def records(planner, group, choices):
                 record_out, _ = planner.validate_change(collection, values, validate_dependencies=False)
                 out.append((collection, record_out))
     return out
+
+
+def subject_frameworks(planner):
+    """The starter framework id for each saved class subject that has one, e.g. {'MAT7': '7-MAT'}."""
+    found = {}
+    for item in planner.subjects.values():
+        grade = school.grade_of(item.get('group'))
+        if not grade or not grade.isdigit() or not 1 <= int(grade) <= 9 or item.get('grid', 'Class') != 'Class':
+            continue
+        unit, _ = _framework_parts(int(grade), item)
+        if unit:
+            found[item['code']] = unit['id']
+    return found
