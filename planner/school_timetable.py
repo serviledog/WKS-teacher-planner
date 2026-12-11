@@ -23,10 +23,12 @@ TIME = re.compile(r'(\d{1,2}):(\d{2})')
 GRADES = tuple(str(n) for n in range(1, 10))
 # The school's subject abbreviations and the planner's CAPS short codes.
 SUBJECTS = {'Eng': 'ENG', 'Afr': 'FAL', 'Zul': 'FAL', 'Mat': 'MAT', 'NST': 'NST', 'NS': 'NS', 'SS': 'SS',
-            'TEC': 'TEC', 'EMS': 'EMS', 'LO': 'LO', 'CART': 'CA', 'PSW': 'PSW', 'BK': 'BK', 'PE': 'PE'}
-NAMES = {'PE': 'Physical Education'}  # used when the grade's CAPS list has no such subject
+            'TEC': 'TEC', 'EMS': 'EMS', 'LO': 'LO', 'CART': 'CA', 'PSW': 'PSW', 'BK': 'BK', 'PE': 'PE', 'C&R': 'CR'}
+NAMES = {'PE': 'Physical Education', 'CR': 'Coding and Robotics'}  # when the grade's CAPS list has no such subject
 BREAKS = ('T', 'L', 'A')  # tea, lunch and assembly are in the bell times already
 OWN = {'H/W': ('HW', 'Homework'), 'Club': ('CLUB', 'Club time')}
+# Other activities in the school's abbreviations, named as the school uses them (others keep the abbreviation).
+ACTIVITY_NAMES = {'SMT': 'School Management Team', 'Comp': 'Computers', 'Grm1+2': 'German', 'AInt': 'Academic Intervention'}
 MAX_EDUCATORS = 200
 MAX_NAME = 80
 
@@ -253,7 +255,7 @@ def own_code(subject):
     if subject in OWN:
         return OWN[subject]
     code = re.sub(r'[^A-Z0-9]', '', subject.upper())[:10] or 'OTHER'
-    return code, subject
+    return code, ACTIVITY_NAMES.get(subject, subject)
 
 
 def setup(store, conn, planner_class, value):

@@ -41,7 +41,7 @@ function schoolSummary(doc){const supported=n=>/^[1-9][A-Z]*$/.test(n);
   for(const week of ['A','B'])for(const day of e[week]||[])for(const cell of day||[])for(const item of cell||[])for(const c of item?.classes||[])if(supported(c)&&doc.classes?.[c]&&schoolSubjects.has(item.subject))classes.add(c);
   if(supported(e.register_class||''))classes.add(e.register_class);
   return {code:e.code,name:e.name,register_class:supported(e.register_class||'')?e.register_class:'',classes:[...classes].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))}}).sort((a,b)=>a.name.split(' ').at(-1).localeCompare(b.name.split(' ').at(-1)))}
-const schoolSubjects=new Set(['Eng','Afr','Zul','Mat','NST','NS','SS','TEC','EMS','LO','CART','PSW','BK','PE']);
+const schoolSubjects=new Set(['Eng','Afr','Zul','Mat','NST','NS','SS','TEC','EMS','LO','CART','PSW','BK','PE','C&R']);
 app.addEventListener('change',async e=>{if(e.target.id==='setup-school-file'){const box=document.querySelector('#setup-educator');setupSchool=null;box.innerHTML='';
  try{const doc=await readSchoolFile(e.target.files[0]);setupSchool={...doc,summary:schoolSummary(doc)};
   box.innerHTML='<label>Choose your name<select name="educator" class="input"><option value="">I am not on this list</option>'+setupSchool.summary.map(x=>'<option value="'+safe(x.code)+'">'+safe(x.name)+'</option>').join('')+'</select></label>'}
