@@ -228,3 +228,15 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   them 3 s after the last change in a background thread; unchanged files are not rewritten; a locked file (open in Excel)
   is skipped and listed on Settings → Data on this computer. The database stays the working store; learner registers
   are not written.
+## Printing on A4 and library column widths (11 December 2026, branch `print-fit-library-widths`)
+
+- Only named `@page` rules may set an orientation (`planner-portrait`, `planner-landscape`, `planner-weekly`); the
+  default `@page` is A4 portrait. A bare `@page { size: landscape }` (the ATP Checklist had one) turns every print landscape.
+  Screen pages printed straight from the browser follow `#main[data-page]`: My Week, Timetable, Subject Planner, ATP
+  Checklists and Calendar print landscape, the rest portrait.
+- Printed daily lesson plans: a long lesson continues on the next page (`.paper-lesson` may break; its heading and each
+  note stay whole) instead of leaving most of a page empty.
+- Check every print with Playwright `page.pdf({preferCSSPageSize: true})` in both looks (School and Flat).
+- Library workbooks in "Planner files (Excel)/Lesson libraries": column widths a teacher saves in any of them are
+  remembered in `<data folder>/library-column-widths.json` (newest changed workbook wins) and used for every library
+  workbook (`excel_folder.library_widths`).

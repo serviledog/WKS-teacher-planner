@@ -2094,6 +2094,7 @@ function route() {
   app.scrollTop = 0;
   if(ui.page!=='learners'&&page==='learners'){editing=null;bulk=false}
   ui.page = Object.hasOwn(pages, page) ? page : "settings";
+  app.dataset.page = ui.page;
   if (ui.page === "reports" && Object.hasOwn(reportTypes, requested)) ui.report = requested;
   if (ui.page === "data" && (requested === "frameworks" || state.data_catalog?.some(item => item.key === requested))) ui.dataset = requested;
   return draw();

@@ -45,7 +45,6 @@ button.cl-when:hover{border-color:var(--accent,#2f6b3a)}
 .cl-note-field{display:grid;gap:6px}
 [data-appearance="dark"] .cl-when.cl-taught{background:#2d4a30;border-color:#3d6340;color:#cfe8cc}
 @media print{
- @page{size:A4 landscape;margin:12mm}
  .cl-head{display:flex;justify-content:space-between;align-items:end;margin-bottom:8px}.cl-head h2{margin:0;font-size:15pt}.cl-head p{margin:0;font-size:9pt}
  .cl-table{font-size:8.5pt;border-radius:0}.cl-table th,.cl-table td{padding:4px 6px;border:1px solid #999}
  .cl-term th{background:#ddd!important;color:#000}.cl-topic th{background:#f0f0f0!important}
