@@ -46,6 +46,7 @@ STATIC = {
     '/start.js': ('start.js','text/javascript; charset=utf-8'),
     '/library.js': ('library.js','text/javascript; charset=utf-8'),
     '/look.js': ('look.js','text/javascript; charset=utf-8'),
+    '/educators.js': ('educators.js','text/javascript; charset=utf-8'),
     '/look.css': ('look.css','text/css; charset=utf-8'),
     '/crest.png': ('crest.png','image/png'),
     '/app-icon.svg': ('app-icon.svg','image/svg+xml'),
@@ -247,7 +248,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            cap = 4 * converter.MAX_BYTES // 3 + 10_000 if route == '/api/change/convert' else 21_000_000 if route.startswith('/api/change/library-import') else 3_000_000 if route == '/api/change/school' else 50_000_000 if route in ('/api/change/restore-workspace','/api/change/check-workspace') else 4 * ((MAX_UPLOAD_BYTES + 2) // 3) + 110_000 if is_import else (2000000 if route.endswith(("/reschedule","/register")) else 40000)
+            cap = 4 * converter.MAX_BYTES // 3 + 10_000 if route == '/api/change/convert' else 21_000_000 if route.startswith('/api/change/library-import') else 3_000_000 if route in ('/api/change/school', '/api/change/school-timetable') else 50_000_000 if route in ('/api/change/restore-workspace','/api/change/check-workspace') else 4 * ((MAX_UPLOAD_BYTES + 2) // 3) + 110_000 if is_import else (2000000 if route.endswith(("/reschedule","/register")) else 40000)
             if not 0 < length <= cap:
                 raise ValueError('The change is empty or too large.')
             record = json.loads(self.rfile.read(length))

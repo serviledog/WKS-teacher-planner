@@ -12,9 +12,12 @@ from uuid import uuid4
 
 
 COLLECTIONS = ('plans', 'assessments', 'events', 'topics', 'moves', 'rotation',
-               'daily', 'activities', 'timetables', 'navigation', 'catalogue', 'reference', 'lesson_sequences', 'checklist', 'library_edits', 'swaps')
+               'daily', 'activities', 'timetables', 'navigation', 'catalogue', 'reference', 'lesson_sequences', 'checklist', 'library_edits', 'swaps',
+               'school_timetable', 'educators')
 NAVIGATION_TABS = ('subject-planner','library','checklist','week','daily','weekly','timetable','calendar','report-year','curriculum','assessments','start','learners','reports','data','settings')
 REPORT_TABS = ()
+SCHOOL_LABELS = {'school-timetable': 'Add the school timetable', 'school-setup': 'Set up from the school timetable',
+                 'educators': 'Update the educator list', 'fill-educators': "Fill in subjects' educators"}
 HIDDEN_TABS = ('start',)  # Reached from the sidebar's help links; a teacher can add it to the sidebar.
 LESSON_FIELDS = ('objectives', 'activities', 'resources', 'assessment', 'differentiation',
                  'homework', 'reflection', 'exercises')
@@ -256,6 +259,42 @@ class Store:
                     conn.execute("INSERT OR REPLACE INTO records VALUES (?,?,?)",(c,k,before))
         return {'id':n}
 
+    def school_change(self, conn, planner, collection, data):
+        """Settings → Educators: the school timetable file, the educator list and each subject's educators."""
+        import school_timetable as st
+        saved = planner.data['educators'].get('list', {}).get('names')
+        doc = planner.data['school_timetable'].get('current')
+        if collection == 'school-timetable':
+            doc = st.check(data.get('file'))
+            self.put(conn, 'school_timetable', doc)
+            names = st.merge_names(saved or [], doc)
+            self.put(conn, 'educators', {'id': 'list', 'names': names})
+            return {'title': doc['title'], 'educators': len(doc['educators'])}
+        if collection == 'school-setup':
+            return st.setup(self, conn, Planner, data)
+        if collection == 'educators':
+            names = st.check_names(data.get('names'))
+            renamed = data.get('renamed') or {}
+            if not isinstance(renamed, dict) or any(not isinstance(k, str) or not isinstance(v, str) for k, v in renamed.items()):
+                raise ValueError('Reload Settings and try again.')
+            self.put(conn, 'educators', {'id': 'list', 'names': names})
+            changed = 0
+            for item in planner.subjects.values():
+                chosen = item.get('educators') or []
+                updated = list(dict.fromkeys(' '.join(renamed.get(n, n).split()) for n in chosen))
+                if updated != chosen and item['code'] in planner.data['activities']:
+                    self.put(conn, 'activities', {**item, 'id': item['code'], 'educators': updated})
+                    changed += 1
+            return {'names': len(names), 'subjects': changed}
+        if collection == 'fill-educators':
+            if not doc:
+                raise ValueError('Add the school timetable file first.')
+            records = st.fill_educators(planner, doc, replace=data.get('replace') is True)
+            for record in records:
+                self.put(conn, 'activities', record)
+            return {'changed': len(records)}
+        raise ValueError('Unknown change.')
+
     def change(self, collection, data):
         if not isinstance(data, dict):
             raise ValueError('Use the planner to submit a change.')
@@ -265,6 +304,7 @@ class Store:
                      'Add CAPS starter frameworks for ' + str(data.get('group', ''))[:12] if collection == 'add-frameworks' else
                      str(data.get('mode','Move')).capitalize() + ' lesson plans' if collection == 'reschedule' else
                      'Change the subject of a lesson' if collection == 'swap-period' else
+                     SCHOOL_LABELS[collection] if collection in SCHOOL_LABELS else
                      ('Remove ' if data.get('delete') else 'Update ') + collection)
             with self.journal(conn,label):
                 if collection == 'restore':
@@ -285,6 +325,8 @@ class Store:
                         self.put(conn, kind, record)
                     return {'topics': sum(kind == 'topics' for kind, _ in found),
                             'assessments': sum(kind == 'assessments' for kind, _ in found)}
+                if collection in SCHOOL_LABELS:
+                    return self.school_change(conn, planner, collection, data)
                 if collection == 'add-class':
                     name = str(data.get('name', '')).strip().upper()
                     teaches = data.get('teaches') if isinstance(data.get('teaches'), list) else []
@@ -561,9 +603,14 @@ class Planner:
             else:
                 codes = [code for code in dict.fromkeys((block['class_code'], block['other_code']))
                          if code in self.subjects and self.subjects[code]['teaches']]
+            joined = ''
+            if len(codes) > 1 and len({self.subjects[c].get('short_code') or c for c in codes}) == 1:
+                # One lesson for two classes together (6A and 7A for isiZulu) shows once.
+                joined = '/'.join(dict.fromkeys(self.subjects[c]['group'] for c in codes))
+                codes = codes[:1]
             rows = [self.subjects[code] for code in codes] or [None]
             for subject in rows:
-                group = shown or (subject['group'] if subject else '')
+                group = shown or joined or (subject['group'] if subject else '')
                 extra = overlays.get(group, {}).get(rotation)
                 extra = self.subjects.get(extra[weekday][slot]) if extra and not bell['activity'] else None
                 if extra and subject and extra['code'] == subject['code']:
@@ -580,6 +627,10 @@ class Planner:
                     'start': bell['start'], 'end': bell['end'], 'slot': bell['slot'],
                     'blocks': 1, 'kind': kind, 'extras': [extra] if extra else [],
                 }
+                if joined:
+                    entry['group'] = joined
+                if view.startswith('class') and subject.get('educators'):
+                    entry['educators'] = subject['educators']
                 last = result[-1] if result else None
                 if (code and last and last['code'] == code and last['blocks'] < 2
                         and last['end'] == entry['start']):
@@ -738,7 +789,13 @@ class Planner:
             'school', 'teacher', 'year', 'default_date', 'workbook', 'terms', 'sources', 'bells',
         )}
         info.update({name: list(self.data[name].values()) for name in COLLECTIONS
-                     if name not in ('activities','timetables','navigation','catalogue','reference','checklist','library_edits')})
+                     if name not in ('activities','timetables','navigation','catalogue','reference','checklist','library_edits',
+                                     'school_timetable','educators')})
+        import school_timetable
+        school_file = self.data['school_timetable'].get('current')
+        info['school_timetable'] = school_timetable.summary(school_file)
+        saved_names = self.data['educators'].get('list', {}).get('names')
+        info['educators'] = saved_names if saved_names is not None else [e['name'] for e in (school_file or {}).get('educators', [])]
         saved_tabs = self.data['navigation'].get('local', {}).get('tabs', [])
         configured = [tab for tab in saved_tabs if tab['key'] in (*NAVIGATION_TABS, *REPORT_TABS)]
         configured_keys = {tab['key'] for tab in configured}
@@ -1032,6 +1089,7 @@ class Planner:
         if collection == 'checklist':raise ValueError('Change sections on the ATP Checklists page.')
         if collection == 'library_edits':raise ValueError('Edit library lessons on the Lesson Library page.')
         if collection == 'swaps':raise ValueError('Change a lesson\'s subject in the lesson editor.')
+        if collection in ('school_timetable', 'educators'):raise ValueError('Change educators in Settings → Educators.')
         if collection == 'navigation':
             tabs = value.get('tabs')
             if not isinstance(tabs, list) or len(tabs) > len(NAVIGATION_TABS) + len(REPORT_TABS):
@@ -1161,6 +1219,10 @@ class Planner:
             if addon:
                 record.update(addon=True, counts_towards=towards.strip().upper())
             record.update(short_code=alias,colour=colour)
+            import school_timetable
+            chosen = school_timetable.check_subject_educators(value.get('educators', previous.get('educators')))
+            if chosen:
+                record['educators'] = chosen
             if grid == 'Other' and existing and existing.get('duty'):
                 record['duty'] = True
             if validate_dependencies:

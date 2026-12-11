@@ -81,7 +81,8 @@ def derive(grids, subjects):
         block = schedule[r][d][s]
         block['class_code'] = home[r][d][s] if home and home[r][d][s] in subjects else None
         block['other_code'] = next((code for code in mine if code != block['class_code']), None)
-        if len(mine) > 1:
+        # The same subject in two classes at once is one combined lesson (6A and 7A for isiZulu).
+        if len(mine) > 1 and len({subjects[c].get('short_code') or c for c in mine}) > 1:
             clashes.append((r, d, s, mine))
     return schedule, clashes
 
