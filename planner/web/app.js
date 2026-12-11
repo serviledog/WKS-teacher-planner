@@ -192,7 +192,7 @@ function dayTimeline(day) {
 function weekBoard() {
   return `<div class="board">${week.days.map(day => {
     const lessons = day.items.filter(item => item.kind === "lesson");
-    const notices = day.events.filter(event => event.kind === "School event").map(event =>
+    const notices = day.events.filter(event => !eventCloses(event)).map(event =>
       `<span class="day-event">${safe(event.title)}</span>`).join("");
     let schedule = dayTimeline(day).map(item => {
       if (item.kind === "lesson") return lessonCard(item);
@@ -343,7 +343,7 @@ function calendarEntries() {
   }
   for (const event of entriesByDate(state.events)) {
     const shared = event.audience === eventAudiences[1];
-    const closure = event.kind !== "School event";
+    const closure = eventCloses(event);
     if (learner && !closure && !shared) continue;
     const generic = learner && (event.kind === "Staff day" || event.kind === "Closure" && !shared);
     const span = event.end ? dateSpan(event.date, event.end) : "";
@@ -351,7 +351,7 @@ function calendarEntries() {
       const first = day === event.date || day.endsWith("-01");
       add(day, {category: closure ? "closure" : "event", type: (event.kind === "Holiday" ? "holiday" : closure ? "closure" : "event") + (first ? "" : " continued"),
         action: "event", id: event.id, title: generic ? "School closed" : event.title,
-        detail: first ? [closure && !generic ? event.kind : "", span].filter(Boolean).join(" · ") : ""});
+        detail: first ? [!generic && event.kind !== "School event" ? event.kind : "", span].filter(Boolean).join(" · ") : ""});
     }
   }
   for (const task of assessmentDates(learner)) {
@@ -396,7 +396,7 @@ function calendarPage() {
     <div class="filters no-print">${calendarControls()}</div>
     <section class="panel no-print"><div class="panel-title"><h2>${monthPicker(true)}</h2>
     <div class="actions">${monthButtons()}</div></div>
-    <div class="calendar-legend"><span class="legend-assessment">Assessment</span><span class="legend-holiday">School holiday</span><span class="legend-closure">Other non-teaching day</span><span class="legend-event">School event</span></div>
+    <div class="calendar-legend"><span class="legend-assessment">Assessment</span><span class="legend-holiday">School holiday</span><span class="legend-closure">Other non-teaching day</span><span class="legend-event">Event</span></div>
     <div class="calendar-grid">${calendarWeekdays.map(day => `<div class="cal-weekday">${day.slice(0, 3)}</div>`).join("")}${cells}</div>
     <div class="cal-mobile"><div class="field"><label for="calendar-date">Open the daily planner</label><input id="calendar-date"
       class="input compact" type="date" data-filter="calendarDate" min="${state.year}-01-01" max="${state.year}-12-31" value="${month}"></div>${agenda || '<p class="empty-state">No events or assessment dates this month.</p>'}</div>
@@ -474,7 +474,7 @@ function programmeTable(term = "", interactive = false) {
       subjectLabel(a.code).localeCompare(subjectLabel(b.code)) || sequence(a) - sequence(b) || a.title.localeCompare(b.title));
     const rows = items.map(task => {
       const closedDate = interactive && [task.start, task.end, task.pre, task.post].filter(Boolean).some(day =>
-        !termOn(day) || [0, 6].includes(dayObject(day).getUTCDay()) || state.events.some(event => eventOn(event, day) && event.kind !== "School event"));
+        !termOn(day) || [0, 6].includes(dayObject(day).getUTCDay()) || state.events.some(event => eventOn(event, day) && eventCloses(event)));
       const heading = interactive ? `<button type="button" class="table-link" data-action="assessment" data-value="${safe(task.id)}">${safe(task.title)}</button>` : `<strong>${safe(task.title)}</strong>`;
       return `<tr>
         <td>${safe(subjectLabel(task.code))}<small>${safe(subjectGroup(task.code))}</small></td>
@@ -509,7 +509,12 @@ function yearPage(){
  '<article class="report paper-landscape year-overview" id="print-report"><div class="year-print-heading">'+paperHeader("Year at a Glance",String(state.year))+'</div>'+reportYear()+'</article>'
 }
 function reportYear() {
-  const reference = state.events.filter(item => item.kind !== "School event");
+  const reference = state.events.filter(eventCloses);
+  const marked = new Set([...state.events.flatMap(event => {
+    const days = [];
+    for (let day = event.date; day <= (event.end || event.date); day = dayShift(day, 1)) days.push(day);
+    return days;
+  }), ...assessmentDates().map(item => item.date)]);
   const months = Array.from({length: 12}, (_, index) => {
     const month = monthShift(`${state.year}-01-01`, index);
     const cells = monthDays(month).map(day => {
@@ -518,7 +523,7 @@ function reportYear() {
       const term = termOn(day)?.number;
       const weekend = [0, 6].includes(dayObject(day).getUTCDay());
       const tone = entry ? " mini-holiday" : (term && !weekend ? ` mini-term-${term}` : "");
-      return calendarDateButton(day, dayObject(day).getUTCDate(), `mini-cell${tone}`);
+      return calendarDateButton(day, dayObject(day).getUTCDate(), `mini-cell${tone}${marked.has(day) ? " has-entry" : ""}`);
     }).join("");
     return `<section class="mini-month"><h3>${dateFormat(month, {month: "long"})}</h3><div class="mini-grid">
       ${["M", "T", "W", "T", "F", "S", "S"].map(day => `<strong>${day}</strong>`).join("")}${cells}</div></section>`;
@@ -526,7 +531,7 @@ function reportYear() {
   const termLegend = state.terms.map(term => `<section class="term-key-${term.number}"><h3>Term ${term.number}</h3><p>${dateFormat(term.start)}–${dateFormat(term.end)}</p></section>`).join("");
   const dates = entriesByDate(reference).map(item => `<div><strong>${dateSpan(item.date, item.end)}</strong> · ${safe(item.title)}</div>`).join("");
   return `<div class="year-report"><div><div class="report-terms">${termLegend}
-    </div><div class="mini-year">${months}</div></div><aside><h3>Non-teaching days</h3><div class="reference-dates">${dates}</div></aside></div>`;
+    </div><div class="mini-year">${months}</div></div><aside><p class="year-dot-key"><span class="dot" aria-hidden="true"></span> A dot marks a day with an event or assessment.</p><h3>Non-teaching days</h3><div class="reference-dates">${dates}</div></aside></div>`;
 }
 
 function reportAnnual() {
@@ -1493,7 +1498,7 @@ function field(label, name, value, config = {}) {
     control = `<textarea class="input" id="${id}" name="${name}" maxlength="${config.maxLength || 3000}"${countReference}>${safe(value)}</textarea>`;
   } else {
     const type = config.type || "text";
-    const bounds = type === "date" ? ` min="${state.year}-01-01" max="${state.year}-12-31"`
+    const bounds = type === "date" ? ` min="${config.min && config.min > `${state.year}-01-01` ? config.min : `${state.year}-01-01`}" max="${state.year}-12-31"`
       : type === "number" ? ' min="0" max="999"' : ` maxlength="${config.limit || 140}"`;
     control = `<input class="input" id="${id}" name="${name}" type="${type}" value="${safe(value)}"${bounds}${required}${countReference}${config.readonly ? " readonly" : ""}>`;
   }
@@ -1802,6 +1807,17 @@ function showTopic(id) {
     subtitle: safe(source), body, submit: "Save topic", remove: topic.id ? "Delete topic" : ""});
 }
 
+const closedKinds = ["Closure", "Holiday", "Staff day"];
+const eventCloses = event => closedKinds.includes(event.kind);
+const otherKind = "__other";
+function eventKindChoices(current) {
+  const offered = state.event_kinds || ["School event", "Closure"];
+  const own = [...new Set(state.events.map(item => item.kind)
+    .filter(kind => kind && !offered.includes(kind) && !["Holiday", "Staff day"].includes(kind)))].sort();
+  if (current && !offered.includes(current) && !own.includes(current)) own.push(current);
+  return [...offered, ...own, [otherKind, "Other (type your own)…"]];
+}
+
 function showEvent(id) {
   const event = state.events.find(item => item.id === id) || {};
   if (["Staff day", "Holiday"].includes(event.kind)) {
@@ -1811,8 +1827,11 @@ function showEvent(id) {
   }
   const body = field("Event name", "title", event.title, {required: true})
     + formPair(field("First day", "date", event.date || ui.month, {type: "date", required: true}),
-      field("Last day", "end", event.end || "", {type: "date", hint: "Leave empty for a one-day event."}))
-    + field("Type", "kind", event.kind || "School event", {choices: ["School event", "Closure"]})
+      field("Last day", "end", event.end || event.date || ui.month, {type: "date", min: event.date || ui.month, hint: "Same as the first day for a one-day event."}))
+    + field("Type", "kind", event.kind || "School event", {choices: eventKindChoices(event.kind),
+      hint: "Closure means the school is closed that day. Every other type is an event on a school day."})
+    + `<div class="field" data-other-kind hidden><label for="edit-kind_other">Your own type</label>
+      <input class="input" id="edit-kind_other" name="kind_other" maxlength="40" disabled placeholder="For example: Grade 7 outreach"></div>`
     + field("Calendar audience", "audience", event.audience || eventAudiences[0], {choices: eventAudiences,
       hint: "Choose Teacher and learner for announcements. Both calendars show when school is closed."})
     + field("Teacher notes", "notes", event.notes, {area: true});
@@ -1978,6 +1997,15 @@ const builders = {
   assessments: assessmentPage, start: () => quickStartPage(), reports: reportsPage, data: dataPage, settings: () => settingsPage(),
 };
 
+// The school's badge replaces the planner icon at the top of the sidebar once one is added.
+const badgeSrc = () => state.badge ? `/school-badge?v=${encodeURIComponent(state.badge)}` : "";
+function applyBranding() {
+  const image = document.querySelector("#school-badge"), src = badgeSrc() || "/app-icon.svg";
+  if (image.getAttribute("src") !== src) image.setAttribute("src", src);
+  image.alt = state.badge ? "School badge" : "";
+  document.querySelector("#school-name").textContent = state.school;
+}
+
 async function draw(invalidate = false) {
   const request = ++sequence;
   const day = ui.date;
@@ -1992,6 +2020,7 @@ async function draw(invalidate = false) {
     const routeTab = location.hash.startsWith("#reports/") && page === "reports"
       ? location.hash : location.hash ? `#${page}` : tabHref(homeTab());
     updateNavigation(routeTab);
+    applyBranding();
     if (page === "calendar" || page === "reports" && location.hash!=="#reports" && ui.report === "month") {
       const group = calendarLearner() && ui.calendarClass ? ` · ${ui.calendarClass}` : "";
       document.title = `${calendarTitle()} · ${monthLabel()}${group}`;
@@ -2078,6 +2107,10 @@ async function save(form, remove = false) {
   let {collection, id} = form.dataset;
   let values = remove ? {id, delete: true} : {id, ...Object.fromEntries(new FormData(form))};
   if (collection === "activities") values.teaches = form.querySelector('[name="teaches"]').checked;
+  if (collection === "events" && !remove) {
+    if (values.kind === otherKind) values.kind = (values.kind_other || "").trim();
+    delete values.kind_other;
+  }
   const errorBox = form.querySelector(".form-error");
   errorBox.hidden = true;
   const controls = [...form.querySelectorAll("button")];
@@ -2448,6 +2481,27 @@ async function showFrameworkOffer(group, tellIfNone = false) {
   frameworkGroup = group;
   showEditor({heading: `Add CAPS starter frameworks for ${safe(group)}`, collection: "framework-offer", body, submit: "Add ticked subjects"});
 }
+
+dialog.addEventListener("change", event => {
+  const form = event.target.closest('form[data-collection="events"]');
+  if (!form) return;
+  const {date, end, kind, kind_other: other} = form.elements;
+  if (event.target === date && date.value) {
+    // The last day can never be before the first day, and its picker opens at the first day.
+    // A one-day event stays one day: its last day moves with the first day.
+    const before = date.dataset.before ?? date.defaultValue;
+    end.min = date.value;
+    if (!end.value || end.value < date.value || end.value === before) end.value = date.value;
+    date.dataset.before = date.value;
+  }
+  if (event.target === kind && other) {
+    const own = kind.value === otherKind;
+    other.closest("[data-other-kind]").hidden = !own;
+    other.disabled = !own;
+    other.required = own;
+    if (own) other.focus();
+  }
+});
 
 dialog.addEventListener("change", event => {
   const box = event.target;

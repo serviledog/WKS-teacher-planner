@@ -30,6 +30,22 @@ class EventRanges(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.change('events', {'title': 'Camp', 'date': '2027-02-10', 'end': '2027-02-09', 'kind': 'Closure'})
 
+    def test_event_types_beyond_school_event_keep_school_open(self):
+        self.store.change('events', {'title': 'Grade 7 tour', 'date': '2027-07-26', 'end': '2027-07-28', 'kind': 'tour or excursion'})
+        self.store.change('events', {'title': 'Netball', 'date': '2027-02-10', 'kind': 'Sports match or event'})
+        self.store.change('events', {'title': 'Book week', 'date': '2027-02-11', 'kind': '  Library   week '})
+        planner = self.store.snapshot()
+        kinds = {e['title']: e['kind'] for e in planner.data['events'].values()}
+        self.assertEqual(kinds['Grade 7 tour'], 'Tour or excursion')
+        self.assertEqual(kinds['Book week'], 'Library week')
+        self.assertEqual([planner.non_teaching(d) for d in ('2027-07-26', '2027-02-10', '2027-02-11')], ['', '', ''])
+        self.assertIn('Examinations', planner.public_state()['event_kinds'])
+
+    def test_published_types_and_long_types_are_refused(self):
+        for kind in ('Holiday', 'staff day', 'x' * 41):
+            with self.assertRaises(ValueError):
+                self.store.change('events', {'title': 'Day', 'date': '2027-02-10', 'kind': kind})
+
 
 if __name__ == '__main__':
     unittest.main()

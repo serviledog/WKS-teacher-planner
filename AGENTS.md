@@ -189,3 +189,24 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   `packaging/fetch-linux-toolchain.sh` (standalone Python 3.12 and appimagetool, pinned by SHA-256; a toolchain already in
   `packaging/toolchain/` is kept), checks it with `packaging/linux_smoke_test.py`, builds and checks the Windows ZIP, and
   publishes both with `SHA256SUMS.txt`. Building a release is a rebuild: only when the teacher asks.
+## Event types, school name and badge, app icon (11 December 2026, branch `event-types-icon`)
+
+- Event types: `planner.EVENT_KINDS` are offered in the event form (School event, Assessment or test, Examinations,
+  Tour or excursion, Camp, Sports, Cultural, Meeting, Parents' evening, Staff development, Fundraiser, Service or
+  assembly, Closure) plus "Other (type your own)", which saves the teacher's wording (`event_kind`, up to 40 characters)
+  and offers it again from then on. Only `CLOSED_EVENT_TYPES` (Closure, Holiday, Staff day) close the school
+  (`event_closes`, `eventCloses` in app.js); Holiday and Staff day stay read-only. The Last day picker cannot go
+  before the first day and follows it while the event is one day long.
+- Year at a Glance marks any day with an event or assessment date with one dot (`has-entry`).
+- School name and badge (`planner/branding.py`, table `main.school`): Settings → School name and badge
+  (`#settings/school`), `/api/change/school` {name, badge: base64 | null}, picture served at `/school-badge`
+  (PNG/JPEG/GIF/WebP only, no SVG, under 2 MB). Default name Wartburg Kirchdorf School; first-run setup asks for it.
+  The badge replaces the app icon at the top of the sidebar and heads School-design printed timetables; it is in
+  workspace backups (`school`). `seed['school']` / `seed['badge']` (version tag) are set from it at start.
+- App icon: `planner/web/app-icon.svg` is the source; `packaging/make-icons.sh` writes `app-icon.png`,
+  `wks-staff-planner.png` and `packaging/windows/planner.ico`. `crest.png` is no longer used by default.
+- Linux taskbar: Chrome names an `--app` window from the address's host and path, and on Wayland as
+  `chrome-<host>__<path>-<profile>`. `desktop.py` now opens `/open?key=…` (a stable path; `/open/<key>` still works),
+  and `integration.refresh` writes the matching `StartupWMClass` (X11: `127.0.0.1__open`; Wayland:
+  `chrome-127.0.0.1__open-<last used profile>`) into `~/.local/share/applications/wks-staff-planner.desktop`
+  every time the planner opens, so a pinned taskbar icon lights up instead of a second generic icon appearing.

@@ -57,6 +57,33 @@ ASSESSMENT_PROGRAMME_FIELDS = (
     ('source', 'Assessment source', 320),
 )
 EVENT_TYPES = ('School event', 'Closure', 'Holiday', 'Staff day')
+# Holidays and staff days come from the published calendar and are read-only.
+PUBLISHED_EVENT_TYPES = ('Holiday', 'Staff day')
+# Only these close the school; every other type is an event on a normal school day.
+CLOSED_EVENT_TYPES = ('Closure', 'Holiday', 'Staff day')
+# Types offered in the event form. Teachers may type their own (up to 40 characters).
+EVENT_KINDS = ('School event', 'Assessment or test', 'Examinations', 'Tour or excursion', 'Camp',
+               'Sports match or event', 'Cultural event', 'Meeting', 'Parents\' evening', 'Staff development',
+               'Fundraiser', 'Service or assembly', 'Closure')
+
+
+def event_kind(text):
+    """A teacher's event type: one of the offered types, matched without case, or their own wording."""
+    if not isinstance(text, str):
+        raise ValueError('Choose an event type.')
+    text = ' '.join(text.split())
+    if not text:
+        return 'School event'
+    if len(text) > 40:
+        raise ValueError('Keep the event type to 40 characters.')
+    match = next((kind for kind in (*EVENT_KINDS, *PUBLISHED_EVENT_TYPES) if kind.casefold() == text.casefold()), text)
+    if match in PUBLISHED_EVENT_TYPES:
+        raise ValueError('Holidays and staff days come from the published school calendar. Use Closure instead.')
+    return match
+
+
+def event_closes(event):
+    return event.get('kind') in CLOSED_EVENT_TYPES
 EVENT_AUDIENCES = ('Teacher only', 'Teacher and learner')
 
 
@@ -401,7 +428,7 @@ class Planner:
         parsed = date.fromisoformat(day)
         if parsed.weekday() > 4:
             return 'Weekend'
-        event = next((event for event in self.events(day) if event['kind'] != 'School event'), None)
+        event = next((event for event in self.events(day) if event_closes(event)), None)
         if event:
             return event['title']
         return '' if self.term(day) else 'School break'
@@ -668,6 +695,8 @@ class Planner:
         info['topic_fields'] = TOPIC_FIELDS
         info['topics'] = self.ordered_topics()
         info['events'] = [self.event_details(event) for event in info['events']]
+        info['event_kinds'] = EVENT_KINDS
+        info['badge'] = self.seed.get('badge', '')
         info['timetable'] = self.timetable
         info['duty_periods'] = [self.duty_periods(weekday) for weekday in (0, 4)]
         info['duty_patterns'] = {term: {rotation: [self.duties_for(rotation, day, term) for day in range(5)]
@@ -732,7 +761,7 @@ class Planner:
 
     @staticmethod
     def event_details(event):
-        return {'audience': EVENT_AUDIENCES[0], **event} if event['kind'] in EVENT_TYPES[:2] else event
+        return event if event['kind'] in PUBLISHED_EVENT_TYPES else {'audience': EVENT_AUDIENCES[0], **event}
 
     def reschedule_plans(self, value):
         source_id = value.get('id')
@@ -1195,7 +1224,7 @@ class Planner:
             if last and (date.fromisoformat(last) - date.fromisoformat(first)).days > 92:
                 raise ValueError('An event can last up to three months.')
             record = dict(id=key, title=title, date=first,
-                          kind=choice('kind', EVENT_TYPES[:2]), audience=audience, notes=field('notes'))
+                          kind=event_kind(value.get('kind', '')), audience=audience, notes=field('notes'))
             if last and last != first:
                 record['end'] = last
             return record, False

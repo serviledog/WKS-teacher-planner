@@ -13,7 +13,7 @@ from forms import DAYS, time_range
 from import_review import Review, supplied_values
 from plan_io import import_lesson_plans, label_date, lesson_template, worksheet_records
 import school
-from planner import ASSESSMENT_PROGRAMME_FIELDS, ASSESSMENT_STATUS, DAY_COMMITMENTS, EVENT_AUDIENCES, EVENT_TYPES, LANGUAGE_FIELDS, TOPIC_FIELDS, Planner
+from planner import ASSESSMENT_PROGRAMME_FIELDS, ASSESSMENT_STATUS, DAY_COMMITMENTS, EVENT_AUDIENCES, EVENT_TYPES, PUBLISHED_EVENT_TYPES, event_kind, LANGUAGE_FIELDS, TOPIC_FIELDS, Planner
 
 CLEAR = '[clear]'
 
@@ -114,7 +114,7 @@ def worksheet_help(planner, kind):
     additions = {
         'atp': ('New topics', 'Leave Record ID blank. Choose an activity code from Activity Reference. Term must be 1 to 4. After importing new topics, export saved data to edit their assigned IDs.'),
         'assessments': ('New assessments', 'Leave Record ID blank. Fill title, subject code, term and task type. Leave maximum marks blank if unconfirmed. Suggested timing does not schedule the task. Scheduled and Completed need a start date.'),
-        'calendar': ('Editable events', 'Leave Record ID blank to add an event. Use School event or Closure. Under Calendar audience, use Teacher only or Teacher and learner. A new row with no audience defaults to Teacher only.'),
+        'calendar': ('Editable events', 'Leave Record ID blank to add an event. Type: School event, Closure (school closed), or another type such as Tour or excursion, Sports match or event, Meeting or your own wording. Under Calendar audience, use Teacher only or Teacher and learner. A new row with no audience defaults to Teacher only.'),
         'activities': ('Columns', 'Use Class or Other for Grid, and Yes or No for I teach. A new activity needs a code, name and group. Other activities always count as taught. Use the same code for updates.'),
         'timetable': ('Slots', f'Use an activity code or {CLEAR} to clear an assignment. Import new activity codes first. Week, Day and Slot identify the row. Bell times and fixed activities are reference cells.'),
         'rotation': ('Overrides', 'Enter the Monday and A or B. In Settings, remove a date override if you want it to follow the usual pattern again.'),
@@ -149,7 +149,7 @@ def export_rows(planner, spec, current):
     else:
         for item in planner.data[spec.collection].values():
             if spec.collection == 'events':
-                if item['kind'] in EVENT_TYPES[:2]:
+                if item['kind'] not in PUBLISHED_EVENT_TYPES:
                     yield planner.event_details(item)
             else:
                 yield item
@@ -188,7 +188,7 @@ def dataset_workbook(planner, kind, current, selected_date):
             (f"Term {term['number']}", term['start'], term['end'], 'School term') for term in planner.seed['terms']
         ]
         calendar += [(item['title'], item['date'], '', item['kind'])
-                     for item in planner.data['events'].values() if item['kind'] in EVENT_TYPES[2:]]
+                     for item in planner.data['events'].values() if item['kind'] in PUBLISHED_EVENT_TYPES]
         sheets.append(make_sheet('Calendar Reference', ('Name', 'Start', 'End', 'Type'), calendar, [38, 15, 15, 22]))
     suffix = 'saved' if current else 'template'
     return workbook_bytes(sheets), f'{kind}-{planner.year}-{suffix}.xlsx'
@@ -328,7 +328,7 @@ def prepare_records(planner, spec, rows, file_id, review):
             if 'code' in changes:
                 changes['code'] = changes['code'].upper()
             if collection == 'events' and 'kind' in changes:
-                changes['kind'] = choice_text(changes['kind'], EVENT_TYPES[:2])
+                changes['kind'] = event_kind(changes['kind'])
             if collection in AUTOMATIC_IDS:
                 identity = natural_key(collection, changes)
                 matches = identities.get(identity, []) if identity else []

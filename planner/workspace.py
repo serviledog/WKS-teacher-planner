@@ -4,7 +4,7 @@ from pathlib import Path
 from datetime import datetime
 from contextlib import closing
 from planner import COLLECTIONS,Planner
-import library_store
+import library_store, branding
 
 FORMAT='wks.staff-planner.v1'
 YEARS=('2026','2027')
@@ -21,7 +21,7 @@ def profile(c):
     row=c.execute('SELECT name FROM main.staff WHERE id=1').fetchone()
     return row[0] if row else ''
 def pack(c):
-    return dict(format=FORMAT,teacher=profile(c),years={'2026':capture(c,'prior'),'2027':capture(c,'main')},libraries=library_store.export())
+    return dict(format=FORMAT,teacher=profile(c),school=branding.pack(c),years={'2026':capture(c,'prior'),'2027':capture(c,'main')},libraries=library_store.export())
 def check_name(v):
     if not isinstance(v,str) or not v.strip() or len(v)>100:raise ValueError('Enter a display name of up to 100 characters.')
     return v.strip()
@@ -57,6 +57,7 @@ def validate(doc,server):
                         if item is not None:json.loads(item)
             summary.append(f"{y} · {len(state['plans'])} lesson plans · {len(d['registers'])} classes · {learners} learners")
     except (KeyError,IndexError,TypeError,AttributeError,AssertionError) as e:raise ValueError('The backup is incomplete or contains incompatible data.') from e
+    branding.check_packed(doc.get('school'))
     libraries=doc.get('libraries',[])
     library_store.check_backup(libraries)
     if libraries:summary.append(f'{len(libraries)} imported lesson libraries')
@@ -76,5 +77,6 @@ def restore(server,doc,name):
                 c.execute(f'DELETE FROM {schema}.{table}')
                 c.executemany(f"INSERT INTO {schema}.{table} VALUES ({','.join('?'*n)})",d[table])
         c.execute('INSERT OR REPLACE INTO main.staff VALUES (1,?)',(name,))
+        branding.create(c);branding.restore(c,doc.get('school'))
     library_store.restore(doc.get('libraries',[]))
     return {'ok':True}

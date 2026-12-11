@@ -58,7 +58,7 @@ function ttLegend(rotation,view){
 function schoolGrades(){const grades=[...new Set(myActivities().filter(a=>a.teaches!==false&&a.group).map(a=>String(a.group).match(/^(?:Grade\s*)?(R|\d+)/i)?.[1]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
  return grades.length?(grades.length===1?'Grade ':'Grades ')+grades.slice(0,-1).join(', ')+(grades.length>1?' and ':'')+grades.at(-1):''}
 function schoolHeader(kicker,big,sub){
- return `<header class="school-head"><img src="/crest.png" alt=""><div class="school-head-name"><strong>${safe(state.school)}</strong><span>${safe(sub)}</span></div>
+ return `<header class="school-head">${badgeSrc() ? `<img src="${badgeSrc()}" alt="">` : ""}<div class="school-head-name"><strong>${safe(state.school)}</strong><span>${safe(sub)}</span></div>
   <div class="school-head-right"><small>${safe(kicker)}</small><strong>${safe(big)}</strong></div></header>`}
 function schoolTimetableSheets(rotations,view){
  const label=view==='teacher'?'My teaching timetable':view.startsWith('class:')?'Class timetable':'Class timetable';

@@ -5,7 +5,7 @@ from itertools import zip_longest
 import re
 from unicodedata import category, east_asian_width
 
-from planner import DAY_COMMITMENTS
+from planner import DAY_COMMITMENTS, event_closes
 
 DAYS = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday')
 REGULAR = ((1, 2), (3, 4), (6, 7), (8, 9), (11, 12), (13, 14))
@@ -224,7 +224,7 @@ def weekly_form(planner, week):
         day_key = day['date']
         groups = FRIDAY if index == 4 else REGULAR
         day_note = planner.data['daily'].get(day_key, {})
-        calendar = [item['title'] for item in day['events'] if item['kind'] == 'School event']
+        calendar = [item['title'] for item in day['events'] if not event_closes(item)]
         calendar.extend(assessment_agenda(planner, day_key))
         day_label = {'name': DAYS[index], 'date': format_date(day_key), 'id': day_key, 'closed': day['closed']}
         for page in range(2):

@@ -7,6 +7,7 @@ const settingsMenu = () => [
     ["convert", "File converter", "Turn PDF and Word files into text for an AI chat", "move"],
   ]],
   ["Appearance", [
+    ["school", "School name and badge", "Your school's name and badge, shown in the sidebar and on printed pages", "school"],
     ["theme", "Theme", "Colours, text size, spacing and layout", "sun"],
     ["sidebar", "Sidebar", "Choose and order the pages in the sidebar", "table"],
   ]],
@@ -51,7 +52,7 @@ function settingsPage() {
   if (!key) return settingsHome();
   if (key === "profile") return profilePage();
   const pages = {activities: activityPage, catalogue: teachingPage, theme: themePage, sidebar: navigationSettings,
-    backup: backupPage, install: installPage, updates: updatesPage};
+    backup: backupPage, install: installPage, updates: updatesPage, school: schoolPage};
   return settingsFrame(key, pages[key] ? pages[key]() : `<p class="hint" role="status">Loading…</p>`);
 }
 
@@ -75,6 +76,54 @@ function installPage() {
       WKS Staff Planner shortcut for your account. Do this again after you download a new version.</p>
       <p><button class="button primary" id="install-staff">Add to applications menu</button></p>`);
 }
+
+function schoolPage() {
+  const badge = badgeSrc();
+  return title("School name and badge", "Your school's name appears in the sidebar and on printed plans. Its badge replaces the planner icon at the top of the sidebar and heads printed timetables.")
+    + panel("Your school", `<form id="school-form" class="profile-form">
+      <label class="field">School name<input class="input" name="school" required maxlength="100" value="${safe(state.school)}"></label>
+      <div class="school-badge-row"><span class="school-badge-preview">${badge ? `<img src="${badge}" alt="Current school badge">` : `<img src="/app-icon.svg" alt="">`}</span>
+        <p class="hint">${badge ? "This is your school badge." : "No badge yet, so the planner icon is shown."}
+        Choose a PNG, JPEG, GIF or WebP picture under 2 MB. A square picture with a clear or white background looks best.</p></div>
+      <label class="field">${badge ? "Replace the badge" : "Add the school badge"}<input class="input" type="file" name="badge" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+      <div class="actions"><button class="button primary">Save</button>${badge ? '<button type="button" class="button" id="remove-badge">Remove badge</button>' : ""}</div></form>`);
+}
+
+async function saveSchool(form, removeBadge = false) {
+  const record = {name: form.elements.school.value};
+  const file = form.elements.badge.files[0];
+  if (removeBadge) record.badge = null;
+  else if (file) {
+    if (file.size > 2e6) { notify("Choose a badge picture smaller than 2 MB."); return; }
+    record.badge = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("The picture could not be read."));
+      reader.readAsDataURL(file);
+    });
+  }
+  const controls = [...form.querySelectorAll("button")];
+  for (const control of controls) control.disabled = true;
+  try {
+    const result = await api("/api/change/school", record);
+    state.school = result.school;
+    state.badge = result.badge;
+    await draw();
+    notify(removeBadge ? "Badge removed." : "School details saved.");
+  } catch (error) {
+    notify(error.message);
+    for (const control of controls) control.disabled = false;
+  }
+}
+
+app.addEventListener("submit", event => {
+  if (event.target.id !== "school-form") return;
+  event.preventDefault();
+  saveSchool(event.target);
+});
+app.addEventListener("click", event => {
+  if (event.target.id === "remove-badge") saveSchool(event.target.closest("form"), true);
+});
 
 function profilePage() {
   const links = [["settings/activities", "Subjects and classes", "What you teach in each class"], ["timetable", "Timetable", "Your lessons in Week A and Week B"],
