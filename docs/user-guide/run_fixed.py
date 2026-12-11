@@ -10,8 +10,9 @@ class FixedDate(real.date):
     @classmethod
     def today(cls):
         return cls(2027, 2, 2)
-import checklist, lesson_library
+import checklist, lesson_library, library_browser
 checklist.datetime = FixedDateTime
 lesson_library.date = FixedDate
+library_browser.date = FixedDate
 import run
 run.main()

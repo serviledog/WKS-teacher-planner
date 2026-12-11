@@ -22,6 +22,7 @@ const link = file => fs.readFileSync(file, 'utf8').match(/http\S+/)[0];
   if (welcomeLog) {
     await page.goto(link(welcomeLog));
     await step('welcome', async () => page.waitForSelector('#first-run'));
+    await step('setup-look', async () => { await page.fill('#first-run [name=teacher]', 'Ms T. Example'); await page.evaluate(() => setupShow(2)); });
     await context.clearCookies();
   }
   const url = link(log), base = url.replace(/\/open\/.*/, '');
@@ -37,6 +38,15 @@ const link = file => fs.readFileSync(file, 'utf8').match(/http\S+/)[0];
       ['subjects', 'settings/catalogue'], ['theme', 'settings/theme'], ['weeks', 'settings/weeks'], ['sidebar', 'settings/sidebar']])
     await step(name, () => go(hash));
 
+  await step('lesson-library', async () => {
+    await go('library'); await page.selectOption('#lib-subject', {index: 4}); await page.waitForTimeout(900);
+    for (const d of ['.lib-term', '.lib-module']) { const box = page.locator(`details${d}:not([open]) > summary`).first(); if (await box.count()) await box.click(); }
+    await page.locator('[data-lib-open]').nth(2).click();
+  });
+  await step('lesson-library-add', async () => {
+    await go('library'); await page.locator('details.lib-module > summary .lib-tick').nth(5).click(); await page.waitForTimeout(600);
+    await page.getByRole('button', {name: /^Add 2/}).click();
+  });
   await step('lesson-editor', async () => { await go('week'); await page.locator('button.lesson-card.tone-SP-MAT').nth(1).click(); });
   await step('fill', async () => {
     await go('week'); await page.fill('input[type=date]', '2027-02-15'); await page.waitForTimeout(900);

@@ -19,13 +19,14 @@ const paths = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   up: '<path d="m6 15 6-6 6 6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
+  download: '<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>',
   move: '<path d="M4 8h16M4 8l4-4M4 8l4 4m12 4H4m16 0-4-4m4 4-4 4"/>',
   sequence: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M14 6h4v5m-12 3v4h5m-1-3 3 3-3 3"/>',
   chart: '<path d="M4 20h16M7 16v-5m5 5V5m5 11V8"/>',
 };
 
 const pages = {
-  "subject-planner": ["Subject Planner", "sequence"], checklist: ["Checklist", "tasks"],
+  "subject-planner": ["Subject Planner", "sequence"], library: ["Lesson Library", "book"], checklist: ["ATP Checklists", "tasks"],
   week: ["My Week", "week"], weekly: ["Weekly Plan", "table"], daily: ["Daily Planner", "clock"], timetable: ["Timetable", "table"], calendar: ["Calendar", "calendar"],
   curriculum: ["Annual Teaching Plan", "book"], assessments: ["Programme of Assessment", "tasks"],
   "report-year": ["Year at a Glance","calendar"], start: ["Quick start", "start"], learners: ["Learner information","school"], reports: ["Print Centre", "print"], data: ["Import/Export", "move"], settings: ["Settings", "settings"],
@@ -171,13 +172,14 @@ function weekLabel() {
   return `${dateFormat(start, sameMonth ? {day: "numeric"} : {day: "numeric", month: "short"})}–${dateFormat(end, {day: "numeric", month: "long", year: "numeric"})}`;
 }
 
+const planIncomplete = plan => !!plan && !plan.library_ids?.length && !["title", "objectives", "activities", "resources", "assessment", "homework", "exercises"].some(k => String(plan[k] || "").trim());
 function lessonCard(item) {
   const sub=displayCode(item.code);
-  const label = item.assessment_tasks?.map(task => task.title).join(", ") || item.plan?.title || state.topics.find(topic => topic.id === item.plan?.topic)?.title;
+  const label = item.assessment_tasks?.map(task => task.title).join(", ") || item.plan?.title || item.plan?.weekly_topic || state.topics.find(topic => topic.id === item.plan?.topic)?.title;
   return `<button type="button" title="${safe(subjectLabel(item.code))}" class="lesson-card tone-${safe(item.code)}${lessonStatusClass(item.plan)}" data-action="lesson" data-value="${safe(item.id)}">
     <time>${timeRange(item)}</time><strong>${safe(sub)} ${lessonAttention(item.plan)}</strong>${label ? `<small class="plan-preview">${safe(label)}</small>` : ""}<span class="card-detail"><small>${safe(item.group)}</small>
     ${item.plan?.outcome_note && !item.plan.rescheduled_to ? `<small>${safe(item.plan.outcome_note)}</small>` : ""}
-    ${rescheduleMessage(item.plan) ? `<span class="state-word">${safe(rescheduleMessage(item.plan))}</span>` : item.plan ? `<span class="state-word">${safe(item.plan.status)}</span>` : item.moved_from ? '<span class="state-word">Moved</span>' : ""}</span></button>`;
+    ${rescheduleMessage(item.plan) ? `<span class="state-word">${safe(rescheduleMessage(item.plan))}</span>` : item.plan ? `<span class="state-word">${safe(planIncomplete(item.plan) ? "Topic only" : item.plan.status)}</span>` : item.moved_from ? '<span class="state-word">Moved</span>' : ""}</span></button>`;
 }
 
 const dutyLabel = duty => duty.start ? `${timeRange(duty)} · ${duty.label}` : duty.label;
@@ -195,6 +197,7 @@ function weekBoard() {
     let schedule = dayTimeline(day).map(item => {
       if (item.kind === "lesson") return lessonCard(item);
       if (item.kind === "duty") return `<span class="fixed-entry">${safe(dutyLabel(item))} · ${safe(item.name)}</span>`;
+      if (lookName() === "school" && ttBand(item.name)) return `<span class="week-band">${ttBandLabel(item.name)}</span>`;
       return item.name.includes("Assembly") ? `<span class="fixed-entry">${timeRange(item)} · ${safe(item.name)}</span>` : "";
     }).join("");
     if (day.closed) schedule = `<span class="empty-day">${safe(day.closed)}</span>${day.closed !== "School break" && lessons.length
@@ -278,7 +281,9 @@ function timetablePage() {
     <section class="panel"><div class="panel-title"><div class="actions">
       ${chips("Rotation week", "rotation", [["A", "Week A"], ["B", "Week B"]], ui.rotation)}
       ${chips("Timetable view", "timetable", cycleViews(), ui.timetable)}
-    </div></div>${state.form_bells
+    </div></div>${state.form_bells && lookName() === "school"
+      ? `<div class="school-screen" aria-label="Timetable for Week ${ui.rotation}">${ttLegend(ui.rotation, ui.timetable)}${schoolGrid(ui.rotation, ui.timetable)}</div>`
+      : state.form_bells
       ? `<div class="sheet-scroll timetable-form-screen" tabindex="0" aria-label="Timetable for Week ${ui.rotation}">${timetableForm(ui.rotation, ui.timetable)}</div>`
       : `<div class="board">${pattern}</div>`}</section>
     ${ui.timetable === "teacher" ? recurringDuties(ui.rotation) : ""}
@@ -802,7 +807,8 @@ function printOptions(kind) {
     body: field("Print scope","scope",modes[0][0],{choices:modes}) +
       '<div data-print-field="term">'+field("Term","term",termOn(ui.date)?.number || 1,{choices:termOptions()})+'</div>' +
       '<div data-print-field="date">'+field("Date","from",ui.date,{type:"date"})+'</div>' +
-      '<div data-print-field="range">'+field("Through (inclusive)","through",ui.date,{type:"date"})+'</div>'});
+      '<div data-print-field="range">'+field("Through (inclusive)","through",ui.date,{type:"date"})+'</div>' +
+      field("Design","design",ui.printDesign || lookName(),{choices:[["school","School timetable design"],["flat","Flat design"]]})});
   const f=dialog.querySelector("form");
   f.dataset.kind=kind;
   const sync=()=>{const mode=f.elements.scope.value;
@@ -894,12 +900,14 @@ async function printBatch(f) {
       else {
         const days=mode==="day"?[w.days.find(d=>d.date===start)||{date:start,closed:"Weekend",items:[],events:state.events.filter(e=>eventOn(e,start))}]:w.days;
         for(const d of days) if(d.date>=start && d.date<=end && (mode==="day"||!d.closed))
-          pages.push('<section class="batch-day">'+paperHeader("Daily lesson plan",dateFormat(d.date,fullDate)+" · Week "+w.rotation)+reportDaily(d)+'</section>');
+          pages.push(f.elements.design?.value==="school"
+            ? '<section class="batch-day">'+schoolHeader(("Daily lesson plan"+(w.term?" · Term "+w.term+" · Week "+w.week_number:"")+" · Week "+w.rotation).toUpperCase(),dateFormat(d.date,{weekday:"long",day:"numeric",month:"short"}),[state.teacher,state.year].join(" · "))+reportDaily(d)+'</section>'
+            : '<section class="batch-day">'+paperHeader("Daily lesson plan",dateFormat(d.date,fullDate)+" · Week "+w.rotation)+reportDaily(d)+'</section>');
       }
     }
     if(!pages.length) throw Error("There are no teaching days in this selection.");
     root=document.createElement("article");
-    root.id="batch-print";root.className="report paper-portrait"+(weekly?" weekly-preview-report":"");
+    root.id="batch-print";root.className="report paper-portrait"+(weekly?" weekly-preview-report":"")+(!weekly&&f.elements.design?.value==="school"?" school-print":"");
     root.innerHTML=weekly?'<div class="weekly-spread">'+pages.join("")+'</div>':pages.join("");
     document.body.append(root);dialog.close();
     window.addEventListener("afterprint",()=>root.remove(),{once:true});paintSubjects(root);window.print();
@@ -918,6 +926,7 @@ function weeklyPage() {
 function reportTimetable() {
   const rotations = ui.printRotation === "both" ? ["A", "B"] : [ui.printRotation];
   const view = cycleViews().find(([key]) => key === ui.printView)[1];
+  if (state.form_bells && (ui.printDesign || lookName()) === "school") return schoolTimetableSheets(rotations, ui.printView);
   if (state.form_bells) return rotations.map(rotation => `<section class="paper-cycle">
     ${paperHeader(`${view} — Week ${rotation}`, "")}
     <div class="sheet-scroll">${timetableForm(rotation, ui.printView)}</div>
@@ -1047,7 +1056,7 @@ function reportsPage() {
   const specs = {
     daily: [reportDaily, dailyContext, dateField(), "portrait", dateButtons("day")],
     weekly: [weeklyPreview, `${weekLabel()} · Week ${week.rotation}`, "", week.form ? "portrait" : "landscape"],
-    timetable: [reportTimetable, "", selector("Timetable view", "printView", cycleViews(), ui.printView)
+    timetable: [reportTimetable, "", selector("Design", "printDesign", [["school", "School timetable design"], ["flat", "Flat design"]], ui.printDesign || lookName()) + selector("Timetable view", "printView", cycleViews(), ui.printView)
       + selector("Rotation to print", "printRotation", [["both", "Weeks A and B"], ["A", "Week A"], ["B", "Week B"]], ui.printRotation), "landscape"],
     month: [reportMonth, "", calendarControls() + monthPicker(), "landscape", monthButtons()],
     year: [reportYear, String(state.year), "", "landscape"],
@@ -1075,7 +1084,7 @@ function reportsPage() {
     <div class="reports-actions actions">${actions}</div>
     ${filters || paging ? `<div class="reports-filters actions">${filters || ""}${paging ? `<div class="actions">${paging}</div>` : ""}</div>` : ""}
     </header>${view === "weekly" ? weeklyToolbar() : ""}
-    <article class="report paper-${orientation}${view === "year" ? " year-overview" : view === "curriculum" ? " atp-sheet" : view === "weekly" && week.form ? " weekly-preview-report" : ""}" id="print-report">
+    <article class="report paper-${orientation}${view === "timetable" && (ui.printDesign || lookName()) === "school" && state.form_bells ? " school-print" : ""}${view === "year" ? " year-overview" : view === "curriculum" ? " atp-sheet" : view === "weekly" && week.form ? " weekly-preview-report" : ""}" id="print-report">
       ${header}${builder()}</article>`;
 }
 
@@ -1083,7 +1092,7 @@ function reportsPage() {
 Object.assign(paths,{learn:'<circle cx="10" cy="7" r="3"/><path d="M3 20v-3a7 7 0 0 1 14 0v3M18 6l3 2-3 2"/>',spread:'<path d="M2 4h9v16H2zM13 4h9v16h-9zM4 8h5m6 0h5"/>',yeargrid:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18m-18 5h18M9 4v16m6-16v16"/>'});
 pages.learners[1]="learn";pages.weekly[1]="spread";pages["report-year"][1]="yeargrid";
 const tabLabels = pages;
-const navSections={'subject-planner':'Plan your day',checklist:'Plan your day',week:'Plan your day',daily:'Plan your day',weekly:'Plan your day',timetable:'Plan your day',calendar:'School year','report-year':'School year',curriculum:'School year',assessments:'School year',start:'Workspace',learners:'Workspace',reports:'Workspace',data:'Workspace',settings:'Workspace'};
+const navSections={'subject-planner':'Plan your day',library:'Plan your day',checklist:'Plan your day',week:'Plan your day',daily:'Plan your day',weekly:'Plan your day',timetable:'Plan your day',calendar:'School year','report-year':'School year',curriculum:'School year',assessments:'School year',start:'Workspace',learners:'Workspace',reports:'Workspace',data:'Workspace',settings:'Workspace'};
 const tabHref = key => key === "report-year" ? "#report-year" : key.startsWith("report-") ? `#reports/${key.slice(7)}` : `#${key}`;
 
 function defaultTabs() {
@@ -1236,6 +1245,7 @@ async function saveNavigation(form) {
 
 const themeKey = "teacher-planner-theme";
 const themeOptions = {
+  look: ["Look", {school: "School timetable", flat: "Flat"}],
   mode: ["Appearance", {system: "Follow system", light: "Light", dark: "Dark"}],
   font: ["Font family", {default: "Default", sans: "System sans-serif", serif: "Serif", mono: "Monospace"}],
   size: ["Font size", {14: "14 px", 16: "16 px", 18: "18 px", 20: "20 px", 22: "22 px"}],
@@ -1248,7 +1258,7 @@ const themeOptions = {
   navigation: ["Navigation layout", {side: "Sidebar", top: "Across the top"}],
   corners: ["Panel corners", {square: "Square", standard: "Rounded", soft: "Extra rounded"}],
 };
-const themeDefaults = {mode: "system", font: "default", size: "16", scale: "100",
+const themeDefaults = {look: "school", mode: "system", font: "default", size: "16", scale: "100",
   density: "normal", width: "standard", navigation: "side", corners: "standard"};
 const themeColours = {accent: "Accent", canvas: "Page background", paper: "Panel background",
   ink: "Text", muted: "Secondary text", sidebar: "Navigation"};
@@ -1396,7 +1406,12 @@ function paletteLibrary() {
     `<button type="button" class="theme-card style-card" data-style-card="${name}" aria-pressed="${name === style}">
       <span class="style-preview" data-style-font="${values.font}" data-style-corners="${values.corners}" data-style-density="${values.density}"><b></b><span>Aa</span><i></i><i></i></span>
       <strong>${name}</strong><small>${note}</small></button>`).join("");
-  return `<fieldset><legend>Choose colours</legend><div class="theme-cards">${cards}</div></fieldset>
+  const sw = ["#1d2b5c", "#2e7d32", "#ad1457", "#1f5fa8", "#2e7d32", "#6a3d9a", "#00838f", "#ad1457"];
+  const looks = [["school", "School timetable", "Soft subject colours with a coloured edge and navy headings, like the printed school timetable."],
+    ["flat", "Flat", "Solid subject colours, the planner’s original look."]].map(([key, name, note]) =>
+    `<button type="button" class="look-card" data-look-card="${key}" aria-pressed="${lookName() === key}"><span class="look-preview is-${key}">${sw.map(c => `<i data-colour="${c}"></i>`).join("")}</span><strong>${name}</strong><small>${note}</small></button>`).join("");
+  return `<fieldset><legend>Choose a look</legend><p class="hint">How lessons appear in My Week, the Daily Planner and the Timetable. Printing can use either design.</p><div class="look-cards">${looks}</div></fieldset>
+  <fieldset><legend>Choose colours</legend><div class="theme-cards">${cards}</div></fieldset>
   <fieldset><legend>Choose a style</legend><div class="theme-cards">${styles}</div></fieldset>
   <fieldset><legend>Your own palettes</legend>
     <div class="theme-fields palette-library">
@@ -1958,7 +1973,7 @@ function showReattach(id) {
 }
 
 const builders = {
-  "subject-planner": () => subjectPlannerPage(), checklist: () => checklistPage(),
+  "subject-planner": () => subjectPlannerPage(), library: () => lessonLibraryPage(), checklist: () => checklistPage(),
   "report-year": yearPage, learners: registerPage, week: weekPage, weekly: weeklyPage, daily: dailyPage, timetable: timetablePage, calendar: calendarPage, curriculum: curriculumPage,
   assessments: assessmentPage, start: () => quickStartPage(), reports: reportsPage, data: dataPage, settings: () => settingsPage(),
 };
@@ -1995,6 +2010,7 @@ async function draw(invalidate = false) {
     if(["curriculum","assessments","timetable","daily","weekly"].includes(page)&&!state.subjects.length&&!timetableDraft){const h=app.querySelector(".page-title,.weekly-screen-header,.weekly-screen-title");if(h){h.insertAdjacentHTML("afterend",prerequisites());for(const b of h.querySelectorAll('[data-action="topic"],[data-action="assessment"]'))b.disabled=true}}
     if(page==="subject-planner")await loadSubjectPlanner();
     if(page==="checklist")await loadChecklist();
+    if(page==="library")await loadLessonLibrary();
     paintSubjects();updateWeeklyZoom();
   } catch (error) {
     if (request === sequence) showFailure(error);
@@ -2242,6 +2258,15 @@ document.addEventListener("change", async event => {
 });
 
 app.addEventListener("click", async event => {
+  const lookCard = event.target.closest("[data-look-card]");
+  if (lookCard) {
+    theme = {...theme, look: lookCard.dataset.lookCard};
+    storeTheme();
+    const control = lookCard.form?.elements.namedItem("look");
+    if (control) control.value = theme.look;
+    for (const other of document.querySelectorAll("[data-look-card]")) other.setAttribute("aria-pressed", String(other === lookCard));
+    return;
+  }
   const card = event.target.closest("[data-theme-card]");
   if (card) applyPalette(card.form, themePresets[card.dataset.themeCard]);
   const styleCard = event.target.closest("[data-style-card]");

@@ -64,6 +64,9 @@ and Grade 6 Natural Sciences and Technology. They follow the year plans lesson f
    - `~/.local/bin/WKS-Staff-Planner-x86_64.AppImage`;
    - `outputs/WKS Staff Planner/`, with `planner/web/Start-here.html` if the guide changed.
 
+Since 10 December the planner can also update itself: Settings → Updates installs the newest release published by the
+"Publish a release" workflow (see AGENTS.md, Updates).
+
 ## GitHub
 
 Private repository `serviledog/WKS-teacher-planner`, branch `main`. The teacher's computer pushes with a

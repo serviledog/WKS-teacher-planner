@@ -8,8 +8,9 @@ import errno
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
-import lesson_library, library_store, converter, data_admin, lesson_fill, timetable_change, checklist, weeks_change
-import catalogue, workspace, secrets, hmac, time, threading, integration
+import lesson_library, library_browser, library_store, converter, data_admin, lesson_fill, timetable_change, checklist, weeks_change
+import catalogue, workspace, secrets, hmac, time, threading, integration, updates
+from version import VERSION
 from http.cookies import SimpleCookie, CookieError
 import os
 from contextlib import closing
@@ -43,6 +44,9 @@ STATIC = {
     '/timetable-change.js': ('timetable-change.js','text/javascript; charset=utf-8'),
     '/settings.js': ('settings.js','text/javascript; charset=utf-8'),
     '/start.js': ('start.js','text/javascript; charset=utf-8'),
+    '/library.js': ('library.js','text/javascript; charset=utf-8'),
+    '/look.js': ('look.js','text/javascript; charset=utf-8'),
+    '/look.css': ('look.css','text/css; charset=utf-8'),
     '/crest.png': ('crest.png','image/png'),
     '/app.css': ('app.css', 'text/css; charset=utf-8'),
     '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
@@ -122,6 +126,12 @@ class Handler(BaseHTTPRequestHandler):
                     self.reply(200,self.active_store().history(conn,int(query.get('id',[0])[0]),query.get('lesson',[''])[0]))
             elif url.path == '/api/subject-planner':
                 self.reply(200,lesson_library.overview(self.active_store(),query.get('code',[''])[0],int(query.get('term',['1'])[0])))
+            elif url.path == '/api/library-browser':
+                self.reply(200,library_browser.overview(self.active_store(),query.get('id',[''])[0]))
+            elif url.path == '/api/updates':
+                self.reply(200, {'current': VERSION, **updates.status()})
+            elif url.path == '/api/updates/check':
+                self.reply(200, updates.check())
             elif url.path == '/api/weeks':
                 self.reply(200,weeks_change.overview(self.active_store().snapshot()))
             elif url.path == '/api/checklist':
@@ -155,6 +165,7 @@ class Handler(BaseHTTPRequestHandler):
                 state['data_catalog'] = data_catalog()
                 state['frameworks'] = frameworks.catalogue()
                 state['windows'] = os.name == 'nt'
+                state['version'] = VERSION
                 self.reply(200, state)
             elif url.path == '/api/week':
                 day = query.get('date', [self.active_store().seed['default_date']])[0]
@@ -258,8 +269,16 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,weeks_change.preview(self.active_store(),record));return
             if route=='/api/change/weeks-apply':
                 self.reply(200,weeks_change.apply(self.active_store(),record));return
+            if route=='/api/change/library-edit':
+                self.reply(200,library_browser.save_edit(self.active_store(),record));return
+            if route=='/api/change/library-add-preview':
+                self.reply(200,library_browser.add_preview(self.active_store(),record));return
+            if route=='/api/change/library-add-apply':
+                self.reply(200,library_browser.add_apply(self.active_store(),record));return
             if route=='/api/change/checklist':
                 self.reply(200,checklist.save(self.active_store(),record));return
+            if route=='/api/change/subject-topic':
+                self.reply(200,lesson_library.set_topic(self.active_store(),record));return
             if route=='/api/change/subject-hold':
                 self.reply(200,lesson_library.set_held(self.active_store(),record));return
             if route=='/api/change/teaching-choices':
@@ -270,6 +289,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,{'ok':True});return
             if route=='/api/change/quit':
                 self.reply(200,{'ok':True});threading.Thread(target=self.server.shutdown,daemon=True).start();return
+            if route=='/api/change/update-install':
+                self.reply(200,updates.start());return
+            if route=='/api/change/update-restart':
+                self.reply(200,updates.restart(self.server));return
             if route=='/api/change/install-launcher':
                 self.reply(200,integration.install(ROOT));return
             if route in ('/api/change/check-workspace','/api/change/restore-workspace'):

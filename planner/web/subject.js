@@ -16,48 +16,74 @@ function spStatus(x){
  if(x.plan?.moved_to)return ['moved','Moved to '+dateFormat(x.plan.moved_to)];
  if(x.plan?.status==='Taught')return ['taught','Taught'];
  if(x.plan?.status==='Partly taught')return ['partly','Partly taught'];
+ if(x.plan?.incomplete)return ['incomplete','Topic chosen'];
  if(x.plan)return ['planned','Planned'];
  if(x.buffer)return ['catchup','Catch-up week'];
  return ['empty','Not planned'];
 }
+function spModule(d,id){return d.modules.find(m=>m.id===id)}
+function spLessonChoice(x,d){
+ const m=spModule(d,x.plan?.module),sec=m?.sections.find(s=>s.id===x.plan?.section);
+ const used=new Set(d.periods.flatMap(p=>p.plan&&!p.plan.incomplete?p.plan.library.map(l=>l.number):[]).filter(Boolean));
+ const label=l=>`${l.number?l.number+' · ':''}${l.title}${l.edited?' (edited)':''}${used.has(l.number)?' · already planned':''}`;
+ const groups=(sec?[{title:sec.title,lessons:sec.lessons}]:(m?m.sections:d.modules.flatMap(x=>x.sections))).filter(g=>g.lessons.length);
+ const lib=d.modules.length?groups.map(g=>`<optgroup label="${safe(g.title)}">${options(g.lessons.map(l=>[l.id,label(l)]),'')}</optgroup>`).join(''):'';
+ return `<select class="input sp-pick" data-sp-pick="${safe(x.id)}" aria-label="Lesson for ${safe(x.date)}"><option value="">${d.modules.length?'Choose a library lesson or plan your own…':'Plan this lesson…'}</option>${lib}<option value="__own">✎ Plan my own lesson${sec?' on this sub-topic':''}</option></select>`;
+}
 function spRow(x,d){
  const [kind,label]=spStatus(x),past=x.date<d.today,when=dateFormat(x.date,{weekday:'short',day:'numeric',month:'short'});
- const lib=x.plan?.library?.length?`<small>Library lesson ${x.plan.library.map(l=>l.number?l.number:'').filter(Boolean).join(', ')}${x.plan.library.length===1&&x.plan.library[0].title!==x.plan.title?' · '+safe(x.plan.library[0].title):''}</small>`:'';
+ const plan=x.plan,full=plan&&!plan.incomplete,open=!x.held&&!plan?.moved_to;
  const tasks=x.assessments.map(a=>`<span class="sp-task">${safe(a)}</span>`).join('');
+ const m=spModule(d,plan?.module);
+ let topic='',sub='';
+ if(open&&!x.assessments.length||full){
+  if(d.modules.length){
+   topic=`<select class="input sp-topic" data-sp-topic="${safe(x.id)}" aria-label="Topic"><option value="">Topic</option>${options(d.modules.map(m=>[m.id,m.title]),plan?.module||'')}</select>`;
+   sub=`<select class="input sp-topic" data-sp-section="${safe(x.id)}" aria-label="Sub-topic"${m?'':' disabled'}><option value="">Sub-topic</option>${m?options(m.sections.map(s=>[s.id,s.title]),plan?.section||''):''}</select>`;
+  } else if(d.topics.length){
+   topic=`<select class="input sp-topic" data-sp-atp="${safe(x.id)}" aria-label="Topic"><option value="">Topic</option>${options(d.topics.map(t=>[t.id,t.title]),plan?.topic||'')}</select>`;
+  }
+ }
+ let lesson='';
+ if(full)lesson=`<span class="sp-title">${safe(plan.title||'Untitled plan')}</span>${plan.library?.length?`<small>Library lesson ${plan.library.map(l=>l.number||'').filter(Boolean).join(', ')}</small>`:''}`;
+ else if(open&&!x.assessments.length)lesson=spLessonChoice(x,d);
+ lesson+=tasks;
  const acts=[];
  if(!x.held){
-  acts.push(`<button class="button" data-sp="open" data-id="${safe(x.id)}">${x.plan?'Open':'Plan'}</button>`);
-  if(x.plan&&!x.plan.moved_to&&x.plan.status!=='Taught'){
+  if(full)acts.push(`<button class="button" data-sp="open" data-id="${safe(x.id)}">Open</button>`);
+  if(x.assessments.length&&!plan)acts.push(`<button class="button" data-sp="open" data-id="${safe(x.id)}">Plan</button>`);
+  if(full&&!plan.moved_to&&plan.status!=='Taught'){
    if(x.date<=d.today)acts.push(`<button class="button" data-sp="taught" data-id="${safe(x.id)}">Taught</button>`);
    acts.push(`<button class="button" data-sp="missed" data-id="${safe(x.id)}" title="This lesson did not happen: it and the planned lessons after it move on by one period">Not taught</button>`);
   }
-  if(!x.plan&&!x.assessments.length)acts.push(`<button class="button text" data-sp="hold" data-id="${safe(x.id)}" title="No teaching in this period, for example an outing. Filling and moving lessons skip it.">Hold</button>`);
+  if(!full&&!x.assessments.length)acts.push(`<button class="button text" data-sp="hold" data-id="${safe(x.id)}" title="No teaching in this period, for example an outing. Filling and moving lessons skip it.">Hold</button>`);
  } else acts.push(`<button class="button text" data-sp="release" data-id="${safe(x.id)}">Release</button>`);
  return `<tr class="sp-${kind}${past?' sp-past':''}${x.date===d.today?' sp-today':''}"><td class="sp-when"><strong>${when}</strong><small>${x.start}–${x.end}</small></td>
-  <td><span class="sp-state sp-state-${kind}">${label}</span>${x.plan&&!x.held?`<span class="sp-title">${safe(x.plan.title||'Untitled plan')}</span>`:''}${lib}${tasks}</td>
-  <td class="sp-actions">${acts.join('')}</td></tr>`;
+  <td class="sp-cell">${topic}</td><td class="sp-cell">${sub}</td><td class="sp-lesson">${lesson}</td>
+  <td><span class="sp-state sp-state-${kind}">${label}</span></td><td class="sp-actions">${acts.join('')}</td></tr>`;
 }
 function renderSubjectPlanner(){
  if(ui.page!=='subject-planner'||!subjectData)return;
  const d=subjectData,term=d.term;
  if(!d.code){app.innerHTML=title('Subject Planner',subjectIntro)+'<section class="panel panel-body"><h2>No classes to show yet</h2><p>Subjects you teach appear here once they are on your timetable.</p><div class="actions"><a class="button primary" href="#timetable">Timetable</a></div></section>';return}
  const ps=d.periods,count=f=>ps.filter(f).length;
- const taught=count(x=>x.plan?.status==='Taught'),planned=count(x=>x.plan&&!x.plan.moved_to&&x.plan.status!=='Taught'&&!x.held),held=count(x=>x.held);
- const open=count(x=>!x.plan&&!x.held&&x.date>=d.today);
+ const taught=count(x=>x.plan?.status==='Taught'),planned=count(x=>x.plan&&!x.plan.incomplete&&!x.plan.moved_to&&x.plan.status!=='Taught'&&!x.held),held=count(x=>x.held);
+ const open=count(x=>(!x.plan||x.plan.incomplete)&&!x.held&&x.date>=d.today);
  const lib=d.library;
  const pace=lib?(lib.remaining===0?`All ${lib.lessons} library lessons for this term are planned.`
    :lib.remaining<=lib.free?`${lib.remaining} library lesson${lib.remaining===1?'':'s'} still to plan, and ${lib.free} free period${lib.free===1?'':'s'} left before the catch-up week. Next: <strong>${safe(lib.next)}</strong>.`
    :`${lib.remaining} library lessons still to plan, but only ${lib.free} free period${lib.free===1?'':'s'} left before the catch-up week. ${lib.remaining-lib.free} will not fit: use the catch-up week, or skip or shorten lessons. Next: <strong>${safe(lib.next)}</strong>.`):'';
  const weeks=[...new Set(ps.map(x=>x.week))];
  const body=weeks.map(w=>{const rows=ps.filter(x=>x.week===w),first=rows[0],last=rows.at(-1),now=rows.some(x=>x.date===d.today)||(d.today>=first.date&&d.today<=last.date);
-  return `<tbody class="sp-week${now?' sp-now':''}"><tr class="sp-week-head"><th colspan="3">Week ${w} (Week ${first.rotation}) · ${dateFormat(first.date)}${last.date!==first.date?' – '+dateFormat(last.date):''}${now?' · this week':''}</th></tr>${rows.map(x=>spRow(x,d)).join('')}</tbody>`}).join('');
- app.innerHTML=title('Subject Planner',subjectIntro,(lib?fillTermButton(d,term):'')+checklistLink()+'<a class="button" href="#settings/libraries">Lesson libraries</a>')+
+  return `<tbody class="sp-week${now?' sp-now':''}"><tr class="sp-week-head"><th colspan="6">Week ${w} (Week ${first.rotation}) · ${dateFormat(first.date)}${last.date!==first.date?' – '+dateFormat(last.date):''}${now?' · this week':''}</th></tr>${rows.map(x=>spRow(x,d)).join('')}</tbody>`}).join('');
+ app.innerHTML=title('Subject Planner',subjectIntro,checklistLink()+'<a class="button" href="#library">Lesson Library</a>'+(lib?fillTermButton(d,term).replace('button primary','button'):''))+
  `<div class="panel panel-body sp-controls"><label>Class and subject<select class="input" id="sp-subject">${options(d.subjects.map(a=>[a.code,a.group+' · '+a.name]),d.code)}</select></label>
    <div class="chips" role="group" aria-label="Term">${[1,2,3,4].map(n=>`<button type="button" data-sp="term" data-value="${n}" aria-pressed="${n===term}">Term ${n}</button>`).join('')}</div></div>
   <section class="panel panel-body sp-summary"><p><strong>${ps.length} periods</strong> in Term ${term} (${dateFormat(d.start)} – ${dateFormat(d.end)}) · ${taught} taught · ${planned} planned · ${open} not yet planned${held?` · ${held} held`:''}</p>
    ${lib?`<p>${pace}</p>`:'<p class="hint">No lesson library matches this class, so plans are written in the lesson editor. A library can be added under Lesson libraries.</p>'}
-   <p class="hint">If a lesson does not happen, choose <strong>Not taught</strong>: it and the planned lessons after it move on by one period. Hold a period when there will be no teaching, for example an outing.</p></section>
-  <section class="panel"><table class="sp-table">${body||'<tbody><tr><td>No lessons for this class in this term.</td></tr></tbody>'}</table></section>`;
+   <p class="hint">Choose a topic and sub-topic for each period, then a library lesson or <strong>Plan my own lesson</strong>. If a lesson does not happen, choose <strong>Not taught</strong>: it and the planned lessons after it move on by one period. Hold a period when there will be no teaching, for example an outing.</p></section>
+  <section class="panel sp-wrap"><table class="sp-table"><colgroup><col class="sp-c-when"><col class="sp-c-topic"><col class="sp-c-sub"><col><col class="sp-c-state"><col class="sp-c-acts"></colgroup>
+   <thead><tr class="sp-head"><th>Period</th><th>Topic</th><th>Sub-topic</th><th>Lesson</th><th>Status</th><th></th></tr></thead>${body||'<tbody><tr><td colspan="6">No lessons for this class in this term.</td></tr></tbody>'}</table></section>`;
  paintSubjects();
  app.querySelector('.sp-now')?.scrollIntoView({block:'start'});
 }
@@ -76,6 +102,22 @@ async function subjectAction(a,id){
   notify('Lessons moved on by one period.');return loadSubjectPlanner();
  }
 }
+app.addEventListener('change',async e=>{const t=e.target;if(ui.page!=='subject-planner'||!subjectData)return;
+ const d=subjectData,id=t.dataset.spTopic||t.dataset.spSection||t.dataset.spAtp||t.dataset.spPick;if(!id)return;const x=d.periods.find(p=>p.id===id);if(!x)return;
+ const y=window.scrollY;t.disabled=true;
+ try{
+  if(t.dataset.spTopic)await api('/api/change/subject-topic',{code:d.code,term:d.term,id,module:t.value,section:''});
+  else if(t.dataset.spSection)await api('/api/change/subject-topic',{code:d.code,term:d.term,id,module:x.plan?.module||'',section:t.value});
+  else if(t.dataset.spAtp)await api('/api/change/subject-topic',{code:d.code,term:d.term,id,topic:t.value});
+  else if(t.value==='__own'){t.value='';t.disabled=false;return editSubjectPeriod(id)}
+  else if(t.value){
+   if(x.buffer&&!confirm('This period is in the catch-up week. Use it for this lesson?')){t.value='';t.disabled=false;return}
+   const req={code:d.code,term:d.term,template_ids:[t.value],slots:[id],mode:'load',allow_replace:!!x.plan,allow_buffer:true,allow_overrun:true,allow_conditional:true};
+   const preview=await api('/api/change/library-preview',req);
+   await api('/api/change/library-apply',{request:req,receipt:preview.receipt});notify('Lesson added. Undo is in History.');
+  }
+  await loadSubjectPlanner();window.scrollTo(0,y);
+ }catch(error){t.disabled=false;notify(error.message)}});
 app.addEventListener('change',async e=>{if(e.target.id!=='sp-subject')return;subjectPrefs.code=e.target.value;rememberSubject();try{await loadSubjectPlanner()}catch(error){notify(error.message)}});
 app.addEventListener('click',async e=>{const b=e.target.closest('[data-sp]');if(!b)return;try{
  if(b.dataset.sp==='term'){subjectPrefs.term=Number(b.dataset.value);rememberSubject();return await loadSubjectPlanner()}
