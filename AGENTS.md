@@ -286,7 +286,7 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   timetable file, and from the profile page): pick your name; only your files are shown and ticked (your classes and
   subjects from the timetable file and the workspace), "Show all available files" shows the rest. Preview
   (`pack-preview`) then Add (`pack-apply` with each file's receipt). Datasets go through `import_dataset` using each
-  row's default (never overwrite); class lists add only registers that are missing or empty (one History entry);
+  row's default (never overwrite); class lists add missing classes and learners and fill empty cells (one History entry);
   libraries through `library_store.review/install`; the timetable file through `school-timetable` (own timetable unchanged).
 - Make a school pack (`#settings/admin`, also the hidden "School admin" sidebar tab): ticks for what this planner holds
   plus uploaded files; `pack-make` returns the zip. Grades 1-9 only, like the timetable file.
