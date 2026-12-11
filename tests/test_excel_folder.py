@@ -44,5 +44,31 @@ class ExcelCopies(unittest.TestCase):
         self.assertTrue(s.call('/api/data')['excel']['updated'])
 
 
+class LibraryWidths(unittest.TestCase):
+    def test_teacher_widths_are_kept_for_every_library(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'planner'))
+        import excel_folder as ef
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        data = Path(folder.name)
+        libraries = data / FOLDER / 'Lesson libraries'
+        libraries.mkdir(parents=True)
+        doc = {'id': 'TEC7-X', 'title': 'Technology', 'lessons': [{'id': 'L1', 'title': 'Levers', 'term': 1}]}
+        other = {'id': 'MAT7-X', 'title': 'Maths', 'lessons': []}
+        (libraries / 'a.xlsx').write_bytes(ef.library_workbook(doc))
+        (libraries / 'b.xlsx').write_bytes(ef.library_workbook(other))
+        self.assertEqual(ef.library_widths(libraries, data), ef.DEFAULT_LIBRARY_WIDTHS)
+        self.assertFalse((data / ef.LIBRARY_WIDTHS_FILE).exists())
+        mine = [12.5] * len(ef.DEFAULT_LIBRARY_WIDTHS)
+        time.sleep(0.05)
+        (libraries / 'a.xlsx').write_bytes(ef.library_workbook(doc, mine))  # as if saved from Excel
+        self.assertEqual(ef.library_widths(libraries, data), mine)
+        self.assertEqual(ef.workbook_widths(libraries / 'a.xlsx'), mine)
+        # Rewritten with the teacher's widths, the other library keeps them; an old default copy does not undo them.
+        (libraries / 'b.xlsx').write_bytes(ef.library_workbook(other, mine))
+        self.assertEqual(ef.library_widths(libraries, data), mine)
+        self.assertEqual(ef.workbook_widths(libraries / 'b.xlsx'), mine)
+
+
 if __name__ == '__main__':
     unittest.main()

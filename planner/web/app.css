@@ -254,7 +254,7 @@ dialog::backdrop { background: #0f2c29a3; }
   h3 { break-after: avoid; }
   .report .tag { font-size: 8pt; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  @page { margin: 13mm; }
+  @page { size: A4 portrait; margin: 13mm; }
 }
 
 .year-report { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, .32fr); align-items: start; gap: 18px; }
@@ -284,7 +284,9 @@ dialog::backdrop { background: #0f2c29a3; }
   .mini-year { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media print {
-  .mini-year { gap: 10px; }
+  .mini-year { gap: 10px 14px; }
+  .year-overview .mini-grid { font-size: 8.4pt; line-height: 1.9; }
+  .year-overview .mini-month h3 { font-size: 10pt; }
   .mini-month, .reference-dates { break-inside: avoid; }
 }
 
@@ -438,6 +440,10 @@ dialog::backdrop { background: #0f2c29a3; }
 
 @page planner-portrait { size: A4 portrait; margin: 10mm 12mm; }
 @page planner-landscape { size: A4 landscape; margin: 10mm 12mm; }
+/* Screen pages printed straight from the browser: wide pages on landscape A4, the rest portrait (the default @page). */
+@media print {
+  #main:is([data-page="week"], [data-page="timetable"], [data-page="subject-planner"], [data-page="checklist"], [data-page="calendar"]) { page: planner-landscape; }
+}
 
 @media print {
   .report.paper-landscape { page: planner-landscape; }
@@ -451,13 +457,16 @@ dialog::backdrop { background: #0f2c29a3; }
   .paper-timetable .paper-slot strong { font-size: 8.6pt; }
   .paper-timetable .paper-slot small { font-size: 7.4pt; }
   .paper-caption { font-size: 8pt; margin-top: 3mm; }
-  .paper-month td { height: 22mm; }
+  .paper-month td { height: 25mm; }
   .paper-month th { font-size: 9pt; }
   .report .paper-month td p { font-size: 7.8pt; padding: .65mm 1mm; margin-top: .7mm; }
   .paper-day-summary { margin-bottom: 2mm; }
   .paper-day-lessons { display: block; }
   .paper-day-lessons > * { margin-bottom: 1.6mm; }
-  .paper-lesson { break-inside: avoid; }
+  /* A long lesson continues on the next page rather than leaving the rest of this one empty. */
+  .paper-lesson { break-inside: auto; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .paper-lesson h4, .paper-lesson .paper-focus { break-after: avoid; }
+  .paper-lesson .planner-notes > div, .paper-write { break-inside: avoid; }
   .paper-lesson h4, .paper-lesson p { font-size: 9pt; }
   .paper-lesson h4 { padding-top: 1.2mm; padding-bottom: 1.2mm; }
   .compact-notes { margin-top: 1mm; gap: 1mm 3mm; }
@@ -1525,3 +1534,17 @@ select option { background-color: var(--paper); color: var(--ink); }
 .atp-downloads > li { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; }
 .atp-downloads .button { justify-content: center; }
 .atp-downloads span { color: var(--muted, #5b6770); font-size: .92em; }
+
+/* Settings → Educators and the Educator column on Subjects and classes */
+.educator-list { display: grid; gap: 6px; margin: 0 0 12px; padding-left: 1.8em; }
+.educator-row { display: flex; gap: 10px; align-items: center; }
+.educator-row .input { flex: 1; max-width: 30rem; }
+.educator-select { min-width: 11rem; max-width: 16rem; }
+.form-timetable td small.form-educator { display: block; font-weight: 400; }
+
+/* Startup notice that a newer version is available */
+.update-bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 12px;
+  flex-wrap: wrap; max-width: min(760px, calc(100vw - 32px)); padding: 10px 14px; border-radius: 10px; background: var(--paper, #fff);
+  color: var(--ink, #153a33); border: 1px solid #1d6b5a; box-shadow: 0 10px 24px #19362c30; }
+.update-bar svg { width: 20px; height: 20px; flex: none; }
+.update-bar span { flex: 1 1 260px; }

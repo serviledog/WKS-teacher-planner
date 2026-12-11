@@ -2,6 +2,7 @@
 const settingsMenu = () => [
   ["Teaching", [
     ["activities", "Subjects and classes", "What you teach in each class, weekly hours and colours", "school"],
+    ["educators", "Educators", "The educators at your school and the school timetable file", "users"],
     ["weeks", "School weeks", "Week A and Week B for each term", "calendar"],
     ["libraries", "Lesson libraries", "Prepared lessons that fill the Subject Planner", "book"],
     ["convert", "File converter", "Turn PDF and Word files into text for an AI chat", "move"],
@@ -52,7 +53,8 @@ function settingsPage() {
   if (!key) return settingsHome();
   if (key === "profile") return profilePage();
   const pages = {activities: activityPage, catalogue: teachingPage, theme: themePage, sidebar: navigationSettings,
-    backup: backupPage, install: installPage, updates: updatesPage, school: schoolPage};
+    backup: backupPage, install: installPage, updates: updatesPage, school: schoolPage,
+    educators: educatorsPage};
   return settingsFrame(key, pages[key] ? pages[key]() : `<p class="hint" role="status">Loading…</p>`);
 }
 
@@ -350,7 +352,33 @@ async function loadUpdates() {
   showSettings("updates", updatesPage());
   const job = await api("/api/updates");
   if (job.stage !== "idle") showProgress(job);
+  else if (updateInfo && updateInfo.newer) showUpdate(updateInfo);
 }
+
+// On start the planner looks once for a newer version and, if there is one, says so in a bar at the top.
+async function startupUpdateCheck() {
+  if (sessionStorage.getItem("staff-update-later")) return;
+  let info;
+  try { info = await api("/api/updates/check"); } catch (err) { return; }  // offline or no release: say nothing
+  if (!info || !info.newer || document.querySelector("#update-bar")) return;
+  updateInfo = info;
+  const bar = document.createElement("div");
+  bar.id = "update-bar";
+  bar.className = "update-bar no-print";
+  bar.setAttribute("role", "status");
+  bar.innerHTML = `${icon("download")}<span><strong>A new version of WKS Staff Planner is available.</strong>
+    Version ${safe(info.latest)} (you have ${safe(info.current)}).</span>
+    <a class="button primary" href="#settings/updates" data-update-bar="open">See the update</a>
+    <button type="button" class="button" data-update-bar="later">Later</button>`;
+  document.body.prepend(bar);
+}
+
+document.addEventListener("click", event => {
+  const choice = event.target.closest("[data-update-bar]");
+  if (!choice) return;
+  if (choice.dataset.updateBar === "later") sessionStorage.setItem("staff-update-later", "1");
+  document.querySelector("#update-bar")?.remove();
+});
 
 app.addEventListener("click", async event => {
   const choice = event.target.closest("[data-update]");

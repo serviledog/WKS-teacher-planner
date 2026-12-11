@@ -15,14 +15,14 @@ def open_browser(address):
         browser=edge()
         if not browser:
             os.startfile(address);return True
-        subprocess.Popen([browser,'--app='+address],creationflags=subprocess.DETACHED_PROCESS,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        subprocess.Popen([browser,'--app='+address,'--start-maximized'],creationflags=subprocess.DETACHED_PROCESS,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         return True
     browser=integration.linux_browser()
     if browser:
         address=integration.app_address(address)
         try:integration.refresh(address,browser)
         except OSError:pass
-    command=[browser, '--app='+address] if browser else ['xdg-open',address]
+    command=[browser, '--app='+address, '--start-maximized'] if browser else ['xdg-open',address]
     subprocess.Popen(command,start_new_session=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     return True
 

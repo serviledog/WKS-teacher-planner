@@ -6,6 +6,7 @@ const paths = {
   logo: '<path d="M12 6a7 7 0 0 0-8-2v14a8 8 0 0 1 8 2 8 8 0 0 1 8-2V4a7 7 0 0 0-8 2Zm0 0v14"/><path d="M7 8h2m-2 4h2m6-4h2m-2 4h2"/>',
   week: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18m-13 4h2m-2 3h4"/>',
   table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11m6-11v11"/>',
+  users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.6a3.2 3.2 0 0 1 0 6.2M18 14.4c1.8.8 3 2.6 3 4.6"/>',
   school: '<path d="M3 20h18M6 20V9l6-5 6 5v11M3 11l9-7 9 7M10 20v-5h4v5"/><path d="M11 10h2"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18m-12 4h.01M12 14h.01m4 0h.01m-7 3h.01m3 0h.01"/>',
   book: '<path d="M4 18V6a2 2 0 0 1 2-2h14v16H6a2 2 0 0 1 0-4h14M8 8h8m-8 4h5"/>',
@@ -264,14 +265,14 @@ function timetablePage() {
   const content = state.patterns[ui.rotation][ui.timetable];
   const pattern = content.map((day, i) => `<section class="day-column"><div class="day-head"><strong>${days[i]}</strong></div>
     <div class="day-list">${day.map(item => item.kind === "lesson"
-      ? `<div class="lesson-card tone-${safe(item.code)}${lessonStatusClass(item.plan)}"><time>${timeRange(item)}</time><strong>${safe(item.name)}</strong><small>${safe(item.group)}</small></div>`
+      ? `<div class="lesson-card tone-${safe(item.code)}${lessonStatusClass(item.plan)}"><time>${timeRange(item)}</time><strong>${safe(item.name)}</strong><small>${safe(item.educators?.length ? educatorLine(item.educators) : item.group)}</small></div>`
       : `<span class="fixed-entry">${timeRange(item)} · ${safe(item.name)}</span>`).join("")}</div></section>`).join("");
   const shown = ui.timetable.startsWith("class:") ? classSubjects(ui.timetable.slice(6))
     : myActivities().filter(item => item.teaches && (item.required != null || onTimetable(item.code)));
   const rows = shown.map(subject => {
     const {A, B} = state.allocations[subject.code];
     const placed = (A.blocks + B.blocks) / 2;
-    return `<tr><th scope="row">${safe(subject.name)} <small>${safe(ui.timetable === "teacher" ? subject.group : "")}</small></th><td>${A.blocks / 2}</td><td>${B.blocks / 2}</td>
+    return `<tr><th scope="row">${safe(subject.name)} <small>${safe(ui.timetable === "teacher" ? subject.group : educatorLine(subject.educators))}</small></th><td>${A.blocks / 2}</td><td>${B.blocks / 2}</td>
       <td>${placed}</td><td>${subject.required ?? "—"}</td><td>${subject.required == null ? "—" : placed === subject.required ? "✓" : placed > subject.required ? `${placed - subject.required} h over` : `${subject.required - placed} h short`}</td></tr>`;
   }).join("");
   const printing = excelLink("timetable", ui.rotation, ui.timetable)
@@ -656,7 +657,8 @@ function timetableForm(week, view) {
       const cells = day.map(item => {
         const irregular = !headers.some(bell => bell.slot === item.slot && bell.span === item.blocks);
         const className = item.kind === "fixed" ? "fixed-band" : "";
-        const group = view === "teacher" && item.group ? `<small>${safe(item.group)}</small>` : "";
+        const group = view === "teacher" && item.group ? `<small>${safe(item.group)}</small>`
+          : item.educators?.length ? `<small class="form-educator">${safe(educatorLine(item.educators))}</small>` : "";
         return `<td colspan="${item.blocks}" class="${className}" title="${safe(item.name)}" data-surface="${view}" data-swatch="${safe(item.code||"")}"><strong>${safe(item.kind==="lesson"?item.label||displayCode(item.code):item.kind === "open" ? "" : item.name)}</strong>${group}
           ${item.kind === "lesson" && irregular ? `<small>${timeRange(item)}</small>` : ""}</td>`;
       }).join("");
@@ -947,7 +949,7 @@ function reportTimetable() {
         return `<td rowspan="${item.blocks}" class="paper-slot ${item.kind === "lesson" ? `tone-${safe(item.code)}` : `paper-${item.kind}`}">
           ${weekday === 4 ? `<small>${timeRange(item)}</small>` : ""}
           <strong>${item.kind === "open" ? "Open" : safe(item.name)}</strong>
-          ${item.group ? `<small>${safe(item.group)}</small>` : ""}</td>`;
+          ${item.educators?.length ? `<small>${safe(educatorLine(item.educators))}</small>` : item.group ? `<small>${safe(item.group)}</small>` : ""}</td>`;
       }).join("");
       return `<tr><th scope="row">${slot}</th><td class="bell-column">${start}–${end}</td>${cells}</tr>`;
     }).join("");
@@ -2094,6 +2096,7 @@ function route() {
   app.scrollTop = 0;
   if(ui.page!=='learners'&&page==='learners'){editing=null;bulk=false}
   ui.page = Object.hasOwn(pages, page) ? page : "settings";
+  app.dataset.page = ui.page;
   if (ui.page === "reports" && Object.hasOwn(reportTypes, requested)) ui.report = requested;
   if (ui.page === "data" && (requested === "frameworks" || state.data_catalog?.some(item => item.key === requested))) ui.dataset = requested;
   return draw();
@@ -2247,6 +2250,7 @@ document.addEventListener("click", event => {
     "nav-reset": () => { navigationDraft = groupedTabs(defaultTabs()); const box = app.querySelector("#navigation-lists"); if (box) box.innerHTML = navigationLists(); },
     ...timetableHandlers(value),
     ...subjectHandlers(value),
+    ...educatorHandlers(),
     "cycle-summary":cycleSummary,
     reattach: () => showReattach(value),
     toggle: async () => {
@@ -2400,6 +2404,7 @@ dialog.addEventListener("submit", event => {
   else if (event.target.dataset.collection === "print-batch") printBatch(event.target);
   else if (event.target.dataset.collection.startsWith("workbook-import-")) submitWorkbookImport(event.target);
   else if (event.target.dataset.collection === "framework-offer") submitFrameworkOffer(event.target);
+  else if (event.target.dataset.collection === "subject-educators") saveSubjectEducators(event.target);
   else save(event.target);
 });
 dialog.addEventListener("cancel", event => {
@@ -2754,6 +2759,7 @@ async function start() {
     ui.month = ui.date.slice(0, 7) + "-01";
     window.addEventListener("hashchange", route);
     await route();
+    if (typeof startupUpdateCheck === "function") startupUpdateCheck();
   } catch (error) {
     app.removeAttribute("aria-busy");
     showFailure(error);

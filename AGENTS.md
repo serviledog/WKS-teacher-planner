@@ -228,3 +228,45 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   them 3 s after the last change in a background thread; unchanged files are not rewritten; a locked file (open in Excel)
   is skipped and listed on Settings → Data on this computer. The database stays the working store; learner registers
   are not written.
+## Printing on A4 and library column widths (11 December 2026, branch `print-fit-library-widths`)
+
+- Only named `@page` rules may set an orientation (`planner-portrait`, `planner-landscape`, `planner-weekly`); the
+  default `@page` is A4 portrait. A bare `@page { size: landscape }` (the ATP Checklist had one) turns every print landscape.
+  Screen pages printed straight from the browser follow `#main[data-page]`: My Week, Timetable, Subject Planner, ATP
+  Checklists and Calendar print landscape, the rest portrait.
+- Printed daily lesson plans: a long lesson continues on the next page (`.paper-lesson` may break; its heading and each
+  note stay whole) instead of leaving most of a page empty.
+- Check every print with Playwright `page.pdf({preferCSSPageSize: true})` in both looks (School and Flat).
+- Library workbooks in "Planner files (Excel)/Lesson libraries": column widths a teacher saves in any of them are
+  remembered in `<data folder>/library-column-widths.json` (newest changed workbook wins) and used for every library
+  workbook (`excel_folder.library_widths`). Default widths (and the "Time" heading) are the ones James set on 11 Dec.
+
+
+## Educators and the school timetable file (11 December 2026, branch `educators`)
+
+- Settings → Educators (`#settings/educators`, `planner/web/educators.js`): the educator list (collection `educators`, id
+  `list`, `{names}`), editable; renaming a name there renames it on every subject (`/api/change/educators` {names, renamed}).
+  Each class subject may name its educators (activity field `educators`, up to six names); Subjects and classes has an
+  Educator column (one name, or "More than one…"). Class timetables (screen, flat form, prints) show the names under
+  the subject (`educators` on class-view pattern entries).
+- School timetable file (`planner/school_timetable.py`; kind `wks-school-timetable`, version 1): made from the school's
+  aSc Timetables "Class" and "Educator" PDF prints by `docs/school-timetable/build.py` (pdfplumber). It holds staff names,
+  so it is NOT kept in this public repository; the teacher shares it with colleagues. Stored in collection
+  `school_timetable` (id `current`); adding it merges its names into the educator list and never changes a timetable.
+  "Fill in each subject's educators" (`fill-educators`) only sets the `educators` field.
+- First-run setup can take the file: the new educator picks their name and `school-setup` adds their Grade 1-9 classes
+  (CAPS subjects via `school.add_class`, plus PE for Grades 7-9 and any other school subject), ticks what they teach,
+  names educators, and fills class grids and their own grid (Club, Homework, meetings by the school's abbreviation).
+  A subject they teach in only some periods gets a second code `<class>-<short>-2` for their periods. `school-setup`
+  refuses a workspace that already has classes. Grades 10-12 are left out: their classes split into streams and choice
+  blocks, which one subject per class per period cannot hold.
+- `grids.derive`: the same short code in two classes at once (isiZulu for 6A and 7A together) is one combined lesson,
+  not a clash; My teaching timetable shows it once with the classes joined (`7A/6A`).
+
+## Opens maximised, update notice on start (11 December 2026, release 2026.12.11.3)
+
+- `desktop.open_browser` starts the app window with `--start-maximized` (Edge on Windows, Chrome/Chromium on Linux).
+- `startupUpdateCheck` (settings.js), called at the end of `start()` in app.js, asks `/api/updates/check` once per start;
+  if a newer release exists it shows `#update-bar` at the top ("See the update" opens `#settings/updates` with the result
+  already shown; "Later" hides it until the planner is opened again, `sessionStorage` `staff-update-later`). No internet
+  or no release: nothing is shown.

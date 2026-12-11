@@ -7,7 +7,8 @@ written again after the next change."""
 from contextlib import closing
 from datetime import date, timedelta
 from pathlib import Path
-import os, re, tempfile, threading, time, traceback
+import json, os, re, tempfile, threading, time, traceback, zipfile
+from xml.etree import ElementTree
 
 from dataset_io import dataset_workbook
 from excel import DETAIL, HEADER, SUBTITLE, TITLE, Sheet, workbook_bytes
@@ -36,7 +37,8 @@ What is here, for each school year:
   ATP - Annual Teaching Plans, POA - Programme of Assessment, School calendar, Timetable,
   Subjects and classes, Daily notes, Week A and B changes, and Lesson plans (one workbook per teaching week).
 Lesson libraries: one workbook per imported library, to read and print. Change library lessons in the
-Lesson Library tab; library files themselves are imported as they come.
+Lesson Library tab; library files themselves are imported as they come. Column widths you change in one
+library workbook (save it in Excel format) are kept and used for every library workbook.
 
 Learner registers are not written here, to keep learner and parent details in one place.
 """
@@ -93,16 +95,77 @@ def _text(value):
     return '' if value is None else str(value)
 
 
-LIBRARY_COLUMNS = (('term', 'Term', 8), ('topic', 'Topic', 26), ('sub_topic', 'Sub-topic', 26), ('order', 'Lesson', 8),
-                   ('title', 'Lesson title', 34), ('estimated_minutes', 'Minutes', 9), ('content_points', 'Content', 44),
-                   ('objectives', 'Objectives', 44), ('stages', 'Lesson sequence', 60), ('activities', 'Activities', 40),
-                   ('textbook_activities', 'Textbook activities', 40), ('assessment', 'Assessment', 36),
-                   ('differentiation', 'Differentiation', 36), ('homework', 'Homework', 36), ('resources', 'Resources', 36),
-                   ('safety', 'Safety', 26), ('teacher_note', 'Teacher note', 30), ('id', 'Lesson ID', 20))
+# Widths as the teacher set them in the Grade 7 Technology library workbook (11 Dec 2026), to fit a screen.
+LIBRARY_COLUMNS = (('term', 'Term', 6.69), ('topic', 'Topic', 10.94), ('sub_topic', 'Sub-topic', 14.75),
+                   ('order', 'Lesson', 6.82), ('title', 'Lesson title', 15.2), ('estimated_minutes', 'Time', 6.82),
+                   ('content_points', 'Content', 21.95), ('objectives', 'Objectives', 18.43), ('stages', 'Lesson sequence', 60),
+                   ('activities', 'Activities', 15.78), ('textbook_activities', 'Textbook activities', 17.41),
+                   ('assessment', 'Assessment', 36), ('differentiation', 'Differentiation', 16.81), ('homework', 'Homework', 15.93),
+                   ('resources', 'Resources', 16.96), ('safety', 'Safety', 10.79), ('teacher_note', 'Teacher note', 17.69),
+                   ('id', 'Lesson ID', 14.75))
 
 
-def library_workbook(doc):
-    sheet = Sheet('Lessons', [width for *_, width in LIBRARY_COLUMNS], orientation='landscape', freeze_rows=4)
+DEFAULT_LIBRARY_WIDTHS = [width for *_, width in LIBRARY_COLUMNS]
+LIBRARY_WIDTHS_FILE = 'library-column-widths.json'
+_MAIN = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
+
+
+def workbook_widths(path):
+    """The column widths of a library workbook's first sheet, one per library column, or None if unreadable."""
+    try:
+        with zipfile.ZipFile(path) as book:
+            names = sorted(n for n in book.namelist() if re.fullmatch(r'xl/worksheets/sheet\d+\.xml', n))
+            if not names:
+                return None
+            root = ElementTree.fromstring(book.read('xl/worksheets/sheet1.xml' if 'xl/worksheets/sheet1.xml' in names else names[0]))
+    except (OSError, zipfile.BadZipFile, ElementTree.ParseError, KeyError):
+        return None
+    widths = list(DEFAULT_LIBRARY_WIDTHS)
+    for col in root.iter(_MAIN + 'col'):
+        try:
+            first, last, width = int(col.get('min')), int(col.get('max')), float(col.get('width'))
+        except (TypeError, ValueError):
+            continue
+        for index in range(max(first, 1), min(last, len(widths)) + 1):
+            if 0 < width <= 255:
+                widths[index - 1] = round(width, 2)
+    return widths
+
+
+def library_widths(root, data_folder):
+    """Column widths for library workbooks: the teacher's, if they changed them in any library workbook.
+    The most recently saved workbook whose widths differ from the remembered ones wins and is remembered."""
+    store = Path(data_folder) / LIBRARY_WIDTHS_FILE
+    try:
+        saved = json.loads(store.read_text(encoding='utf-8'))
+        widths = [float(w) for w in saved['widths']][:len(DEFAULT_LIBRARY_WIDTHS)]
+        widths += DEFAULT_LIBRARY_WIDTHS[len(widths):]
+    except (OSError, ValueError, KeyError, TypeError):
+        widths = list(DEFAULT_LIBRARY_WIDTHS)
+    try:
+        remembered = store.stat().st_mtime
+    except OSError:
+        remembered = 0
+    changed = []
+    for path in root.glob('*.xlsx'):
+        try:
+            saved_at = path.stat().st_mtime
+        except OSError:
+            continue
+        found = saved_at > remembered and workbook_widths(path)
+        if found and found != widths:
+            changed.append((saved_at, found))
+    if changed:
+        widths = max(changed, key=lambda item: item[0])[1]
+        try:
+            store.write_text(json.dumps({'widths': widths}), encoding='utf-8')
+        except OSError:
+            pass
+    return widths
+
+
+def library_workbook(doc, widths=None):
+    sheet = Sheet('Lessons', list(widths or DEFAULT_LIBRARY_WIDTHS), orientation='landscape', freeze_rows=4)
     sheet.bar(1, 1, 8, doc.get('title') or doc['id'], TITLE)
     sheet.bar(2, 1, 8, f"{doc['id']} · revision {doc.get('revision', '')} · {len(doc.get('lessons', []))} lessons", SUBTITLE)
     sheet.bar(3, 1, 8, 'A copy to read and print. Change library lessons in the Lesson Library tab.', SUBTITLE)
@@ -151,10 +214,11 @@ def write_all(server):
     libraries = root / 'Lesson libraries'
     libraries.mkdir(exist_ok=True)
     wanted = set()
+    widths = library_widths(libraries, root.parent)
     for doc in library_store.export():
         name = safe_name(f"{doc.get('title') or doc['id']} ({doc['id']}).xlsx")
         wanted.add(name)
-        _write(libraries / name, library_workbook(doc), skipped)
+        _write(libraries / name, library_workbook(doc, widths), skipped)
     for old in libraries.glob('*.xlsx'):
         if old.name not in wanted:
             try:

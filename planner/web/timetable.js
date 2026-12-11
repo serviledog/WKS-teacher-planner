@@ -402,7 +402,7 @@ const parentChoices = [["", "None (for example Assembly)"], ["ENG", "English"], 
 const hoursOf = item => item.required == null ? "" : item.required / 2;
 const onTimetable = code => state.allocations[code] ? state.allocations[code].A.blocks + state.allocations[code].B.blocks : 0;
 
-function subjectRow(item, hidden = false) {
+function subjectRow(item, hidden = false, withEducator = false) {
   const kind = kindOf(item);
   const placed = onTimetable(item.code) / 2;
   const hours = kind === "addon" ? `<td>${placed} h in the two weeks</td>`
@@ -411,15 +411,16 @@ function subjectRow(item, hidden = false) {
     <td><input type="checkbox" data-teaches="${safe(item.code)}" ${item.teaches ? "checked" : ""} aria-label="I teach ${safe(item.name)}"></td>
     <td><button type="button" class="colour-dot" ${chipColour(item.code)} data-action="activity" data-value="${safe(item.code)}" title="Change colour" aria-label="Colour of ${safe(item.name)}">${safe(displayCode(item.code))}</button></td>
     <th scope="row">${safe(item.name)}${kind === "addon" && item.counts_towards ? `<small>Counts towards ${safe(parentChoices.find(([key]) => key === item.counts_towards)?.[1] || item.counts_towards)}</small>` : ""}</th>
-    ${hours}${kind === "addon" ? "" : `<td>${item.required == null ? `${placed} h` : `${placed} of ${item.required} h`}</td>`}
+    ${hours}${kind === "addon" ? "" : `<td>${item.required == null ? `${placed} h` : `${placed} of ${item.required} h`}</td>`}${withEducator ? `<td>${kind === "class" ? educatorSelect(item) : ""}</td>` : ""}
     <td class="row-actions">${hidden ? button("Show again", "subject-show", {value: item.code, kind: "text"}) : `${button("Edit", "activity", {value: item.code, kind: "text"})}
       ${button("Hide", "subject-hide", {value: item.code, kind: "text"})}`}${button("Delete", "subject-delete", {value: item.code, kind: "text"})}</td></tr>`;
 }
 
 function subjectTable(items, addon = false, hidden = false) {
+  const withEducator = !addon && items.some(item => kindOf(item) === "class");
   return `<div class="sheet-scroll"><table class="subject-table"><thead><tr><th scope="col">I teach</th><th scope="col">Colour</th><th scope="col">Subject or activity</th>
-    <th scope="col">${addon ? "On the timetable" : "Hours a week"}</th>${addon ? "" : '<th scope="col">Timetabled (two weeks)</th>'}<th scope="col"></th></tr></thead>
-    <tbody>${items.map(item => subjectRow(item, hidden)).join("")}</tbody></table></div>`;
+    <th scope="col">${addon ? "On the timetable" : "Hours a week"}</th>${addon ? "" : '<th scope="col">Timetabled (two weeks)</th>'}${withEducator ? '<th scope="col">Educator</th>' : ""}<th scope="col"></th></tr></thead>
+    <tbody>${items.map(item => subjectRow(item, hidden, withEducator)).join("")}</tbody></table></div>`;
 }
 
 function activityPage() {
@@ -435,8 +436,8 @@ function activityPage() {
     <form class="grade-form" data-grade="${grade}"><table class="subject-table"><thead><tr><th scope="col">I teach</th><th scope="col">Subject</th><th scope="col">Hours a week</th></tr></thead>
     <tbody>${subjects.map(([short, name, hours]) => `<tr><td><input type="checkbox" name="teach" value="${short}" aria-label="I teach Grade ${grade} ${safe(name)}"></td><th scope="row">${safe(name)}</th><td>${hours}</td></tr>`).join("")}</tbody></table>
     <div class="actions"><label>Class letter <input class="input compact" name="letter" maxlength="3" value="A"></label><button class="button primary">Add Grade ${grade} class</button></div></form></details>`).join("");
-  return `${title("Subjects and classes", "Tick what you teach in each class. These are the choices offered in the timetable.",
-      `${button("New subject or activity", "activity", {icon: "plus"})} <a class="button primary" href="#timetable">Open timetable</a>`)}
+  return `${title("Subjects and classes", "Tick what you teach in each class and choose each subject's educator. These are the choices offered in the timetable.",
+      `${button("New subject or activity", "activity", {icon: "plus"})} <a class="button" href="#settings/educators">Educators</a> <a class="button primary" href="#timetable">Open timetable</a>`)}
     ${classPanels}
     ${addonActivities().length ? panel("Half-hour activities (placed on top of lessons)", subjectTable(addonActivities(), true)) : ""}
     ${ownActivities().length ? panel("My other activities", subjectTable(ownActivities())) : ""}
@@ -462,7 +463,8 @@ async function subjectChange(path, body, message) {
 const savedSubject = (code, changes) => {
   const item = activityBy(code);
   return subjectChange("activities", {id: code, code, short_code: item.short_code || code, name: item.name, group: item.group,
-    grid: item.grid, teaches: item.teaches, colour: item.colour || "", required: item.required == null ? "" : String(item.required), ...changes});
+    grid: item.grid, teaches: item.teaches, colour: item.colour || "", required: item.required == null ? "" : String(item.required),
+    educators: item.educators || [], ...changes});
 };
 
 function showActivity(code) {
