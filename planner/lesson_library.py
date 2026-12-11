@@ -102,6 +102,32 @@ def fields(template_ids,p=None):
 def topic_id(code,library,module_id):
  return 'LIB-'+code+'-'+module_id.removeprefix(library['subject_template']+library['grade']+'-')
 
+_SMALL={'and','the','for','with','from','into','its','their','our','of','in','on','to','a','an','term','topic','unit','module','grade','part'}
+def _words(text):
+ import re
+ return {w for w in re.findall(r'[a-z0-9]+',str(text or '').lower()) if len(w)>2 and w not in _SMALL and not w.isdigit()}
+
+def atp_topic(p,code,term,library,lesson):
+ """The saved ATP topic a library lesson belongs to: the topic made from its library topic, one marked with the
+ same library topic, or else the ATP topic of that term whose name shares the most words with the library
+ topic's (then sub-topic's and lesson's) name. Empty when nothing fits, so the teacher chooses."""
+ topics=[(k,t) for k,t in p.data['topics'].items() if t.get('code')==code and str(t.get('term'))==str(term)]
+ module=next((m for m in library['modules'] if m['id']==lesson.get('module_id')),{})
+ section=next((s for s in module.get('sections',[]) if s['id']==lesson.get('section_id')),{})
+ linked=topic_id(code,library,module.get('id',''))
+ for k,t in topics:
+  if k==linked or (module and t.get('library_module')==module['id']):return k
+ main=_words(module.get('title'));detail=_words(section.get('title'))|_words(lesson.get('title'))
+ best,score=None,(0,0)
+ for k,t in topics:
+  title=_words(t.get('title'))
+  if not title:continue
+  shared=len(title&main)
+  # Most of the library topic's name, or most of the ATP topic's name, must appear in the other.
+  if not shared or shared/len(main)<.5 and shared/len(title)<.5:continue
+  if (shared,len(title&detail))>score:best,score=k,(shared,len(title&detail))
+ return best or ''
+
 def prepare(p,v):
  code=v.get('code');term=v.get('term')
  if not compatible(p,code) or type(term)!=int or term not in (1,2,3,4):raise ValueError('Choose a class with a lesson library, and a term.')
@@ -134,7 +160,7 @@ def prepare(p,v):
    if v.get('allow_overrun') is not True:raise ValueError(f'The selected material needs {mins} minutes and the period has {slot["minutes"]}. Split it across periods or confirm that you will edit the timing.')
    warnings.append(f'{target}: {mins} minutes of draft material in a {slot["minutes"]}-minute period; edit before teaching.')
   module_ids={chosen[k]['module_id'] for k in group};used=[libs.LESSONS[k][0] for k in group]
-  suggested_topic=topic_id(code,used[0],next(iter(module_ids))) if len(module_ids)==1 else ''
+  suggested_topic=atp_topic(p,code,term,used[0],chosen[group[0]]) if len(module_ids)==1 else ''
   import lesson_fill
   summary={name:lesson_fill.clip(' / '.join(lesson_fill.weekly(chosen[k])[name] for k in group),limit) for name,_,limit in lesson_fill.WEEKLY_FIELDS}
   draft={'id':target,'topic':suggested_topic if suggested_topic in p.data['topics'] else '','status':'Planned',**fields(group,p),**summary}

@@ -210,3 +210,7 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   and `integration.refresh` writes the matching `StartupWMClass` (X11: `127.0.0.1__open`; Wayland:
   `chrome-127.0.0.1__open-<last used profile>`) into `~/.local/share/applications/wks-staff-planner.desktop`
   every time the planner opens, so a pinned taskbar icon lights up instead of a second generic icon appearing.
+- Library lessons and ATP topics: `lesson_library.atp_topic` picks a lesson's ATP topic (the topic made from its library
+  topic, one marked with that library topic, else the same term's ATP topic sharing most of the library topic's name).
+  Used by "Choose library lesson" in the lesson editor (`prepare`) and by Fill from library (`library_plan`).
+  "Choose library lesson" only asks before replacing when the editor already has something in it.

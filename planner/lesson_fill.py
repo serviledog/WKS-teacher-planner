@@ -9,7 +9,7 @@ from contextlib import closing
 from datetime import date, timedelta
 
 import library_store as libs
-from lesson_library import term_slots, topic_id
+from lesson_library import atp_topic, term_slots
 from planner import LESSON_FIELDS, WEEKLY_FIELDS, Planner
 
 CONTENT = ('title', *LESSON_FIELDS, *(name for name, _, _ in WEEKLY_FIELDS))
@@ -73,10 +73,7 @@ def library_plan(p, code, term, lesson_id, slot_id):
     lesson = effective(p, lesson_id)
     values = libs.lesson_fields(lambda _: library, [lesson])
     module = next((m for m in library['modules'] if m['id'] == lesson['module_id']), {})
-    topics = [k for k, t in p.data['topics'].items() if t['code'] == code and str(t.get('term')) == str(term)]
-    linked = topic_id(code, library, lesson['module_id'])
-    topic = linked if linked in topics else next(
-        (k for k in topics if p.data['topics'][k]['title'].strip().lower().startswith(str(module.get('title', '')).strip().lower() or '\0')), '')
+    topic = atp_topic(p, code, term, library, lesson)
     return dict(values, **weekly(lesson), topic=topic, library_ids=[lesson_id],
                 library_revision=library['revision'], library_basis=library['id'],
                 library_module=lesson['module_id'], library_section=lesson['section_id'])
