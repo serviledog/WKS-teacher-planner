@@ -51,13 +51,23 @@ def overview(store,code='',term=1):
  order=lesson_fill.sequence(p,code,term,library) if library else []
  number={k:n+1 for n,k in enumerate(order)}
  first=date.fromisoformat(info['start']);first-=timedelta(days=first.weekday())
+ from library_browser import _empty,effective
  for s in term_slots(p,code,term):
   plan=s['plan'] or None;day=date.fromisoformat(s['date'])
-  linked=[dict(number=number.get(k),title=libs.LESSONS[k][1]['title']) for k in (plan or {}).get('library_ids',[]) if k in libs.LESSONS]
+  ids=[k for k in (plan or {}).get('library_ids',[]) if k in libs.LESSONS]
+  linked=[dict(number=number.get(k),title=libs.LESSONS[k][1]['title']) for k in ids]
+  module=(plan or {}).get('library_module') or (libs.LESSONS[ids[0]][1]['module_id'] if ids else '')
+  section=(plan or {}).get('library_section') or (libs.LESSONS[ids[0]][1]['section_id'] if ids else '')
   result['periods'].append(dict(id=s['id'],date=s['date'],start=s['start'],end=s['end'],week=(day-first).days//7+1,rotation=p.rotation_for(day),
    held=s['held'],buffer=s['buffer'],assessments=[a['title'] for a in s['assessments']],
-   plan=dict(title=plan.get('title',''),status=plan.get('status','Planned'),moved_to=(plan.get('rescheduled_to') or '')[:10],library=linked) if plan else None))
+   plan=dict(title=plan.get('title',''),status=plan.get('status','Planned'),moved_to=(plan.get('rescheduled_to') or '')[:10],library=linked,
+             module=module,section=section,topic=plan.get('topic',''),incomplete=_empty(plan)) if plan else None))
+ result['topics']=[dict(id=k,title=t['title']) for k,t in sorted(p.data['topics'].items(),key=lambda x:(str(x[1].get('order',x[1].get('start',''))),x[1]['title'])) if t['code']==code and str(t.get('term'))==str(term)]
+ result['modules']=[]
  if library:
+  edits=p.data['library_edits']
+  result['modules']=[dict(id=m['id'],title=m['title'],sections=[dict(id=x['id'],title=x['title'],lessons=[dict(id=l['id'],number=number.get(l['id']),title=effective(p,l['id'])['title'],edited=l['id'] in edits)
+     for l in library['lessons'] if l['section_id']==x['id']]) for x in m['sections']]) for m in library['modules'] if m['term']==term]
   used={k for key,plan in p.data['plans'].items() if key.endswith(':'+code) for k in plan.get('library_ids',[])}
   remaining=[k for k in order if k not in used]
   today=result['today']
@@ -85,11 +95,38 @@ def set_held(store,v):
   with store.journal(c,'Hold a period' if held else 'Release a held period'):store.put(c,'lesson_sequences',{**before,'held_slots':ids})
  return dict(id=key,held=held)
 
-def fields(template_ids):
- return libs.lesson_fields(lambda l:libs.LESSONS[l['id']][0],[libs.LESSONS[k][1] for k in template_ids])
+def fields(template_ids,p=None):
+ from library_browser import effective
+ return libs.lesson_fields(lambda l:libs.LESSONS[l['id']][0],[effective(p,k) for k in template_ids])
 
 def topic_id(code,library,module_id):
  return 'LIB-'+code+'-'+module_id.removeprefix(library['subject_template']+library['grade']+'-')
+
+_SMALL={'and','the','for','with','from','into','its','their','our','of','in','on','to','a','an','term','topic','unit','module','grade','part'}
+def _words(text):
+ import re
+ return {w for w in re.findall(r'[a-z0-9]+',str(text or '').lower()) if len(w)>2 and w not in _SMALL and not w.isdigit()}
+
+def atp_topic(p,code,term,library,lesson):
+ """The saved ATP topic a library lesson belongs to: the topic made from its library topic, one marked with the
+ same library topic, or else the ATP topic of that term whose name shares the most words with the library
+ topic's (then sub-topic's and lesson's) name. Empty when nothing fits, so the teacher chooses."""
+ topics=[(k,t) for k,t in p.data['topics'].items() if t.get('code')==code and str(t.get('term'))==str(term)]
+ module=next((m for m in library['modules'] if m['id']==lesson.get('module_id')),{})
+ section=next((s for s in module.get('sections',[]) if s['id']==lesson.get('section_id')),{})
+ linked=topic_id(code,library,module.get('id',''))
+ for k,t in topics:
+  if k==linked or (module and t.get('library_module')==module['id']):return k
+ main=_words(module.get('title'));detail=_words(section.get('title'))|_words(lesson.get('title'))
+ best,score=None,(0,0)
+ for k,t in topics:
+  title=_words(t.get('title'))
+  if not title:continue
+  shared=len(title&main)
+  # Most of the library topic's name, or most of the ATP topic's name, must appear in the other.
+  if not shared or shared/len(main)<.5 and shared/len(title)<.5:continue
+  if (shared,len(title&detail))>score:best,score=k,(shared,len(title&detail))
+ return best or ''
 
 def prepare(p,v):
  code=v.get('code');term=v.get('term')
@@ -98,7 +135,8 @@ def prepare(p,v):
  if mode!='load':raise ValueError('Choose a library lesson for this period.')
  ids=v.get('template_ids')
  if not isinstance(ids,list) or not 1<=len(ids)<=60 or any(not isinstance(k,str) or k not in libs.LESSONS for k in ids) or not compatible(p,code,ids):raise ValueError('Choose library lessons written for this subject and grade.')
- chosen={k:libs.LESSONS[k][1] for k in ids}
+ from library_browser import effective
+ chosen={k:effective(p,k) for k in ids}
  if any(chosen[k]['term']!=term for k in ids):raise ValueError('Choose lessons belonging to the selected term.')
  if any(chosen[k]['scope']!='core' for k in ids):
   if v.get('allow_conditional') is not True:raise ValueError('Confirm the conditional CAPS content decision before scheduling these lessons.')
@@ -122,13 +160,14 @@ def prepare(p,v):
    if v.get('allow_overrun') is not True:raise ValueError(f'The selected material needs {mins} minutes and the period has {slot["minutes"]}. Split it across periods or confirm that you will edit the timing.')
    warnings.append(f'{target}: {mins} minutes of draft material in a {slot["minutes"]}-minute period; edit before teaching.')
   module_ids={chosen[k]['module_id'] for k in group};used=[libs.LESSONS[k][0] for k in group]
-  suggested_topic=topic_id(code,used[0],next(iter(module_ids))) if len(module_ids)==1 else ''
+  suggested_topic=atp_topic(p,code,term,used[0],chosen[group[0]]) if len(module_ids)==1 else ''
   import lesson_fill
   summary={name:lesson_fill.clip(' / '.join(lesson_fill.weekly(chosen[k])[name] for k in group),limit) for name,_,limit in lesson_fill.WEEKLY_FIELDS}
-  draft={'id':target,'topic':suggested_topic if suggested_topic in p.data['topics'] else '','status':'Planned',**fields(group),**summary}
+  draft={'id':target,'topic':suggested_topic if suggested_topic in p.data['topics'] else '','status':'Planned',**fields(group,p),**summary}
   # Validation checks every field limit; an overlong combination is never silently truncated.
   rec,_=p.validate_change('plans',draft)
-  rec.update(library_ids=group,library_revision=used[0]['revision'],library_basis=used[0]['id'])
+  rec.update(library_ids=group,library_revision=used[0]['revision'],library_basis=used[0]['id'],
+             library_module=chosen[group[0]]['module_id'],library_section=chosen[group[0]]['section_id'])
   changes.append(('plans',target,old,rec))
  return changes,list(dict.fromkeys(warnings))
 
@@ -145,3 +184,33 @@ def apply(store,body):
   with store.journal(c,'Load a library lesson'):
    for collection,key,before,after in changes:store.put(c,collection,after)
  return dict(applied=len(changes),warnings=warnings)
+
+def set_topic(store,v):
+ """Choose the topic and sub-topic of one period. An empty period then keeps them as an incomplete plan."""
+ code,term,key=v.get('code'),v.get('term'),v.get('id')
+ module,section,topic=v.get('module',''),v.get('section',''),v.get('topic','')
+ if type(term)!=int or term not in (1,2,3,4) or not all(isinstance(x,str) for x in (module,section,topic)):raise ValueError('Choose a topic for this period.')
+ from library_browser import _empty
+ with closing(store.connect()) as c,c:
+  c.execute('BEGIN IMMEDIATE');p=Planner(store.seed,store.read(c))
+  slot=next((s for s in term_slots(p,code,term) if s['id']==key),None)
+  if not slot:raise ValueError('This period is no longer on your timetable. Reload the page.')
+  if slot['held']:raise ValueError('This period is held for no teaching. Release it first.')
+  before=p.data['plans'].get(key)
+  if before and before.get('rescheduled_to'):raise ValueError('This lesson was moved. Open its new period instead.')
+  if module:
+   library=next((l for l in libs.libraries_for(p,code) if any(m['id']==module for m in l['modules'])),None)
+   if not library:raise ValueError('Choose a topic from this class\'s lesson library.')
+  if topic and (topic not in p.data['topics'] or p.data['topics'][topic]['code']!=code):raise ValueError('Choose a topic for this subject.')
+  with store.journal(c,'Choose a topic for a lesson'):
+   if not module and not topic and (not before or _empty(before)):
+    if before:c.execute("DELETE FROM records WHERE collection='plans' AND id=?",(key,))
+    return dict(id=key,removed=True)
+   value={**(before or {}),'id':key,'status':(before or {}).get('status','Planned'),'title':(before or {}).get('title',''),
+          'library_module':module,'library_section':section if module else '','topic':topic}
+   rec,_=p.validate_change('plans',value)
+   if module and not before or (before and _empty(before)):
+    t=next((x['title'] for l in libs.libraries_for(p,code) for m in l['modules'] if m['id']==module for x in m['sections'] if x['id']==section),'')
+    rec['weekly_topic']=(t or next((m['title'] for l in libs.libraries_for(p,code) for m in l['modules'] if m['id']==module),'') or (p.data['topics'].get(topic) or {}).get('title',''))[:50]
+   store.put(c,'plans',rec)
+ return dict(id=key)

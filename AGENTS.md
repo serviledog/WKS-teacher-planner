@@ -129,3 +129,102 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   only in a month where the window started earlier.
 - The Calendar and the Print Centre month view have a month menu (`monthPicker`, `data-filter="month"`).
 - Theme: twelve colour presets (`themePresets`) and five styles (`themeStyles`: font, size, spacing, corners, width).
+
+## CAPS starter frameworks (9 December 2026, branch `caps-frameworks`)
+
+- Import/Export → CAPS starter frameworks (`#data/frameworks`, `frameworkPanel` in app.js): ATP and POA workbooks for
+  the main subjects of Grades 1-9 (`planner/frameworks.py`, data `planner/frameworks/caps.json`, route
+  `/exports/framework.xlsx?id=7-MAT&kind=atp|poa`). Each has an "About this framework" tab with codes, weighting
+  (Circular S33 of 2022, kept by S19 of 2025), DBE sources and gaps. How the data was read: `docs/caps-frameworks/`.
+- Framework codes are `G<grade>-<short code>` (G7-MAT, G4-PSW). On ATP and Assessments import,
+  `dataset_io.framework_rows` gives them to that grade's class subjects (`school.framework_targets`: taught ones
+  first, else every class of the grade, else whole-phase catalogue subjects, LSK for Life Skills parts). A row that
+  fits several classes becomes one review row per class, labelled like "12 · 7B". No match gives one plain message.
+- Adding a class (or "Add missing CAPS subjects", or the class panel's "Add CAPS starter frameworks", or the class
+  chooser on Import/Export) offers every subject's frameworks at once: `planner/framework_import.py` (GET
+  `/api/frameworks/offer?group=7A`; change `add-frameworks` {group, choices: {code: {atp, poa}}}), `showFrameworkOffer`
+  in app.js. One tick box per subject, expandable to its ATP and POA parts and rows; rows already saved (same code, term
+  and title) are left alone; one History entry undoes it.
+## Quick start (9 December 2026, branch `small-fixes`)
+
+- `planner/web/start.js` draws `#start`: the setup steps in order (name, subjects, learners, timetable, School weeks, ATP, POA,
+  school dates, lesson libraries, planning, backups), each marked Done / To do / Optional from `state`, and a Starting material panel.
+  Reached from the sidebar's help links (beside User guide), Settings → Help, My Week's setup panel and, after a new workspace is
+  created, straight from the welcome screen. It is a sidebar tab that is hidden by default (`HIDDEN_TABS` in planner.py).
+
+## Lesson Library, Subject Planner topics and the School timetable look (10 December 2026, branch `library-planner-theme`)
+
+- Checklist tab renamed "ATP Checklists" (`checklist` page key unchanged).
+- Lesson Library tab (`#library`, `planner/web/library.js`, `planner/library_browser.py`; GET `/api/library-browser?id=`):
+  two panes, term → topic (module) → sub-topic (section) → lesson tree with tri-state tick boxes, lesson view on the right.
+  "Add selected lessons" (`library-add-preview` / `library-add-apply`, receipt) puts ticked lessons in library order into
+  the class's first empty or topic-only periods from today in each lesson's term (not held, not the catch-up week, no
+  assessments); lessons already planned for the class are skipped.
+- Teacher edits of library lessons: `library_edits` record per lesson id ({library, based_on_revision, library_revision,
+  use: edited|original, saved, lesson}), via `/api/change/library-edit` (save/use/remove) only; the generic change route
+  refuses it. `library_browser.effective(p, id)` is what fill, prepare and the Subject Planner use. Kept on re-import.
+- Subject Planner rows: Topic / Sub-topic selects (library modules and sections, else ATP topics) and a lesson select.
+  `/api/change/subject-topic` (`lesson_library.set_topic`) stores a topic-only plan (`library_module`, `library_section`,
+  `topic`, `weekly_topic`); `library_browser._empty` treats it as free. My Week shows "Topic only".
+- Theme look (`theme.look` school|flat, default school; `planner/web/look.js`, `look.css`): `schoolGrid` draws the timetable
+  as a CSS grid of half-hour tracks (`data-grid-columns` / `data-grid-area`, applied by an observer because of the CSP),
+  `fitTiles` shrinks tile text to fit (dropping times first). My Week, Daily Planner and Timetable follow the look.
+  Printing has its own Design choice (`ui.printDesign`) for the timetable and daily plans; the crest header is print-only;
+  class timetables leave out the subject key and counts (`ttLegend` is teacher view only).
+- First run is a five-page setup in `staff.js` (About you, Your first class, Look, Colours, Ready).
+
+## Updates (10 December 2026, branch `check-for-updates`)
+
+- Settings → Help → Updates (`#settings/updates`, `planner/updates.py`) reads the newest release of `version.REPOSITORY`
+  from the GitHub API without signing in (so the repository, or wherever REPOSITORY points, must be public), compares
+  its tag `v<VERSION>` with `planner/version.py`, and downloads this computer's file (`WKS-Staff-Planner-x86_64.AppImage`
+  or `WKS-Staff-Planner-Windows.zip`). Each download is checked against the asset's SHA-256 (`digest`, else `SHA256SUMS.txt`).
+- Linux replaces the running AppImage (`$APPIMAGE`) and the `~/Applications` menu copy, keeping `<name>.before-update`,
+  then "Restart now" starts the new AppImage and closes this one. Copies elsewhere (e.g. `~/.local/bin`) are not touched.
+- Windows unpacks `<folder> (update)` beside the running folder; "Restart now" starts a batch helper (`windows_helper`) that
+  waits for the planner to close, renames the folder to `<folder> (before update)`, moves the new one in and opens it.
+- Routes: GET `/api/updates` (progress), GET `/api/updates/check`, POST `/api/change/update-install`, `update-restart`.
+- Releasing: raise `VERSION` in `planner/version.py` (year.month.day, `.2` for a second release that day), merge, then run
+  Actions → "Publish a release" (`.github/workflows/release.yml`) with the notes. It builds the AppImage on GitHub with
+  `packaging/fetch-linux-toolchain.sh` (standalone Python 3.12 and appimagetool, pinned by SHA-256; a toolchain already in
+  `packaging/toolchain/` is kept), checks it with `packaging/linux_smoke_test.py`, builds and checks the Windows ZIP, and
+  publishes both with `SHA256SUMS.txt`. Building a release is a rebuild: only when the teacher asks.
+## Event types, school name and badge, app icon (11 December 2026, branch `event-types-icon`)
+
+- Event types: `planner.EVENT_KINDS` are offered in the event form (School event, Assessment or test, Examinations,
+  Tour or excursion, Camp, Sports, Cultural, Meeting, Parents' evening, Staff development, Fundraiser, Service or
+  assembly, Closure) plus "Other (type your own)", which saves the teacher's wording (`event_kind`, up to 40 characters)
+  and offers it again from then on. Only `CLOSED_EVENT_TYPES` (Closure, Holiday, Staff day) close the school
+  (`event_closes`, `eventCloses` in app.js); Holiday and Staff day stay read-only. The Last day picker cannot go
+  before the first day and follows it while the event is one day long.
+- Year at a Glance marks any day with an event or assessment date with one dot (`has-entry`).
+- School name and badge (`planner/branding.py`, table `main.school`): Settings → School name and badge
+  (`#settings/school`), `/api/change/school` {name, badge: base64 | null}, picture served at `/school-badge`
+  (PNG/JPEG/GIF/WebP only, no SVG, under 2 MB). Default name Wartburg Kirchdorf School; first-run setup asks for it.
+  The badge replaces the app icon at the top of the sidebar and heads School-design printed timetables; it is in
+  workspace backups (`school`). `seed['school']` / `seed['badge']` (version tag) are set from it at start.
+- App icon: `planner/web/app-icon.svg` is the source; `packaging/make-icons.sh` writes `app-icon.png`,
+  `wks-staff-planner.png` and `packaging/windows/planner.ico`. `crest.png` is no longer used by default.
+- Linux taskbar: Chrome names an `--app` window from the address's host and path, and on Wayland as
+  `chrome-<host>__<path>-<profile>`. `desktop.py` now opens `/open?key=…` (a stable path; `/open/<key>` still works),
+  and `integration.refresh` writes the matching `StartupWMClass` (X11: `127.0.0.1__open`; Wayland:
+  `chrome-127.0.0.1__open-<last used profile>`) into `~/.local/share/applications/wks-staff-planner.desktop`
+  every time the planner opens, so a pinned taskbar icon lights up instead of a second generic icon appearing.
+- Library lessons and ATP topics: `lesson_library.atp_topic` picks a lesson's ATP topic (the topic made from its library
+  topic, one marked with that library topic, else the same term's ATP topic sharing most of the library topic's name).
+  Used by "Choose library lesson" in the lesson editor (`prepare`) and by Fill from library (`library_plan`).
+  "Choose library lesson" only asks before replacing when the editor already has something in it.
+- One period, another subject (11 Dec): `swaps` records ('<date>:<slot>' → {from, code}) change that period's subject for
+  one day; `Planner.template(..., day)` applies them (`apply_swaps`; `swapped_from` on the lesson), so the lesson's key
+  becomes `<date>:<slot>:<new code>`. Changed only through `/api/change/swap-period` {date, slot, code, bring?}
+  (`Planner.swap_period`; back to the timetable's subject removes the record). The old subject's plan is kept and shows
+  in that week's unplaced list. `bring` moves a lesson into the period in the same step (reschedule replace). Front end:
+  the Subject select in the lesson editor, Move lesson → Replace into another subject's period, and the Subject select in
+  Choose library lesson (`changePeriodSubject` asks first).
+- Excel copies (11 Dec, `planner/excel_folder.py`): `<data folder>/Planner files (Excel)/` holds, per year (2026 only when it
+  has data), the Import/Export workbooks (ATP, POA, calendar, timetable, subjects, daily notes, Week A/B changes) and
+  `Lesson plans/Term N - Week NN - <monday>.xlsx` for weeks with saved plans, plus `Lesson libraries/` (read-only layout)
+  and `Read me.txt`. `Keeper.touch()` (called from `Handler.reply` after every successful POST, and at start) rewrites
+  them 3 s after the last change in a background thread; unchanged files are not rewritten; a locked file (open in Excel)
+  is skipped and listed on Settings → Data on this computer. The database stays the working store; learner registers
+  are not written.

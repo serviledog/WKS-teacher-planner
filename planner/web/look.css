@@ -1,0 +1,123 @@
+/* School timetable look and printed design. --navy and --green follow the school colours. */
+:root { --navy: #1d2b5c; --school-green: #2e7d32; }
+[data-appearance="dark"] { --navy: #2c3c78; }
+
+/* ---------- Timetable grid (screen and print) ---------- */
+.school-screen { padding: 4px 16px 16px; }
+.tt-grid { display: grid; border: 2px solid var(--navy); border-radius: 10px; overflow: hidden; background: var(--paper); grid-auto-rows: minmax(84px, auto); grid-template-rows: auto; }
+.tt-grid > * { border-right: 1px solid color-mix(in srgb, var(--line) 80%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent); min-width: 0; }
+.tt-h { background: var(--navy); color: #fff; text-align: center; font-weight: 800; font-size: .84rem; padding: 6px 4px; line-height: 1.2; border-color: #ffffff30 !important; }
+.tt-h small { display: block; font-weight: 500; font-size: .7rem; opacity: .85; }
+.tt-h-day { text-align: left; padding-left: 12px; }
+.tt-day { background: color-mix(in srgb, var(--navy) 5%, var(--paper)); color: var(--navy); font-weight: 800; display: flex; align-items: center; padding: 0 10px 0 12px; font-size: .98rem; }
+[data-appearance="dark"] .tt-day { color: #dfe6ff; }
+.tt-c { padding: 6px; display: flex; flex-direction: column; gap: 5px; }
+.tt-c-band { background: color-mix(in srgb, var(--muted) 10%, var(--paper)); align-items: center; justify-content: center; color: var(--muted); font-weight: 800; letter-spacing: .2em; font-size: .72rem; text-align: center; }
+.tt-c-band small { letter-spacing: .04em; font-size: .68rem; }
+.tt-tile, .tt-free { flex: 1 1 0; min-height: 0; overflow: hidden; border-radius: 8px; padding: 7px 9px; font-size: var(--fit, .95rem); line-height: 1.15; }
+.tt-tile { border-left: 6px solid var(--swatch, #5d6476); background: color-mix(in srgb, var(--swatch, #5d6476) 15%, var(--paper)); }
+.tt-tile b { display: block; color: color-mix(in srgb, var(--swatch, #5d6476) 78%, var(--ink)); overflow-wrap: anywhere; }
+.tt-tile small, .tt-free small { display: block; font-size: .76em; color: var(--muted); margin-top: 3px; line-height: 1.2; }
+.tt-tile:not(.tt-coloured):not(.tt-grey) { --swatch: #8a93a6; }
+.tt-grey { --swatch: #5d6476; background: color-mix(in srgb, var(--muted) 12%, var(--paper)); }
+.tt-grey b { color: var(--ink); }
+.tt-home { text-align: center; }
+.tt-free { padding-left: 4px; }
+.tt-free b { color: var(--ink); font-weight: 700; }
+.tt-half { padding: 4px 8px; }
+.tt-legend { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 2px 10px; font-size: .86rem; color: var(--muted); }
+.tt-legend-key { display: flex; gap: 14px; flex-wrap: wrap; }
+.tt-legend-key span { display: flex; align-items: center; gap: 6px; }
+.tt-legend b { color: var(--navy); }
+[data-appearance="dark"] .tt-legend b { color: #dfe6ff; }
+.tt-gap { margin-left: 12px; }
+.tt-key { width: 20px; height: 13px; border-radius: 4px; border-left: 4px solid var(--swatch); background: color-mix(in srgb, var(--swatch) 18%, var(--paper)); }
+
+/* ---------- School header (printed pages only) ---------- */
+.school-head { display: flex; align-items: center; gap: 12px; padding: 0 2px 7px; border-bottom: 4px solid var(--navy); box-shadow: 0 3px 0 var(--school-green); margin-bottom: 10px; }
+.school-head img { width: 38px; height: 42px; object-fit: contain; }
+.school-head-name { flex: 1; display: grid; gap: 1px; line-height: 1.15; }
+.school-head-name strong { color: var(--navy); font-size: 1rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; }
+.school-head-name span { color: #5b6475; font-size: .82rem; }
+.school-head-right { text-align: right; line-height: 1.05; }
+.school-head-right small { display: block; color: var(--school-green); font-weight: 800; letter-spacing: .12em; font-size: .7rem; }
+.school-head-right strong { display: block; color: var(--navy); font-size: 1.45rem; font-weight: 900; }
+
+/* Printed timetable: one A4 landscape page per week, subject and class centred, text shrinks to fit. */
+.school-print .tt-c { justify-content: center; }
+.school-print .tt-tile, .school-print .tt-free { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.school-print .tt-free { align-items: center; }
+.school-print .tt-grid { grid-auto-rows: 92px; }
+@media print {
+  .school-print .tt-grid { grid-auto-rows: 29mm; border-radius: 6px; }
+  .school-print .tt-legend { font-size: 8pt; flex-wrap: nowrap; margin: 5px 0 6px; }
+  .school-print .tt-legend-key { gap: 9px; }
+  .school-print .tt-day { font-size: 10pt; }
+  .school-print .school-sheet { break-inside: avoid; }
+  .school-print .tt-h { padding: 3px 2px; }
+  .school-print .paper-cycle { padding: 0; }
+  .school-print .tt-tile, .school-print .tt-free, .school-print .tt-grid, .school-print .tt-h, .school-print .tt-c-band, .school-print .tt-day, .tt-key, .school-head { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+
+/* ---------- My Week (soft day columns) ---------- */
+:root[data-theme-look="school"] .board { gap: 10px; padding: 10px; }
+:root[data-theme-look="school"] .day-column { border: 2px solid var(--navy); border-radius: 10px; overflow: hidden; background: var(--paper); }
+:root[data-theme-look="school"] .day-column:last-child { border: 2px solid var(--navy); }
+:root[data-theme-look="school"] .week-day-head, :root[data-theme-look="school"] .day-head { background: var(--navy); color: #fff; border-bottom: 0; }
+:root[data-theme-look="school"] .week-day-head :is(strong, time, .day-link, .week-day-select) { color: #fff !important; }
+:root[data-theme-look="school"] .week-day-head.selected { background: var(--school-green); box-shadow: none; }
+:root[data-theme-look="school"] .day-column:has(.week-day-head.selected) { border-color: var(--school-green); }
+:root[data-theme-look="school"] .lesson-card.subject-coloured { background: color-mix(in srgb, var(--swatch) 15%, var(--paper)) !important; color: var(--ink) !important; border: 0; border-left: 6px solid var(--swatch); border-radius: 8px; }
+:root[data-theme-look="school"] .lesson-card.subject-coloured strong { color: color-mix(in srgb, var(--swatch) 78%, var(--ink)) !important; font-size: .95rem; }
+:root[data-theme-look="school"] .lesson-card.subject-coloured :is(small, time, .plan-preview) { color: var(--muted) !important; }
+:root[data-theme-look="school"] .lesson-card.subject-coloured .state-word { color: color-mix(in srgb, var(--swatch) 60%, var(--ink)) !important; }
+:root[data-theme-look="school"] .lesson-card { border-radius: 8px; }
+.week-band { display: block; text-align: center; font-size: .68rem; font-weight: 800; letter-spacing: .2em; color: var(--muted); background: color-mix(in srgb, var(--muted) 12%, var(--paper)); border-radius: 6px; padding: 4px; }
+:root[data-theme-look="school"] .day-list .fixed-entry { border-left: 6px solid #5d6476; background: color-mix(in srgb, var(--muted) 12%, var(--paper)); color: var(--ink); border-radius: 8px; }
+
+/* ---------- Daily Planner ---------- */
+:root[data-theme-look="school"] .daily-lesson { border: 2px solid var(--navy); border-radius: 10px; overflow: hidden; }
+:root[data-theme-look="school"] .daily-lesson-head.subject-coloured { background: color-mix(in srgb, var(--swatch) 15%, var(--paper)) !important; color: var(--ink) !important; border-left: 8px solid var(--swatch); }
+:root[data-theme-look="school"] .daily-lesson-head.subject-coloured h3 { color: color-mix(in srgb, var(--swatch) 78%, var(--ink)) !important; }
+:root[data-theme-look="school"] .daily-lesson-head.subject-coloured :is(.lesson-meta) { color: var(--navy) !important; font-weight: 800; }
+[data-appearance="dark"][data-theme-look="school"] .daily-lesson-head.subject-coloured .lesson-meta { color: #dfe6ff !important; }
+:root[data-theme-look="school"] .daily-lesson-body h4 { color: var(--navy); }
+[data-appearance="dark"][data-theme-look="school"] .daily-lesson-body h4 { color: #dfe6ff; }
+:root[data-theme-look="school"] .day-tab[aria-current="date"] { background: var(--navy); color: #fff; border-color: var(--navy); }
+:root[data-theme-look="school"] .day-tab[aria-current="date"] :is(span, strong) { color: #fff; }
+:root[data-theme-look="school"] .daily-fixed { border-left: 6px solid #5d6476; border-radius: 8px; }
+
+/* Daily lesson plans printed in the school design */
+.school-print .batch-day .school-head { margin-bottom: 8px; }
+.school-print .paper-lesson { border: 1.5px solid var(--navy); border-left: 6px solid var(--card-accent, var(--navy)); border-radius: 6px; overflow: hidden; }
+.school-print .paper-lesson h4 { background: color-mix(in srgb, var(--card-accent, var(--navy)) 15%, #fff); color: var(--navy); }
+.school-print .paper-agenda h3, .school-print .planner-notes dt { color: var(--navy); }
+@media print { .school-print .paper-lesson, .school-print .paper-lesson h4 { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+
+/* ---------- Theme page: look cards ---------- */
+.look-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.look-card { text-align: left; border: 2px solid var(--line); border-radius: 14px; padding: 12px; background: var(--paper); display: grid; gap: 6px; }
+.look-card[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.look-card small { color: var(--muted); }
+.look-preview { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; height: 110px; padding: 8px; border-radius: 10px; background: color-mix(in srgb, var(--muted) 6%, var(--paper)); }
+.look-preview.is-school { border: 2px solid var(--navy); background: var(--paper); }
+.look-preview i { border-radius: 5px; }
+.look-preview.is-school i { border-left: 4px solid var(--swatch); background: color-mix(in srgb, var(--swatch) 16%, var(--paper)); }
+.look-preview.is-flat i { background: var(--swatch); border-radius: 3px; }
+.tt-tile b, .tt-free b { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+.tt-c-band .tt-tile { letter-spacing: normal; align-self: stretch; }
+/* ---------- First-run setup pages ---------- */
+.setup-steps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; font-size: .8rem; color: var(--muted); }
+.setup-steps li { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 8%, var(--paper)); }
+.setup-steps span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--paper); border: 1px solid var(--line); font-weight: 700; }
+.setup-steps li[aria-current] { color: var(--ink); font-weight: 700; background: color-mix(in srgb, var(--accent) 14%, var(--paper)); }
+.setup-steps li[aria-current] span, .setup-steps li.done span { background: var(--accent); border-color: var(--accent); color: #fff; }
+.setup-page { border: 0; padding: 0; margin: 0; display: grid; gap: 13px; min-width: 0; }
+.setup-page > legend { font-size: 1.1rem; font-weight: 750; margin-bottom: 8px; padding: 0; }
+.setup-nav { justify-content: space-between; margin-top: 6px; }
+.setup-radio { display: flex !important; align-items: center; gap: 8px; font-weight: 500 !important; }
+.setup-palettes { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.setup-review { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.welcome-card .look-card, .welcome-card .theme-card { justify-self: stretch; }
+
+.tt-notime small{display:none}

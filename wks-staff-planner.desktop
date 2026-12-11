@@ -1,8 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=WKS Staff Planner
-Comment=Wartburg Kirchdorf School staff workspace
+Comment=Lesson planning for teachers
 Exec=AppRun
 Icon=wks-staff-planner
 Terminal=false
 Categories=Education;
+StartupWMClass=chrome-127.0.0.1__open-Default

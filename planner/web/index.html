@@ -7,7 +7,7 @@
   <meta name="description" content="Your local WKS timetable, teaching plans and assessment planner.">
   <title>WKS Staff Planner</title>
   <link rel="stylesheet" href="/app.css">
-  <link rel="icon" href="/crest.png">
+  <link rel="icon" href="/app-icon.svg">
   <script src="/app.js" defer></script>
   <script src="/staff.js" defer></script>
   <script src="/subject.js" defer></script>
@@ -17,19 +17,24 @@
   <script src="/converter.js" defer></script>
   <script src="/timetable-change.js" defer></script>
   <script src="/settings.js" defer></script>
+  <script src="/start.js" defer></script>
+  <script src="/library.js" defer></script>
+  <script src="/look.js" defer></script>
   <link rel="stylesheet" href="/subject.css">
+  <link rel="stylesheet" href="/look.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="shell">
     <aside class="sidebar" aria-label="Application sidebar">
       <a class="brand" href="#week" aria-label="Staff Planner home">
-        <img class="school-crest" src="/crest.png" alt="">
-        <span><strong>Staff Planner</strong><small>WARTBURG KIRCHDORF SCHOOL</small></span>
+        <img class="school-crest" id="school-badge" src="/app-icon.svg" alt="">
+        <span><strong>Staff Planner</strong><small id="school-name">WARTBURG KIRCHDORF SCHOOL</small></span>
       </a>
       <nav id="nav" aria-label="Main navigation"></nav>
       <div class="sidebar-bottom">
-        <a href="/User-guide.pdf" class="guide-link" target="_blank" rel="noopener" title="Open the user guide (PDF)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5m4 2h7"/></svg><span>User guide</span></a>
+        <div class="help-links"><a href="#start" class="guide-link" title="What to set up first, step by step"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h12l-2.5 4 2.5 4H5"/></svg><span>Quick start</span></a>
+        <a href="/User-guide.pdf" class="guide-link" target="_blank" rel="noopener" title="Open the user guide (PDF)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5m4 2h7"/></svg><span>User guide</span></a></div>
         <a href="#settings/profile" class="profile"><span class="avatar" aria-hidden="true">W</span><span><strong>Staff profile</strong><small>Your profile</small></span></a>
         <button type="button" class="power" id="power" title="Close the planner" aria-label="Close the planner"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg><span>Close planner</span></button>
       </div>

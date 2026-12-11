@@ -12,9 +12,10 @@ from uuid import uuid4
 
 
 COLLECTIONS = ('plans', 'assessments', 'events', 'topics', 'moves', 'rotation',
-               'daily', 'activities', 'timetables', 'navigation', 'catalogue', 'reference', 'lesson_sequences', 'checklist')
-NAVIGATION_TABS = ('subject-planner','checklist','week','daily','weekly','timetable','calendar','report-year','curriculum','assessments','learners','reports','data','settings')
+               'daily', 'activities', 'timetables', 'navigation', 'catalogue', 'reference', 'lesson_sequences', 'checklist', 'library_edits', 'swaps')
+NAVIGATION_TABS = ('subject-planner','library','checklist','week','daily','weekly','timetable','calendar','report-year','curriculum','assessments','start','learners','reports','data','settings')
 REPORT_TABS = ()
+HIDDEN_TABS = ('start',)  # Reached from the sidebar's help links; a teacher can add it to the sidebar.
 LESSON_FIELDS = ('objectives', 'activities', 'resources', 'assessment', 'differentiation',
                  'homework', 'reflection', 'exercises')
 WEEKLY_FIELDS = (('weekly_topic', 'Topic', 50), ('weekly_outline', 'Outline', 72),
@@ -56,6 +57,33 @@ ASSESSMENT_PROGRAMME_FIELDS = (
     ('source', 'Assessment source', 320),
 )
 EVENT_TYPES = ('School event', 'Closure', 'Holiday', 'Staff day')
+# Holidays and staff days come from the published calendar and are read-only.
+PUBLISHED_EVENT_TYPES = ('Holiday', 'Staff day')
+# Only these close the school; every other type is an event on a normal school day.
+CLOSED_EVENT_TYPES = ('Closure', 'Holiday', 'Staff day')
+# Types offered in the event form. Teachers may type their own (up to 40 characters).
+EVENT_KINDS = ('School event', 'Assessment or test', 'Examinations', 'Tour or excursion', 'Camp',
+               'Sports match or event', 'Cultural event', 'Meeting', 'Parents\' evening', 'Staff development',
+               'Fundraiser', 'Service or assembly', 'Closure')
+
+
+def event_kind(text):
+    """A teacher's event type: one of the offered types, matched without case, or their own wording."""
+    if not isinstance(text, str):
+        raise ValueError('Choose an event type.')
+    text = ' '.join(text.split())
+    if not text:
+        return 'School event'
+    if len(text) > 40:
+        raise ValueError('Keep the event type to 40 characters.')
+    match = next((kind for kind in (*EVENT_KINDS, *PUBLISHED_EVENT_TYPES) if kind.casefold() == text.casefold()), text)
+    if match in PUBLISHED_EVENT_TYPES:
+        raise ValueError('Holidays and staff days come from the published school calendar. Use Closure instead.')
+    return match
+
+
+def event_closes(event):
+    return event.get('kind') in CLOSED_EVENT_TYPES
 EVENT_AUDIENCES = ('Teacher only', 'Teacher and learner')
 
 
@@ -234,7 +262,9 @@ class Store:
         with closing(self.connect()) as conn, conn:
             conn.execute('BEGIN IMMEDIATE')
             label = ('Revert change #' + str(data.get('entry')) if collection == 'restore' else
+                     'Add CAPS starter frameworks for ' + str(data.get('group', ''))[:12] if collection == 'add-frameworks' else
                      str(data.get('mode','Move')).capitalize() + ' lesson plans' if collection == 'reschedule' else
+                     'Change the subject of a lesson' if collection == 'swap-period' else
                      ('Remove ' if data.get('delete') else 'Update ') + collection)
             with self.journal(conn,label):
                 if collection == 'restore':
@@ -248,6 +278,13 @@ class Store:
                     for item, colour in zip(records, colours.assign(len(records), chosen)):
                         self.put(conn, 'activities', {**item, 'id': item['code'], 'colour': colour})
                     return {'changed': len(records)}
+                if collection == 'add-frameworks':
+                    import framework_import
+                    found = framework_import.records(planner, str(data.get('group', '')), data.get('choices'))
+                    for kind, record in found:
+                        self.put(conn, kind, record)
+                    return {'topics': sum(kind == 'topics' for kind, _ in found),
+                            'assessments': sum(kind == 'assessments' for kind, _ in found)}
                 if collection == 'add-class':
                     name = str(data.get('name', '')).strip().upper()
                     teaches = data.get('teaches') if isinstance(data.get('teaches'), list) else []
@@ -300,6 +337,21 @@ class Store:
                     note = data.get('reason_note', '')
                     planner.move_reason({'reason': '' if outcome == 'Taught' else outcome, 'reason_note': note})
                     self.put(conn, 'plans', {**previous, 'status': status, 'outcome_note': note.strip()})
+                    return {'id': key}
+                if collection == 'swap-period':
+                    swaps, key = planner.swap_period(data)
+                    for record in swaps:
+                        if record.get('delete'):
+                            conn.execute("DELETE FROM records WHERE collection='swaps' AND id=?", (record['id'],))
+                        else:
+                            self.put(conn, 'swaps', record)
+                    bring = data.get('bring')
+                    if bring:
+                        # Moving a lesson into another subject's period: that period becomes this subject's, then the plan moves in.
+                        planner = Planner(self.seed, self.read(conn))
+                        records, key = planner.reschedule_plans({**data, 'id': bring, 'target': key, 'mode': 'replace'})
+                        for record in records:
+                            self.put(conn, 'plans', record)
                     return {'id': key}
                 if collection == 'reschedule':
                     records, target = planner.reschedule_plans(data)
@@ -392,7 +444,7 @@ class Planner:
         parsed = date.fromisoformat(day)
         if parsed.weekday() > 4:
             return 'Weekend'
-        event = next((event for event in self.events(day) if event['kind'] != 'School event'), None)
+        event = next((event for event in self.events(day) if event_closes(event)), None)
         if event:
             return event['title']
         return '' if self.term(day) else 'School break'
@@ -489,7 +541,7 @@ class Planner:
                 result[rotation].append(normalized)
         return result
 
-    def template(self, rotation, weekday, view, day=None):
+    def template(self, rotation, weekday, view, day=None, swaps=True):
         if weekday > 4:
             return []
         layout, schedule = self.pattern(day)
@@ -543,7 +595,55 @@ class Planner:
                 entry['label'] = '/'.join([short(x) for x in extras] + [short(self.subjects[entry['code']])])
                 entry['name'] = ' / '.join([x['name'] for x in extras] + [entry['name']])
                 entry['overlay'] = [x['code'] for x in extras]
+        if day and swaps:
+            self.apply_swaps(result, day, view)
         return result
+
+    def apply_swaps(self, result, day, view):
+        """A period whose subject was changed for this one day (swaps record '<date>:<slot>')."""
+        shown = (view.partition(':')[2] or self.class_group()) if view.startswith('class') else ''
+        for entry in result:
+            swap = self.data.get('swaps', {}).get(f"{day}:{entry['slot']}")
+            if entry['kind'] != 'lesson' or not swap or swap['from'] != entry['code'] or swap['code'] not in self.subjects:
+                continue
+            subject = self.subjects[swap['code']]
+            for name in ('label', 'overlay'):
+                entry.pop(name, None)
+            if shown and subject['group'] != shown:
+                entry.update(code='', name='Open period', group='', grid=None, kind='open')
+                continue
+            entry.update(code=subject['code'], name=subject['name'], group=subject['group'], grid=subject.get('grid'),
+                         swapped_from=swap['from'])
+
+    def swap_period(self, value):
+        """Records for teaching another subject in one period on one day, and the lesson key it then has."""
+        day = iso_date(str(value.get('date', '')), self.year)
+        slot, code = value.get('slot'), value.get('code')
+        if type(slot) is not int or not isinstance(code, str):
+            raise ValueError('Choose a lesson and a subject.')
+        if self.non_teaching(day):
+            raise ValueError('Choose a normal teaching day.')
+        parsed = date.fromisoformat(day)
+        rotation = self.rotation_for(parsed)
+        base = next((e for e in self.template(rotation, parsed.weekday(), 'teacher', day, swaps=False)
+                     if e['kind'] == 'lesson' and e['slot'] == slot), None)
+        current = next((e for e in self.template(rotation, parsed.weekday(), 'teacher', day)
+                        if e['kind'] == 'lesson' and e['slot'] == slot), None)
+        if not base or not current:
+            raise ValueError('This lesson is no longer on the timetable. Reload the page.')
+        subject = self.subjects.get(code)
+        if not subject or not subject.get('teaches') or subject.get('selected') is False:
+            raise ValueError('Choose one of the subjects you teach.')
+        old_key, new_key = f"{day}:{slot}:{current['code']}", f"{day}:{slot}:{code}"
+        if code == current['code']:
+            return [], new_key
+        if old_key in self.data['moves'] or new_key in self.data['moves']:
+            raise ValueError('This lesson was moved to another time. Restore its original time first.')
+        if any(task.get('planning') == 'Lesson plan' and task.get('lesson') == old_key for task in self.data['assessments'].values()):
+            raise ValueError('This lesson has a scheduled assessment. Move the assessment to another lesson first.')
+        record = ({'id': f"{day}:{slot}", 'delete': True} if code == base['code'] else
+                  {'id': f"{day}:{slot}", 'date': day, 'slot': slot, 'from': base['code'], 'code': code})
+        return [record], new_key
 
     def original(self, key):
         try:
@@ -638,7 +738,7 @@ class Planner:
             'school', 'teacher', 'year', 'default_date', 'workbook', 'terms', 'sources', 'bells',
         )}
         info.update({name: list(self.data[name].values()) for name in COLLECTIONS
-                     if name not in ('activities','timetables','navigation','catalogue','reference','checklist')})
+                     if name not in ('activities','timetables','navigation','catalogue','reference','checklist','library_edits')})
         saved_tabs = self.data['navigation'].get('local', {}).get('tabs', [])
         configured = [tab for tab in saved_tabs if tab['key'] in (*NAVIGATION_TABS, *REPORT_TABS)]
         configured_keys = {tab['key'] for tab in configured}
@@ -650,7 +750,7 @@ class Planner:
                 continue
             placed = [tab['key'] for tab in tabs]
             after = next((k for k in reversed(order[:number]) if k in placed), None)
-            tabs.insert(placed.index(after) + 1 if after else 0, {'key': key, 'visible': key in NAVIGATION_TABS})
+            tabs.insert(placed.index(after) + 1 if after else 0, {'key': key, 'visible': key in NAVIGATION_TABS and key not in HIDDEN_TABS})
         info['navigation'] = tabs
         info['teaching_choices']=self.data['catalogue'].get('local',{'phases':[],'revision':0})
         info['subjects'] = list(self.subjects.values())
@@ -659,6 +759,8 @@ class Planner:
         info['topic_fields'] = TOPIC_FIELDS
         info['topics'] = self.ordered_topics()
         info['events'] = [self.event_details(event) for event in info['events']]
+        info['event_kinds'] = EVENT_KINDS
+        info['badge'] = self.seed.get('badge', '')
         info['timetable'] = self.timetable
         info['duty_periods'] = [self.duty_periods(weekday) for weekday in (0, 4)]
         info['duty_patterns'] = {term: {rotation: [self.duties_for(rotation, day, term) for day in range(5)]
@@ -723,7 +825,7 @@ class Planner:
 
     @staticmethod
     def event_details(event):
-        return {'audience': EVENT_AUDIENCES[0], **event} if event['kind'] in EVENT_TYPES[:2] else event
+        return event if event['kind'] in PUBLISHED_EVENT_TYPES else {'audience': EVENT_AUDIENCES[0], **event}
 
     def reschedule_plans(self, value):
         source_id = value.get('id')
@@ -927,7 +1029,9 @@ class Planner:
         if collection not in (*COLLECTIONS, 'settings') or not isinstance(value, dict):
             raise ValueError('Unknown change.')
         if collection == 'catalogue':raise ValueError('Use My teaching subjects to update the catalogue.')
-        if collection == 'checklist':raise ValueError('Change sections on the Checklist page.')
+        if collection == 'checklist':raise ValueError('Change sections on the ATP Checklists page.')
+        if collection == 'library_edits':raise ValueError('Edit library lessons on the Lesson Library page.')
+        if collection == 'swaps':raise ValueError('Change a lesson\'s subject in the lesson editor.')
         if collection == 'navigation':
             tabs = value.get('tabs')
             if not isinstance(tabs, list) or len(tabs) > len(NAVIGATION_TABS) + len(REPORT_TABS):
@@ -1114,7 +1218,20 @@ class Planner:
             if topic_id and (not topic or topic['code'] != lesson['code']):
                 raise ValueError('Choose a topic for this subject.')
             previous = self.data['plans'].get(key, {})
-            carry = {name: previous[name] for name in ('merged', 'rescheduled_to', 'reschedule_reason', 'reschedule_note', 'outcome_note', 'library_ids', 'library_revision', 'library_basis') if name in previous}
+            carry = {name: previous[name] for name in ('merged', 'rescheduled_to', 'reschedule_reason', 'reschedule_note', 'outcome_note', 'library_ids', 'library_revision', 'library_basis', 'library_module', 'library_section') if name in previous}
+            if 'library_module' in value or 'library_section' in value:
+                import library_store
+                module, section = value.get('library_module', ''), value.get('library_section', '')
+                if not isinstance(module, str) or not isinstance(section, str) or len(module) > 100 or len(section) > 120:
+                    raise ValueError('Choose a topic and sub-topic from the lesson library.')
+                found = library_store.MODULES.get(module)
+                if module and not found and module != previous.get('library_module'):
+                    raise ValueError('Choose a topic from the lesson library.')
+                if section and found and section not in {x['id'] for x in found[1]['sections']}:
+                    raise ValueError('Choose a sub-topic of the chosen topic.')
+                if section and not module:
+                    raise ValueError('Choose a topic before the sub-topic.')
+                carry.update(library_module=module, library_section=section)
             if 'library_ids' in value:
                 import lesson_library, library_store
                 ids=value['library_ids']
@@ -1172,12 +1289,15 @@ class Planner:
             if last and (date.fromisoformat(last) - date.fromisoformat(first)).days > 92:
                 raise ValueError('An event can last up to three months.')
             record = dict(id=key, title=title, date=first,
-                          kind=choice('kind', EVENT_TYPES[:2]), audience=audience, notes=field('notes'))
+                          kind=event_kind(value.get('kind', '')), audience=audience, notes=field('notes'))
             if last and last != first:
                 record['end'] = last
             return record, False
 
-        code = choice('code', self.subjects)
+        code = field('code', 200, True)
+        if code not in self.subjects:
+            raise ValueError(f'{code} is not one of your subjects. Choose your subjects under Settings → Subjects and classes, '
+                             'or restore a backup that has them, then try again.')
         term = integer('term', 1, 4)
         if collection == 'topics':
             if existing and code != existing['code'] and any(

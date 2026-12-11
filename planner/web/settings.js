@@ -7,6 +7,7 @@ const settingsMenu = () => [
     ["convert", "File converter", "Turn PDF and Word files into text for an AI chat", "move"],
   ]],
   ["Appearance", [
+    ["school", "School name and badge", "Your school's name and badge, shown in the sidebar and on printed pages", "school"],
     ["theme", "Theme", "Colours, text size, spacing and layout", "sun"],
     ["sidebar", "Sidebar", "Choose and order the pages in the sidebar", "table"],
   ]],
@@ -28,7 +29,8 @@ function settingsFrame(key, html) {
     `<a href="#settings/${id}"${id === current ? ' aria-current="page"' : ""}>${icon(glyph)}<span>${name}</span></a>`).join("")).join("");
   return `<div class="settings-layout"><nav class="settings-nav no-print" aria-label="Settings">
       <a class="settings-nav-home" href="#settings">${icon("left")}All settings</a>${groups}
-      <p class="settings-nav-label">Help</p><a href="/User-guide.pdf" target="_blank" rel="noopener">${icon("book")}<span>User guide (PDF)</span></a>
+      <p class="settings-nav-label">Help</p><a href="#start">${icon("start")}<span>Quick start</span></a><a href="/User-guide.pdf" target="_blank" rel="noopener">${icon("book")}<span>User guide (PDF)</span></a>
+      <a href="#settings/updates"${current === "updates" ? ' aria-current="page"' : ""}>${icon("download")}<span>Updates</span></a>
     </nav><div class="settings-main">${html}</div></div>`;
 }
 
@@ -36,8 +38,10 @@ function settingsHome() {
   const groups = settingsMenu().map(([group, items]) => `<section class="settings-group"><h2>${group}</h2><div class="panel settings-list">` +
     items.map(([id, name, info, glyph]) => `<a href="#settings/${id}"><span class="settings-icon">${icon(glyph)}</span>
       <span><strong>${name}</strong><small>${info}</small></span>${icon("right")}</a>`).join("") + "</div></section>").join("");
-  const help = `<section class="settings-group"><h2>Help</h2><div class="panel settings-list"><a href="/User-guide.pdf" target="_blank" rel="noopener">
-    <span class="settings-icon">${icon("book")}</span><span><strong>User guide</strong><small>Every page of the planner explained, with pictures (PDF)</small></span>${icon("right")}</a></div></section>`;
+  const help = `<section class="settings-group"><h2>Help</h2><div class="panel settings-list"><a href="#start">
+    <span class="settings-icon">${icon("start")}</span><span><strong>Quick start</strong><small>What to set up first, step by step, and where to find starting material</small></span>${icon("right")}</a><a href="/User-guide.pdf" target="_blank" rel="noopener">
+    <span class="settings-icon">${icon("book")}</span><span><strong>User guide</strong><small>Every page of the planner explained, with pictures (PDF)</small></span>${icon("right")}</a>
+    <a href="#settings/updates"><span class="settings-icon">${icon("download")}</span><span><strong>Updates</strong><small>Check for a new version and install it</small></span>${icon("right")}</a></div></section>`;
   return title("Settings", "Set up your teaching, choose how the planner looks and look after your data.")
     + `<div class="settings-home">${groups}${help}</div>`;
 }
@@ -48,7 +52,7 @@ function settingsPage() {
   if (!key) return settingsHome();
   if (key === "profile") return profilePage();
   const pages = {activities: activityPage, catalogue: teachingPage, theme: themePage, sidebar: navigationSettings,
-    backup: backupPage, install: installPage};
+    backup: backupPage, install: installPage, updates: updatesPage, school: schoolPage};
   return settingsFrame(key, pages[key] ? pages[key]() : `<p class="hint" role="status">Loading…</p>`);
 }
 
@@ -59,6 +63,7 @@ async function loadSettings() {
   if (key === "data") await loadDataPage();
   if (key === "convert") await loadConverter();
   if (key === "weeks") await loadWeeks();
+  if (key === "updates") await loadUpdates();
 }
 
 function showSettings(key, html) {
@@ -71,6 +76,54 @@ function installPage() {
       WKS Staff Planner shortcut for your account. Do this again after you download a new version.</p>
       <p><button class="button primary" id="install-staff">Add to applications menu</button></p>`);
 }
+
+function schoolPage() {
+  const badge = badgeSrc();
+  return title("School name and badge", "Your school's name appears in the sidebar and on printed plans. Its badge replaces the planner icon at the top of the sidebar and heads printed timetables.")
+    + panel("Your school", `<form id="school-form" class="profile-form">
+      <label class="field">School name<input class="input" name="school" required maxlength="100" value="${safe(state.school)}"></label>
+      <div class="school-badge-row"><span class="school-badge-preview">${badge ? `<img src="${badge}" alt="Current school badge">` : `<img src="/app-icon.svg" alt="">`}</span>
+        <p class="hint">${badge ? "This is your school badge." : "No badge yet, so the planner icon is shown."}
+        Choose a PNG, JPEG, GIF or WebP picture under 2 MB. A square picture with a clear or white background looks best.</p></div>
+      <label class="field">${badge ? "Replace the badge" : "Add the school badge"}<input class="input" type="file" name="badge" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+      <div class="actions"><button class="button primary">Save</button>${badge ? '<button type="button" class="button" id="remove-badge">Remove badge</button>' : ""}</div></form>`);
+}
+
+async function saveSchool(form, removeBadge = false) {
+  const record = {name: form.elements.school.value};
+  const file = form.elements.badge.files[0];
+  if (removeBadge) record.badge = null;
+  else if (file) {
+    if (file.size > 2e6) { notify("Choose a badge picture smaller than 2 MB."); return; }
+    record.badge = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("The picture could not be read."));
+      reader.readAsDataURL(file);
+    });
+  }
+  const controls = [...form.querySelectorAll("button")];
+  for (const control of controls) control.disabled = true;
+  try {
+    const result = await api("/api/change/school", record);
+    state.school = result.school;
+    state.badge = result.badge;
+    await draw();
+    notify(removeBadge ? "Badge removed." : "School details saved.");
+  } catch (error) {
+    notify(error.message);
+    for (const control of controls) control.disabled = false;
+  }
+}
+
+app.addEventListener("submit", event => {
+  if (event.target.id !== "school-form") return;
+  event.preventDefault();
+  saveSchool(event.target);
+});
+app.addEventListener("click", event => {
+  if (event.target.id === "remove-badge") saveSchool(event.target.closest("form"), true);
+});
 
 function profilePage() {
   const links = [["settings/activities", "Subjects and classes", "What you teach in each class"], ["timetable", "Timetable", "Your lessons in Week A and Week B"],
@@ -238,3 +291,82 @@ dialog.addEventListener("click", event => {
   event.stopImmediatePropagation();
   submitWeeks(form, true);
 }, true);
+
+// Updates: check the planner's Releases page, download and install the new version, then restart.
+let updateInfo = null, updateTimer = null;
+function updatesPage() {
+  return title("Updates", "Get the newest version of WKS Staff Planner. Your plans are kept.")
+    + panel(`You have version ${safe(state.version || "")}`, `<div id="update-area" aria-live="polite">
+      <p>The planner checks the internet for a newer version. Nothing changes until you choose to install it.</p>
+      <p><button type="button" class="button primary" data-update="check">Check for updates</button></p></div>`, "download");
+}
+
+function megabytes(bytes) {
+  return `${Math.max(1, Math.round((bytes || 0) / 1048576))} MB`;
+}
+
+function updateArea(html) {
+  const area = document.querySelector("#update-area");
+  if (area) area.innerHTML = html;
+  return area;
+}
+
+function showUpdate(info) {
+  const page = `<a href="${safe(info.page)}" target="_blank" rel="noopener">Open the download page</a>`;
+  if (!info.newer) {
+    return updateArea(`<p><strong>You have the latest version.</strong> Version ${safe(info.current)} is the newest.</p>
+      <p><button type="button" class="button" data-update="check">Check again</button></p>`);
+  }
+  const notes = info.notes ? `<details class="update-notes"><summary>What is new</summary><p>${safe(info.notes)}</p></details>` : "";
+  const action = info.can_install
+    ? `<p><button type="button" class="button primary" data-update="install">Download and install</button></p>
+       <p class="hint">The download is ${megabytes(info.size)}. Your current version is kept in case you need it.</p>`
+    : `<p class="sp-notice">${safe(info.reason)}</p><p>${page}</p>`;
+  updateArea(`<p><strong>Version ${safe(info.latest)} is available.</strong>${info.date ? ` It was published on ${dateFormat(info.date, {day: "numeric", month: "long", year: "numeric"})}.` : ""}</p>${notes}${action}`);
+}
+
+function showProgress(job) {
+  clearTimeout(updateTimer);
+  if (job.stage === "downloading" || job.stage === "installing") {
+    const bar = job.total ? `<progress max="${job.total}" value="${job.done || 0}"></progress> ${megabytes(job.done)} of ${megabytes(job.total)}` : "<progress></progress>";
+    updateArea(`<p><strong>${job.stage === "installing" ? "Installing the new version…" : "Downloading the new version…"}</strong></p><p class="update-progress">${bar}</p>
+      <p class="hint">You can keep working. Do not close the planner until this has finished.</p>`);
+    updateTimer = setTimeout(followUpdate, 800);
+  } else if (job.stage === "ready") {
+    updateArea(`<p><strong>Version ${safe(job.version)} is installed.</strong> Restart the planner to start using it. Your plans are kept.</p>
+      <p><button type="button" class="button primary" data-update="restart">Restart now</button></p>
+      <p class="hint">Not now? The new version opens the next time you start the planner.</p>`);
+  } else if (job.stage === "error") {
+    updateArea(`<p class="sp-notice">${safe(job.error)}</p><p><button type="button" class="button" data-update="check">Try again</button></p>`);
+  }
+}
+
+async function followUpdate() {
+  if (ui.page !== "settings" || settingsKey() !== "updates") return;
+  try { showProgress(await api("/api/updates")); } catch (err) { updateArea(`<p class="sp-notice">${safe(err.message)}</p>`); }
+}
+
+async function loadUpdates() {
+  showSettings("updates", updatesPage());
+  const job = await api("/api/updates");
+  if (job.stage !== "idle") showProgress(job);
+}
+
+app.addEventListener("click", async event => {
+  const choice = event.target.closest("[data-update]");
+  if (!choice) return;
+  choice.disabled = true;
+  try {
+    if (choice.dataset.update === "check") {
+      updateArea('<p class="hint">Checking for a new version…</p>');
+      showUpdate(updateInfo = await api("/api/updates/check"));
+    } else if (choice.dataset.update === "install") {
+      showProgress(await api("/api/change/update-install", {}));
+    } else if (choice.dataset.update === "restart") {
+      await api("/api/change/update-restart", {});
+      updateArea(`<p><strong>The planner is restarting.</strong> The new version opens in a few seconds. You can close this window.</p>`);
+    }
+  } catch (err) {
+    updateArea(`<p class="sp-notice">${safe(err.message)}</p><p><button type="button" class="button" data-update="check">Try again</button></p>`);
+  }
+});

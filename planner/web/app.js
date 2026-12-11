@@ -19,16 +19,17 @@ const paths = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   up: '<path d="m6 15 6-6 6 6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
+  download: '<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>',
   move: '<path d="M4 8h16M4 8l4-4M4 8l4 4m12 4H4m16 0-4-4m4 4-4 4"/>',
   sequence: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><path d="M14 6h4v5m-12 3v4h5m-1-3 3 3-3 3"/>',
   chart: '<path d="M4 20h16M7 16v-5m5 5V5m5 11V8"/>',
 };
 
 const pages = {
-  "subject-planner": ["Subject Planner", "sequence"], checklist: ["Checklist", "tasks"],
+  "subject-planner": ["Subject Planner", "sequence"], library: ["Lesson Library", "book"], checklist: ["ATP Checklists", "tasks"],
   week: ["My Week", "week"], weekly: ["Weekly Plan", "table"], daily: ["Daily Planner", "clock"], timetable: ["Timetable", "table"], calendar: ["Calendar", "calendar"],
   curriculum: ["Annual Teaching Plan", "book"], assessments: ["Programme of Assessment", "tasks"],
-  "report-year": ["Year at a Glance","calendar"], learners: ["Learner information","school"], reports: ["Print Centre", "print"], data: ["Import/Export", "move"], settings: ["Settings", "settings"],
+  "report-year": ["Year at a Glance","calendar"], start: ["Quick start", "start"], learners: ["Learner information","school"], reports: ["Print Centre", "print"], data: ["Import/Export", "move"], settings: ["Settings", "settings"],
 };
 const reportTypes = {
   daily: "Daily lesson plan", weekly: "Weekly lesson plan", timetable: "Timetable",
@@ -171,13 +172,14 @@ function weekLabel() {
   return `${dateFormat(start, sameMonth ? {day: "numeric"} : {day: "numeric", month: "short"})}–${dateFormat(end, {day: "numeric", month: "long", year: "numeric"})}`;
 }
 
+const planIncomplete = plan => !!plan && !plan.library_ids?.length && !["title", "objectives", "activities", "resources", "assessment", "homework", "exercises"].some(k => String(plan[k] || "").trim());
 function lessonCard(item) {
   const sub=displayCode(item.code);
-  const label = item.assessment_tasks?.map(task => task.title).join(", ") || item.plan?.title || state.topics.find(topic => topic.id === item.plan?.topic)?.title;
+  const label = item.assessment_tasks?.map(task => task.title).join(", ") || item.plan?.title || item.plan?.weekly_topic || state.topics.find(topic => topic.id === item.plan?.topic)?.title;
   return `<button type="button" title="${safe(subjectLabel(item.code))}" class="lesson-card tone-${safe(item.code)}${lessonStatusClass(item.plan)}" data-action="lesson" data-value="${safe(item.id)}">
     <time>${timeRange(item)}</time><strong>${safe(sub)} ${lessonAttention(item.plan)}</strong>${label ? `<small class="plan-preview">${safe(label)}</small>` : ""}<span class="card-detail"><small>${safe(item.group)}</small>
     ${item.plan?.outcome_note && !item.plan.rescheduled_to ? `<small>${safe(item.plan.outcome_note)}</small>` : ""}
-    ${rescheduleMessage(item.plan) ? `<span class="state-word">${safe(rescheduleMessage(item.plan))}</span>` : item.plan ? `<span class="state-word">${safe(item.plan.status)}</span>` : item.moved_from ? '<span class="state-word">Moved</span>' : ""}</span></button>`;
+    ${rescheduleMessage(item.plan) ? `<span class="state-word">${safe(rescheduleMessage(item.plan))}</span>` : item.plan ? `<span class="state-word">${safe(planIncomplete(item.plan) ? "Topic only" : item.plan.status)}</span>` : item.moved_from ? '<span class="state-word">Moved</span>' : ""}</span></button>`;
 }
 
 const dutyLabel = duty => duty.start ? `${timeRange(duty)} · ${duty.label}` : duty.label;
@@ -190,11 +192,12 @@ function dayTimeline(day) {
 function weekBoard() {
   return `<div class="board">${week.days.map(day => {
     const lessons = day.items.filter(item => item.kind === "lesson");
-    const notices = day.events.filter(event => event.kind === "School event").map(event =>
+    const notices = day.events.filter(event => !eventCloses(event)).map(event =>
       `<span class="day-event">${safe(event.title)}</span>`).join("");
     let schedule = dayTimeline(day).map(item => {
       if (item.kind === "lesson") return lessonCard(item);
       if (item.kind === "duty") return `<span class="fixed-entry">${safe(dutyLabel(item))} · ${safe(item.name)}</span>`;
+      if (lookName() === "school" && ttBand(item.name)) return `<span class="week-band">${ttBandLabel(item.name)}</span>`;
       return item.name.includes("Assembly") ? `<span class="fixed-entry">${timeRange(item)} · ${safe(item.name)}</span>` : "";
     }).join("");
     if (day.closed) schedule = `<span class="empty-day">${safe(day.closed)}</span>${day.closed !== "School break" && lessons.length
@@ -278,7 +281,9 @@ function timetablePage() {
     <section class="panel"><div class="panel-title"><div class="actions">
       ${chips("Rotation week", "rotation", [["A", "Week A"], ["B", "Week B"]], ui.rotation)}
       ${chips("Timetable view", "timetable", cycleViews(), ui.timetable)}
-    </div></div>${state.form_bells
+    </div></div>${state.form_bells && lookName() === "school"
+      ? `<div class="school-screen" aria-label="Timetable for Week ${ui.rotation}">${ttLegend(ui.rotation, ui.timetable)}${schoolGrid(ui.rotation, ui.timetable)}</div>`
+      : state.form_bells
       ? `<div class="sheet-scroll timetable-form-screen" tabindex="0" aria-label="Timetable for Week ${ui.rotation}">${timetableForm(ui.rotation, ui.timetable)}</div>`
       : `<div class="board">${pattern}</div>`}</section>
     ${ui.timetable === "teacher" ? recurringDuties(ui.rotation) : ""}
@@ -338,7 +343,7 @@ function calendarEntries() {
   }
   for (const event of entriesByDate(state.events)) {
     const shared = event.audience === eventAudiences[1];
-    const closure = event.kind !== "School event";
+    const closure = eventCloses(event);
     if (learner && !closure && !shared) continue;
     const generic = learner && (event.kind === "Staff day" || event.kind === "Closure" && !shared);
     const span = event.end ? dateSpan(event.date, event.end) : "";
@@ -346,7 +351,7 @@ function calendarEntries() {
       const first = day === event.date || day.endsWith("-01");
       add(day, {category: closure ? "closure" : "event", type: (event.kind === "Holiday" ? "holiday" : closure ? "closure" : "event") + (first ? "" : " continued"),
         action: "event", id: event.id, title: generic ? "School closed" : event.title,
-        detail: first ? [closure && !generic ? event.kind : "", span].filter(Boolean).join(" · ") : ""});
+        detail: first ? [!generic && event.kind !== "School event" ? event.kind : "", span].filter(Boolean).join(" · ") : ""});
     }
   }
   for (const task of assessmentDates(learner)) {
@@ -391,7 +396,7 @@ function calendarPage() {
     <div class="filters no-print">${calendarControls()}</div>
     <section class="panel no-print"><div class="panel-title"><h2>${monthPicker(true)}</h2>
     <div class="actions">${monthButtons()}</div></div>
-    <div class="calendar-legend"><span class="legend-assessment">Assessment</span><span class="legend-holiday">School holiday</span><span class="legend-closure">Other non-teaching day</span><span class="legend-event">School event</span></div>
+    <div class="calendar-legend"><span class="legend-assessment">Assessment</span><span class="legend-holiday">School holiday</span><span class="legend-closure">Other non-teaching day</span><span class="legend-event">Event</span></div>
     <div class="calendar-grid">${calendarWeekdays.map(day => `<div class="cal-weekday">${day.slice(0, 3)}</div>`).join("")}${cells}</div>
     <div class="cal-mobile"><div class="field"><label for="calendar-date">Open the daily planner</label><input id="calendar-date"
       class="input compact" type="date" data-filter="calendarDate" min="${state.year}-01-01" max="${state.year}-12-31" value="${month}"></div>${agenda || '<p class="empty-state">No events or assessment dates this month.</p>'}</div>
@@ -430,7 +435,8 @@ function curriculumContext() {
 function curriculumPage() {
   const controls = curriculumControls();
   return `${title("Annual Teaching Plan", "Choose a subject for its year summary or a detailed term plan.",
-    dataLink("atp") + button("Print ATP", "show-report", {icon: "print", value: "curriculum"})
+    dataLink("atp") + (state.frameworks?.length ? button("Download ATP", "atp-downloads") : "")
+    + button("Print ATP", "show-report", {icon: "print", value: "curriculum"})
     + button("Add topic", "topic", {icon: "plus", primary: true}))}
     <div class="filters no-print">${controls}</div>
     
@@ -469,7 +475,7 @@ function programmeTable(term = "", interactive = false) {
       subjectLabel(a.code).localeCompare(subjectLabel(b.code)) || sequence(a) - sequence(b) || a.title.localeCompare(b.title));
     const rows = items.map(task => {
       const closedDate = interactive && [task.start, task.end, task.pre, task.post].filter(Boolean).some(day =>
-        !termOn(day) || [0, 6].includes(dayObject(day).getUTCDay()) || state.events.some(event => eventOn(event, day) && event.kind !== "School event"));
+        !termOn(day) || [0, 6].includes(dayObject(day).getUTCDay()) || state.events.some(event => eventOn(event, day) && eventCloses(event)));
       const heading = interactive ? `<button type="button" class="table-link" data-action="assessment" data-value="${safe(task.id)}">${safe(task.title)}</button>` : `<strong>${safe(task.title)}</strong>`;
       return `<tr>
         <td>${safe(subjectLabel(task.code))}<small>${safe(subjectGroup(task.code))}</small></td>
@@ -504,7 +510,12 @@ function yearPage(){
  '<article class="report paper-landscape year-overview" id="print-report"><div class="year-print-heading">'+paperHeader("Year at a Glance",String(state.year))+'</div>'+reportYear()+'</article>'
 }
 function reportYear() {
-  const reference = state.events.filter(item => item.kind !== "School event");
+  const reference = state.events.filter(eventCloses);
+  const marked = new Set([...state.events.flatMap(event => {
+    const days = [];
+    for (let day = event.date; day <= (event.end || event.date); day = dayShift(day, 1)) days.push(day);
+    return days;
+  }), ...assessmentDates().map(item => item.date)]);
   const months = Array.from({length: 12}, (_, index) => {
     const month = monthShift(`${state.year}-01-01`, index);
     const cells = monthDays(month).map(day => {
@@ -513,7 +524,7 @@ function reportYear() {
       const term = termOn(day)?.number;
       const weekend = [0, 6].includes(dayObject(day).getUTCDay());
       const tone = entry ? " mini-holiday" : (term && !weekend ? ` mini-term-${term}` : "");
-      return calendarDateButton(day, dayObject(day).getUTCDate(), `mini-cell${tone}`);
+      return calendarDateButton(day, dayObject(day).getUTCDate(), `mini-cell${tone}${marked.has(day) ? " has-entry" : ""}`);
     }).join("");
     return `<section class="mini-month"><h3>${dateFormat(month, {month: "long"})}</h3><div class="mini-grid">
       ${["M", "T", "W", "T", "F", "S", "S"].map(day => `<strong>${day}</strong>`).join("")}${cells}</div></section>`;
@@ -521,7 +532,7 @@ function reportYear() {
   const termLegend = state.terms.map(term => `<section class="term-key-${term.number}"><h3>Term ${term.number}</h3><p>${dateFormat(term.start)}–${dateFormat(term.end)}</p></section>`).join("");
   const dates = entriesByDate(reference).map(item => `<div><strong>${dateSpan(item.date, item.end)}</strong> · ${safe(item.title)}</div>`).join("");
   return `<div class="year-report"><div><div class="report-terms">${termLegend}
-    </div><div class="mini-year">${months}</div></div><aside><h3>Non-teaching days</h3><div class="reference-dates">${dates}</div></aside></div>`;
+    </div><div class="mini-year">${months}</div></div><aside><p class="year-dot-key"><span class="dot" aria-hidden="true"></span> A dot marks a day with an event or assessment.</p><h3>Non-teaching days</h3><div class="reference-dates">${dates}</div></aside></div>`;
 }
 
 function reportAnnual() {
@@ -802,7 +813,8 @@ function printOptions(kind) {
     body: field("Print scope","scope",modes[0][0],{choices:modes}) +
       '<div data-print-field="term">'+field("Term","term",termOn(ui.date)?.number || 1,{choices:termOptions()})+'</div>' +
       '<div data-print-field="date">'+field("Date","from",ui.date,{type:"date"})+'</div>' +
-      '<div data-print-field="range">'+field("Through (inclusive)","through",ui.date,{type:"date"})+'</div>'});
+      '<div data-print-field="range">'+field("Through (inclusive)","through",ui.date,{type:"date"})+'</div>' +
+      field("Design","design",ui.printDesign || lookName(),{choices:[["school","School timetable design"],["flat","Flat design"]]})});
   const f=dialog.querySelector("form");
   f.dataset.kind=kind;
   const sync=()=>{const mode=f.elements.scope.value;
@@ -894,12 +906,14 @@ async function printBatch(f) {
       else {
         const days=mode==="day"?[w.days.find(d=>d.date===start)||{date:start,closed:"Weekend",items:[],events:state.events.filter(e=>eventOn(e,start))}]:w.days;
         for(const d of days) if(d.date>=start && d.date<=end && (mode==="day"||!d.closed))
-          pages.push('<section class="batch-day">'+paperHeader("Daily lesson plan",dateFormat(d.date,fullDate)+" · Week "+w.rotation)+reportDaily(d)+'</section>');
+          pages.push(f.elements.design?.value==="school"
+            ? '<section class="batch-day">'+schoolHeader(("Daily lesson plan"+(w.term?" · Term "+w.term+" · Week "+w.week_number:"")+" · Week "+w.rotation).toUpperCase(),dateFormat(d.date,{weekday:"long",day:"numeric",month:"short"}),[state.teacher,state.year].join(" · "))+reportDaily(d)+'</section>'
+            : '<section class="batch-day">'+paperHeader("Daily lesson plan",dateFormat(d.date,fullDate)+" · Week "+w.rotation)+reportDaily(d)+'</section>');
       }
     }
     if(!pages.length) throw Error("There are no teaching days in this selection.");
     root=document.createElement("article");
-    root.id="batch-print";root.className="report paper-portrait"+(weekly?" weekly-preview-report":"");
+    root.id="batch-print";root.className="report paper-portrait"+(weekly?" weekly-preview-report":"")+(!weekly&&f.elements.design?.value==="school"?" school-print":"");
     root.innerHTML=weekly?'<div class="weekly-spread">'+pages.join("")+'</div>':pages.join("");
     document.body.append(root);dialog.close();
     window.addEventListener("afterprint",()=>root.remove(),{once:true});paintSubjects(root);window.print();
@@ -918,6 +932,7 @@ function weeklyPage() {
 function reportTimetable() {
   const rotations = ui.printRotation === "both" ? ["A", "B"] : [ui.printRotation];
   const view = cycleViews().find(([key]) => key === ui.printView)[1];
+  if (state.form_bells && (ui.printDesign || lookName()) === "school") return schoolTimetableSheets(rotations, ui.printView);
   if (state.form_bells) return rotations.map(rotation => `<section class="paper-cycle">
     ${paperHeader(`${view} — Week ${rotation}`, "")}
     <div class="sheet-scroll">${timetableForm(rotation, ui.printView)}</div>
@@ -1047,7 +1062,7 @@ function reportsPage() {
   const specs = {
     daily: [reportDaily, dailyContext, dateField(), "portrait", dateButtons("day")],
     weekly: [weeklyPreview, `${weekLabel()} · Week ${week.rotation}`, "", week.form ? "portrait" : "landscape"],
-    timetable: [reportTimetable, "", selector("Timetable view", "printView", cycleViews(), ui.printView)
+    timetable: [reportTimetable, "", selector("Design", "printDesign", [["school", "School timetable design"], ["flat", "Flat design"]], ui.printDesign || lookName()) + selector("Timetable view", "printView", cycleViews(), ui.printView)
       + selector("Rotation to print", "printRotation", [["both", "Weeks A and B"], ["A", "Week A"], ["B", "Week B"]], ui.printRotation), "landscape"],
     month: [reportMonth, "", calendarControls() + monthPicker(), "landscape", monthButtons()],
     year: [reportYear, String(state.year), "", "landscape"],
@@ -1075,7 +1090,7 @@ function reportsPage() {
     <div class="reports-actions actions">${actions}</div>
     ${filters || paging ? `<div class="reports-filters actions">${filters || ""}${paging ? `<div class="actions">${paging}</div>` : ""}</div>` : ""}
     </header>${view === "weekly" ? weeklyToolbar() : ""}
-    <article class="report paper-${orientation}${view === "year" ? " year-overview" : view === "curriculum" ? " atp-sheet" : view === "weekly" && week.form ? " weekly-preview-report" : ""}" id="print-report">
+    <article class="report paper-${orientation}${view === "timetable" && (ui.printDesign || lookName()) === "school" && state.form_bells ? " school-print" : ""}${view === "year" ? " year-overview" : view === "curriculum" ? " atp-sheet" : view === "weekly" && week.form ? " weekly-preview-report" : ""}" id="print-report">
       ${header}${builder()}</article>`;
 }
 
@@ -1083,11 +1098,11 @@ function reportsPage() {
 Object.assign(paths,{learn:'<circle cx="10" cy="7" r="3"/><path d="M3 20v-3a7 7 0 0 1 14 0v3M18 6l3 2-3 2"/>',spread:'<path d="M2 4h9v16H2zM13 4h9v16h-9zM4 8h5m6 0h5"/>',yeargrid:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18m-18 5h18M9 4v16m6-16v16"/>'});
 pages.learners[1]="learn";pages.weekly[1]="spread";pages["report-year"][1]="yeargrid";
 const tabLabels = pages;
-const navSections={'subject-planner':'Plan your day',checklist:'Plan your day',week:'Plan your day',daily:'Plan your day',weekly:'Plan your day',timetable:'Plan your day',calendar:'School year','report-year':'School year',curriculum:'School year',assessments:'School year',learners:'Workspace',reports:'Workspace',data:'Workspace',settings:'Workspace'};
+const navSections={'subject-planner':'Plan your day',library:'Plan your day',checklist:'Plan your day',week:'Plan your day',daily:'Plan your day',weekly:'Plan your day',timetable:'Plan your day',calendar:'School year','report-year':'School year',curriculum:'School year',assessments:'School year',start:'Workspace',learners:'Workspace',reports:'Workspace',data:'Workspace',settings:'Workspace'};
 const tabHref = key => key === "report-year" ? "#report-year" : key.startsWith("report-") ? `#reports/${key.slice(7)}` : `#${key}`;
 
 function defaultTabs() {
-  return Object.keys(tabLabels).map(key => ({key, visible: Object.hasOwn(pages, key)}));
+  return Object.keys(tabLabels).map(key => ({key, visible: Object.hasOwn(pages, key) && key !== "start"}));
 }
 
 function currentTabs() {
@@ -1236,6 +1251,7 @@ async function saveNavigation(form) {
 
 const themeKey = "teacher-planner-theme";
 const themeOptions = {
+  look: ["Look", {school: "School timetable", flat: "Flat"}],
   mode: ["Appearance", {system: "Follow system", light: "Light", dark: "Dark"}],
   font: ["Font family", {default: "Default", sans: "System sans-serif", serif: "Serif", mono: "Monospace"}],
   size: ["Font size", {14: "14 px", 16: "16 px", 18: "18 px", 20: "20 px", 22: "22 px"}],
@@ -1248,7 +1264,7 @@ const themeOptions = {
   navigation: ["Navigation layout", {side: "Sidebar", top: "Across the top"}],
   corners: ["Panel corners", {square: "Square", standard: "Rounded", soft: "Extra rounded"}],
 };
-const themeDefaults = {mode: "system", font: "default", size: "16", scale: "100",
+const themeDefaults = {look: "school", mode: "system", font: "default", size: "16", scale: "100",
   density: "normal", width: "standard", navigation: "side", corners: "standard"};
 const themeColours = {accent: "Accent", canvas: "Page background", paper: "Panel background",
   ink: "Text", muted: "Secondary text", sidebar: "Navigation"};
@@ -1396,7 +1412,12 @@ function paletteLibrary() {
     `<button type="button" class="theme-card style-card" data-style-card="${name}" aria-pressed="${name === style}">
       <span class="style-preview" data-style-font="${values.font}" data-style-corners="${values.corners}" data-style-density="${values.density}"><b></b><span>Aa</span><i></i><i></i></span>
       <strong>${name}</strong><small>${note}</small></button>`).join("");
-  return `<fieldset><legend>Choose colours</legend><div class="theme-cards">${cards}</div></fieldset>
+  const sw = ["#1d2b5c", "#2e7d32", "#ad1457", "#1f5fa8", "#2e7d32", "#6a3d9a", "#00838f", "#ad1457"];
+  const looks = [["school", "School timetable", "Soft subject colours with a coloured edge and navy headings, like the printed school timetable."],
+    ["flat", "Flat", "Solid subject colours, the planner’s original look."]].map(([key, name, note]) =>
+    `<button type="button" class="look-card" data-look-card="${key}" aria-pressed="${lookName() === key}"><span class="look-preview is-${key}">${sw.map(c => `<i data-colour="${c}"></i>`).join("")}</span><strong>${name}</strong><small>${note}</small></button>`).join("");
+  return `<fieldset><legend>Choose a look</legend><p class="hint">How lessons appear in My Week, the Daily Planner and the Timetable. Printing can use either design.</p><div class="look-cards">${looks}</div></fieldset>
+  <fieldset><legend>Choose colours</legend><div class="theme-cards">${cards}</div></fieldset>
   <fieldset><legend>Choose a style</legend><div class="theme-cards">${styles}</div></fieldset>
   <fieldset><legend>Your own palettes</legend>
     <div class="theme-fields palette-library">
@@ -1478,7 +1499,7 @@ function field(label, name, value, config = {}) {
     control = `<textarea class="input" id="${id}" name="${name}" maxlength="${config.maxLength || 3000}"${countReference}>${safe(value)}</textarea>`;
   } else {
     const type = config.type || "text";
-    const bounds = type === "date" ? ` min="${state.year}-01-01" max="${state.year}-12-31"`
+    const bounds = type === "date" ? ` min="${config.min && config.min > `${state.year}-01-01` ? config.min : `${state.year}-01-01`}" max="${state.year}-12-31"`
       : type === "number" ? ' min="0" max="999"' : ` maxlength="${config.limit || 140}"`;
     control = `<input class="input" id="${id}" name="${name}" type="${type}" value="${safe(value)}"${bounds}${required}${countReference}${config.readonly ? " readonly" : ""}>`;
   }
@@ -1528,6 +1549,12 @@ dialog.addEventListener("pointerdown", event => {
   dialog.addEventListener("lostpointercapture", stop, {once: true});
 });
 
+// A lesson in the week on screen, or (for another week) as last loaded by the move editor.
+let movedWeek = null;
+function findLessonAnywhere(id, day) {
+  return findLesson(id) || movedWeek?.days.flatMap(d => d.items).find(item => item.id === id) || null;
+}
+
 function findLesson(id) {
   return week.days.flatMap(day => day.items).find(item => item.id === id);
 }
@@ -1564,6 +1591,28 @@ function movedOriginNotes(day) {
 
 const dayLessons = day => day?.closed ? [] : day?.items.filter(item => item.kind === "lesson") || [];
 
+// Subjects that can be taught in a period, for changing one period's subject on one day.
+function teachingSubjects(current = "") {
+  return state.subjects.filter(s => (s.teaches && s.selected !== false) || s.code === current)
+    .map(s => [s.code, [s.name, s.group].filter(Boolean).join(" · ")]);
+}
+
+// Change the subject of one period on one day (a swapped lesson). Returns the lesson's new id, or "" if cancelled.
+async function changePeriodSubject(item, code, extra = {}) {
+  const subject = state.subjects.find(s => s.code === code);
+  const from = [item.name, item.group].filter(Boolean).join(" · ");
+  const to = subject ? [subject.name, subject.group].filter(Boolean).join(" · ") : code;
+  const original = item.swapped_from === code;
+  const moving = extra.bring ? `\n\nThe lesson you are moving then goes into this period.` : "";
+  const note = moving + (item.plan ? `\n\nThe saved plan for ${from} is kept. It waits in this week's list of lessons to place, and comes back if you change the subject back.` : "");
+  if (!confirm((original ? `Change this period back to ${to}?` : `Change this period from ${from} to ${to}?`)
+    + `\n\n${dateFormat(item.date, fullDate)}, ${timeRange(item)}. Only this day changes; your timetable stays the same.` + note)) return "";
+  const result = await api("/api/change/swap-period", {date: item.date, slot: item.slot, code, ...extra});
+  state = await api("/api/state");
+  await draw(true);
+  return result.id;
+}
+
 function showLesson(id) {
   const item = findLesson(id);
   if (!item) return;
@@ -1579,6 +1628,7 @@ function showLesson(id) {
     <div class="actions" aria-label="Teaching day">
       ${iconButton("left", "Previous teaching day", "lesson-day", -1)}<strong>${dateFormat(item.date, {weekday:"long"})}</strong>
       ${iconButton("right", "Next teaching day", "lesson-day", 1)}</div>
+    <label class="lesson-subject"><span>Subject</span><select class="input" id="lesson-subject" data-lesson="${safe(id)}"${item.moved_from ? " disabled title=\"Restore this lesson's original time to change its subject.\"" : ""}>${options(teachingSubjects(item.code), item.code)}</select></label>
     <div class="actions" aria-label="Lesson">
       ${iconButton("left", "Previous lesson", "lesson", lessons[index - 1]?.id || "", index > 0)}
       <strong>${safe(lessonLabel)}</strong>
@@ -1601,11 +1651,12 @@ function showLesson(id) {
   showEditor({heading: `Plan ${safe(item.name)}`, subtitle: `${safe(item.group)} · ${dateFormat(item.date, fullDate)} · ${timeRange(item)}
       ${item.moved_from ? ` · Moved from ${dateFormat(item.moved_from)}` : ""}`,
     collection: "plans", id, body, submit: "Save lesson", remove: item.plan ? "Clear plan" : "",
-    extra: (libraryCompatible(item.code)?`<button type="button" class="button" data-library-picker="${safe(id)}">Choose library lesson</button>`:"") + button("History / undo", "history", {value:id}) + (moved ? "" : button("Move lesson", "move", {icon: "move", value: id}))});
+    extra: (state.subjects.some(s => libraryCompatible(s.code)) && !item.moved_from ?`<button type="button" class="button" data-library-picker="${safe(id)}">Choose library lesson</button>`:"") + button("History / undo", "history", {value:id}) + (moved ? "" : button("Move lesson", "move", {icon: "move", value: id}))});
 }
 
 function leaveLesson() {
-  return !dialog.querySelector('form[data-collection="plans"][data-dirty="true"]') ||
+  // A closed editor keeps its last form in the page, so only an open editor can hold unsaved changes.
+  return !dialog.open || !dialog.querySelector('form[data-collection="plans"][data-dirty="true"]') ||
     window.confirm("Discard unsaved changes to this lesson?");
 }
 
@@ -1656,6 +1707,7 @@ async function refreshMoveBells(form) {
   try {
     const dated = mondayOf(requested) === week.monday ? week : await api(`/api/week?date=${requested}`);
     if (!form.isConnected || requested !== date.value || method !== mode.value) return;
+    movedWeek = dated;
     const day = dated.days.find(day => day.date === requested);
     const item = findLesson(form.dataset.id);
     const slots = requested && dayObject(requested).getUTCDay() === 5 ? state.bells.friday : state.bells.regular;
@@ -1673,10 +1725,14 @@ async function refreshMoveBells(form) {
           choices.push([bell.slot, `${bell.start}–${end} · ${busy.join(" / ") || "Free"}`, busy.length > 0]);
         });
       } else {
-        teacherItems.forEach(other => choices.push([other.id,
-          `${timeRange(other)} · ${other.name} · ${other.group}${other.plan?.title ? ` · ${other.plan.title}` : ""}`,
-          other.id === item.id || other.code !== item.code || other.group !== item.group || !!other.moved_from || !!other.plan?.rescheduled_to,
-          other.plan || null]));
+        // Replace may also use another subject's period: that period then becomes this lesson's subject for the day.
+        teacherItems.forEach(other => {
+          const otherSubject = other.code !== item.code || other.group !== item.group;
+          choices.push([other.id,
+          `${timeRange(other)} · ${other.name} · ${other.group}${other.plan?.title ? ` · ${other.plan.title}` : ""}${otherSubject && method === "replace" ? ` (becomes ${item.name} · ${item.group})` : ""}`,
+          other.id === item.id || (otherSubject && method !== "replace") || !!other.moved_from || !!other.plan?.rescheduled_to,
+          other.plan || null]);
+        });
       }
     }
     select.innerHTML = options([["", "Choose a destination"], ...choices.map(([id, text]) => [id, text])],
@@ -1704,7 +1760,7 @@ function showMove(id) {
     + field("Destination lesson", "target", "", {choices: [["", "Choose a lesson"]], required: true})
     + formPair(field("Reason", "reason", lesson.move_reason, {choices: [["", "Choose a reason"], "Not taught", "Partly taught", "Other"]}),
       field("Reason or notes", "reason_note", lesson.move_note, {limit: 250}))
-    + '<p class="move-status hint" role="status"></p><p class="hint">Replace, shift and merge work on plans for the same subject and class. Shifting stops at the first empty lesson. Scheduled assessments stay with their lessons. Save any draft changes before moving.</p>';
+    + '<p class="move-status hint" role="status"></p><p class="hint">Replace can also use another subject\'s period: you are asked first, and that period becomes this subject for the day. Shift and merge work on plans for the same subject and class. Shifting stops at the first empty lesson. Scheduled assessments stay with their lessons. Save any draft changes before moving.</p>';
   showEditor({heading: `Move ${safe(lesson.name)}`, subtitle: `${safe(lesson.group)} · ${dateFormat(lesson.date, fullDate)} · ${timeRange(lesson)}`,
     collection: "moves", id, body, submit: "Move lesson", remove: lesson.moved_from ? "Restore original time" : "",
     extra: button("Back to lesson", "lesson", {value: id})});
@@ -1786,6 +1842,17 @@ function showTopic(id) {
     subtitle: safe(source), body, submit: "Save topic", remove: topic.id ? "Delete topic" : ""});
 }
 
+const closedKinds = ["Closure", "Holiday", "Staff day"];
+const eventCloses = event => closedKinds.includes(event.kind);
+const otherKind = "__other";
+function eventKindChoices(current) {
+  const offered = state.event_kinds || ["School event", "Closure"];
+  const own = [...new Set(state.events.map(item => item.kind)
+    .filter(kind => kind && !offered.includes(kind) && !["Holiday", "Staff day"].includes(kind)))].sort();
+  if (current && !offered.includes(current) && !own.includes(current)) own.push(current);
+  return [...offered, ...own, [otherKind, "Other (type your own)…"]];
+}
+
 function showEvent(id) {
   const event = state.events.find(item => item.id === id) || {};
   if (["Staff day", "Holiday"].includes(event.kind)) {
@@ -1795,8 +1862,11 @@ function showEvent(id) {
   }
   const body = field("Event name", "title", event.title, {required: true})
     + formPair(field("First day", "date", event.date || ui.month, {type: "date", required: true}),
-      field("Last day", "end", event.end || "", {type: "date", hint: "Leave empty for a one-day event."}))
-    + field("Type", "kind", event.kind || "School event", {choices: ["School event", "Closure"]})
+      field("Last day", "end", event.end || event.date || ui.month, {type: "date", min: event.date || ui.month, hint: "Same as the first day for a one-day event."}))
+    + field("Type", "kind", event.kind || "School event", {choices: eventKindChoices(event.kind),
+      hint: "Closure means the school is closed that day. Every other type is an event on a school day."})
+    + `<div class="field" data-other-kind hidden><label for="edit-kind_other">Your own type</label>
+      <input class="input" id="edit-kind_other" name="kind_other" maxlength="40" disabled placeholder="For example: Grade 7 outreach"></div>`
     + field("Calendar audience", "audience", event.audience || eventAudiences[0], {choices: eventAudiences,
       hint: "Choose Teacher and learner for announcements. Both calendars show when school is closed."})
     + field("Teacher notes", "notes", event.notes, {area: true});
@@ -1957,10 +2027,19 @@ function showReattach(id) {
 }
 
 const builders = {
-  "subject-planner": () => subjectPlannerPage(), checklist: () => checklistPage(),
+  "subject-planner": () => subjectPlannerPage(), library: () => lessonLibraryPage(), checklist: () => checklistPage(),
   "report-year": yearPage, learners: registerPage, week: weekPage, weekly: weeklyPage, daily: dailyPage, timetable: timetablePage, calendar: calendarPage, curriculum: curriculumPage,
-  assessments: assessmentPage, reports: reportsPage, data: dataPage, settings: () => settingsPage(),
+  assessments: assessmentPage, start: () => quickStartPage(), reports: reportsPage, data: dataPage, settings: () => settingsPage(),
 };
+
+// The school's badge replaces the planner icon at the top of the sidebar once one is added.
+const badgeSrc = () => state.badge ? `/school-badge?v=${encodeURIComponent(state.badge)}` : "";
+function applyBranding() {
+  const image = document.querySelector("#school-badge"), src = badgeSrc() || "/app-icon.svg";
+  if (image.getAttribute("src") !== src) image.setAttribute("src", src);
+  image.alt = state.badge ? "School badge" : "";
+  document.querySelector("#school-name").textContent = state.school;
+}
 
 async function draw(invalidate = false) {
   const request = ++sequence;
@@ -1976,6 +2055,7 @@ async function draw(invalidate = false) {
     const routeTab = location.hash.startsWith("#reports/") && page === "reports"
       ? location.hash : location.hash ? `#${page}` : tabHref(homeTab());
     updateNavigation(routeTab);
+    applyBranding();
     if (page === "calendar" || page === "reports" && location.hash!=="#reports" && ui.report === "month") {
       const group = calendarLearner() && ui.calendarClass ? ` · ${ui.calendarClass}` : "";
       document.title = `${calendarTitle()} · ${monthLabel()}${group}`;
@@ -1994,6 +2074,7 @@ async function draw(invalidate = false) {
     if(["curriculum","assessments","timetable","daily","weekly"].includes(page)&&!state.subjects.length&&!timetableDraft){const h=app.querySelector(".page-title,.weekly-screen-header,.weekly-screen-title");if(h){h.insertAdjacentHTML("afterend",prerequisites());for(const b of h.querySelectorAll('[data-action="topic"],[data-action="assessment"]'))b.disabled=true}}
     if(page==="subject-planner")await loadSubjectPlanner();
     if(page==="checklist")await loadChecklist();
+    if(page==="library")await loadLessonLibrary();
     paintSubjects();updateWeeklyZoom();
   } catch (error) {
     if (request === sequence) showFailure(error);
@@ -2014,7 +2095,7 @@ function route() {
   if(ui.page!=='learners'&&page==='learners'){editing=null;bulk=false}
   ui.page = Object.hasOwn(pages, page) ? page : "settings";
   if (ui.page === "reports" && Object.hasOwn(reportTypes, requested)) ui.report = requested;
-  if (ui.page === "data" && state.data_catalog?.some(item => item.key === requested)) ui.dataset = requested;
+  if (ui.page === "data" && (requested === "frameworks" || state.data_catalog?.some(item => item.key === requested))) ui.dataset = requested;
   return draw();
 }
 
@@ -2061,6 +2142,10 @@ async function save(form, remove = false) {
   let {collection, id} = form.dataset;
   let values = remove ? {id, delete: true} : {id, ...Object.fromEntries(new FormData(form))};
   if (collection === "activities") values.teaches = form.querySelector('[name="teaches"]').checked;
+  if (collection === "events" && !remove) {
+    if (values.kind === otherKind) values.kind = (values.kind_other || "").trim();
+    delete values.kind_other;
+  }
   const errorBox = form.querySelector(".form-error");
   errorBox.hidden = true;
   const controls = [...form.querySelectorAll("button")];
@@ -2076,11 +2161,20 @@ async function save(form, remove = false) {
     if (transfer) {
       if(!reviewed) values.expected_target = JSON.parse(form.elements.target.selectedOptions[0]?.dataset.plan || "null");
       if(values.mode==="merge"&&!reviewed){reviewMerge(values);return;}
+      const destination = values.mode === "replace" && findLessonAnywhere(values.target, values.date);
+      const source = findLesson(id);
+      if (destination && source && (destination.code !== source.code || destination.group !== source.group)) {
+        // Another subject's period: change that period's subject, then move this lesson into it, in one step.
+        const moved = await changePeriodSubject(destination, source.code, {bring: id, reason: values.reason, reason_note: values.reason_note});
+        if (moved) { committed = true; dialog.close(); notify("Lesson moved and that period's subject changed for the day. Undo it in History if needed."); }
+        return;
+      }
       if (values.mode === "replace" && values.expected_target && !window.confirm("Replace the saved plan at the destination?")) return;
       if (values.mode === "shift" && !window.confirm("Shift plans for this subject and class up to the first empty lesson? Later plans and scheduled assessments will stay in place.")) return;
     }
     const result = await api(`/api/change/${outcome ? "lesson-outcome" : transfer ? "reschedule" : collection}`, values);
     committed = true;
+    delete form.dataset.dirty;
     state = await api("/api/state");
     if (collection === "moves" && !remove && !outcome) {
       ui.date = values.date;
@@ -2165,6 +2259,7 @@ document.addEventListener("click", event => {
     move: () => { if (leaveLesson()) showMove(value); },
     assessment: () => showAssessment(value),
     topic: () => showTopic(value),
+    "atp-downloads": () => showAtpDownloads(),
     event: () => showEvent(value),
     "show-report": () => {
       ui.report = value;
@@ -2198,7 +2293,7 @@ document.addEventListener("click", event => {
 
 document.addEventListener("input", event => {
   const input = event.target;
-  if (input.form?.dataset.collection === "plans") input.form.dataset.dirty = "true";
+  if (input.form?.dataset.collection === "plans" && input.id !== "lesson-subject") input.form.dataset.dirty = "true";
   const count = input.id && document.getElementById(`count-${input.id}`);
   if (count) count.textContent = `${input.value.length}/${input.maxLength}`;
 });
@@ -2240,6 +2335,15 @@ document.addEventListener("change", async event => {
 });
 
 app.addEventListener("click", async event => {
+  const lookCard = event.target.closest("[data-look-card]");
+  if (lookCard) {
+    theme = {...theme, look: lookCard.dataset.lookCard};
+    storeTheme();
+    const control = lookCard.form?.elements.namedItem("look");
+    if (control) control.value = theme.look;
+    for (const other of document.querySelectorAll("[data-look-card]")) other.setAttribute("aria-pressed", String(other === lookCard));
+    return;
+  }
   const card = event.target.closest("[data-theme-card]");
   if (card) applyPalette(card.form, themePresets[card.dataset.themeCard]);
   const styleCard = event.target.closest("[data-style-card]");
@@ -2295,6 +2399,7 @@ dialog.addEventListener("submit", event => {
   if(event.target.dataset.collection==="copy-class-year")copyClassYear(event.target);
   else if (event.target.dataset.collection === "print-batch") printBatch(event.target);
   else if (event.target.dataset.collection.startsWith("workbook-import-")) submitWorkbookImport(event.target);
+  else if (event.target.dataset.collection === "framework-offer") submitFrameworkOffer(event.target);
   else save(event.target);
 });
 dialog.addEventListener("cancel", event => {
@@ -2316,9 +2421,14 @@ function dataWorkbookLink(kind, current = false) {
 function dataPage() {
   const catalog = state.data_catalog;
   if (!catalog) return `${title("Import/Export", "Restart the planner to open the data workbooks.")}`;
-  const selected = catalog.find(item => item.key === ui.dataset) || catalog[0];
+  const starters = ui.dataset === "frameworks" && state.frameworks?.length;
+  const selected = starters ? {} : catalog.find(item => item.key === ui.dataset) || catalog[0];
   const menu = catalog.map(item =>
-    `<a href="#data/${item.key}"${item.key === selected.key ? ' aria-current="true"' : ""}>${safe(item.label)}</a>`).join("");
+    `<a href="#data/${item.key}"${item.key === selected.key ? ' aria-current="true"' : ""}>${safe(item.label)}</a>`).join("")
+    + (state.frameworks?.length ? `<h2>Starting material</h2><a href="#data/frameworks"${starters ? ' aria-current="true"' : ""}>CAPS starter frameworks</a>` : "");
+  if (starters) return `${title("Import/Export", "Choose a workbook, fill in its template and preview your changes before saving.")}
+    <div class="dataset-layout"><nav class="panel dataset-list" aria-label="Data workbooks"><h2>Workbooks</h2>${menu}</nav>
+      ${frameworkPanel()}</div>`;
   const help = selected.key === "timetable"
     ? "Keep Week, Day and Slot as supplied. Add any new activity codes before importing timetable assignments."
     : selected.key === "lesson-plans"
@@ -2346,6 +2456,197 @@ function dataPage() {
         </div>
       </section>
     </div>`;
+}
+
+function frameworkPanel() {
+  const groups = frameworkOptions();
+  return `<section class="panel dataset-workbook" id="frameworks" aria-label="CAPS starter frameworks">
+    <div class="panel-title"><h2>CAPS starter frameworks</h2></div>
+    <div class="dataset-content">
+      <p>Ready-made Annual Teaching Plan (ATP) and Programme of Assessment (POA) workbooks for the main subjects of Grades 1 to 9, taken from the Department of Basic Education’s Annual Teaching Plans. Each one gives the subject code, the topics and content term by term, and the formal assessment tasks with their marks where the ATP states them.</p>
+      <form class="actions" method="get" action="/exports/framework.xlsx">
+        <label for="framework-choice">Grade and subject</label>
+        <select class="input" id="framework-choice" name="id">${groups}</select>
+        <button class="button" name="kind" value="atp-blank">ATP blank template</button>
+        <button class="button" name="kind" value="atp-structure">ATP structure only</button>
+        <button class="button" name="kind" value="atp">Download ATP framework</button>
+        <button class="button" name="kind" value="poa">Download POA framework</button>
+      </form>
+      <p><a class="button" download href="/exports/atp-frameworks.zip">All ATP workbooks, Grades 1 to 9 (.zip)</a></p>
+      <div class="actions">${button("Import ATP workbook", "workbook-import", {value: "atp"})}
+        ${button("Import POA workbook", "workbook-import", {value: "assessments"})}</div>
+      ${state.classes?.length ? `<form class="actions" id="framework-class-form">
+        <label for="framework-class">Add every subject’s frameworks to a class</label>
+        <select class="input compact" id="framework-class" name="group">${options(state.classes, state.classes[0])}</select>
+        <button class="button primary">Choose subjects</button></form>` : ""}
+      <div class="dataset-help">
+        <p>Adding a class under Settings → Subjects and classes also offers its frameworks. To import a single workbook instead, add the class first: codes such as G7-MAT are given to your Grade 7 classes, and you preview every row before anything is saved.</p>
+        <p>These are starting points. Check them against the ATP, then add your own resources, dates and marks. The About this framework tab in each workbook lists the sources and anything the ATP did not make clear.</p>
+      </div>
+    </div>
+  </section>`;
+}
+
+const ATP_VERSIONS = [
+  ["atp-blank", "Blank template", "The headings only, to write your own plan."],
+  ["atp-structure", "Structure only", "Terms, strands (modules) and topics in teaching order, with pacing and teaching time. The content columns are left empty."],
+  ["atp", "Full ATP", "The starter ATP with content, prerequisites, resources and informal assessment."],
+];
+
+function frameworkOptions(chosen = "") {
+  const phases = {FP: "Foundation Phase", IP: "Intermediate Phase", SP: "Senior Phase"};
+  return [...new Set(state.frameworks.map(item => item.grade))].map(grade => {
+    const items = state.frameworks.filter(item => item.grade === grade);
+    return `<optgroup label="Grade ${grade} · ${phases[items[0].phase]}">${items.map(item =>
+      `<option value="${safe(item.id)}"${item.id === chosen ? " selected" : ""}>Grade ${grade} ${safe(item.subject)}</option>`).join("")}</optgroup>`;
+  }).join("");
+}
+
+function atpDownloadLinks(id) {
+  return ATP_VERSIONS.map(([kind, label, about]) =>
+    `<li><a class="button" download href="/exports/framework.xlsx?${new URLSearchParams({id, kind})}">${label}</a><span>${about}</span></li>`).join("");
+}
+
+function showAtpDownloads() {
+  const chosen = state.framework_for?.[selectedTopicSubject()] || state.frameworks[0].id;
+  const body = `<p>Excel workbooks in the planner’s ATP import format, from the CAPS starter frameworks for Grades 1 to 9.</p>
+    <div class="field"><label for="atp-download-choice">Grade and subject</label>
+      <select class="input" id="atp-download-choice">${frameworkOptions(chosen)}</select></div>
+    <ul class="atp-downloads" id="atp-download-links">${atpDownloadLinks(chosen)}</ul>
+    <p><a class="button" download href="/exports/atp-frameworks.zip">All grades and subjects (.zip)</a></p>
+    <p class="hint">The zip has a folder for each grade and subject with all three versions. To use one, add the class under Settings → Subjects and classes, then import it under Import/Export → Annual Teaching Plans. You preview every row before anything is saved.</p>`;
+  showEditor({heading: "Download ATP workbooks", collection: "", body});
+}
+
+dialog.addEventListener("change", event => {
+  if (event.target.id !== "atp-download-choice") return;
+  dialog.querySelector("#atp-download-links").innerHTML = atpDownloadLinks(event.target.value);
+});
+
+let frameworkGroup = "";
+
+async function showFrameworkOffer(group, tellIfNone = false) {
+  let offer;
+  try {
+    offer = await api(`/api/frameworks/offer?group=${encodeURIComponent(group)}`);
+  } catch (error) {
+    notify(error.message);
+    return;
+  }
+  const fresh = list => list.filter(row => !row.saved);
+  const subjects = offer.subjects.filter(item => fresh(item.topics).length || fresh(item.tasks).length);
+  if (!subjects.length) {
+    if (tellIfNone) notify(offer.subjects.length ? `The CAPS starter frameworks for ${group} are already added.` : `There are no CAPS starter frameworks for ${group}.`);
+    return;
+  }
+  const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
+  const rows = (list, describe) => list.length ? `<ul class="framework-rows">${list.map(row =>
+    `<li${row.saved ? ' class="hint"' : ""}>Term ${safe(row.term)} · ${safe(describe(row))}${row.saved ? " · already saved, left as it is" : ""}</li>`).join("")}</ul>` : "";
+  const body = `<p>Each subject below can get its Annual Teaching Plan topics and Programme of Assessment tasks from the Department of Basic Education’s Annual Teaching Plans. Untick any subject you do not want. Open a subject to see every row. Rows you already have are left as they are, and you can undo this in History.</p>
+    <div class="actions"><button type="button" class="button" data-framework-all="on">Tick all</button><button type="button" class="button" data-framework-all="off">Untick all</button></div>
+    <ul class="framework-offer">${subjects.map(item => {
+      const topics = fresh(item.topics).length, tasks = fresh(item.tasks).length;
+      return `<li><label class="framework-subject"><input type="checkbox" data-framework-subject="${safe(item.code)}" checked>
+          <strong>${safe(item.name)}</strong><span class="hint">${plural(topics, "topic")} and ${plural(tasks, "assessment task")}</span></label>
+        <details><summary>Show the changes</summary>
+          <label class="framework-part"><input type="checkbox" name="atp:${safe(item.code)}" data-framework-part="${safe(item.code)}"${topics ? " checked" : " disabled"}> Annual Teaching Plan: ${plural(topics, "new topic")}</label>
+          ${rows(item.topics, row => row.title + (row.pacing && !row.title.includes(row.pacing) ? ` · ${row.pacing}` : ""))}
+          <label class="framework-part"><input type="checkbox" name="poa:${safe(item.code)}" data-framework-part="${safe(item.code)}"${tasks ? " checked" : " disabled"}> Programme of Assessment: ${plural(tasks, "new task")}</label>
+          ${rows(item.tasks, row => row.title + (row.marks ? ` · ${row.marks} marks` : ""))}
+        </details></li>`;
+    }).join("")}</ul>`;
+  frameworkGroup = group;
+  showEditor({heading: `Add CAPS starter frameworks for ${safe(group)}`, collection: "framework-offer", body, submit: "Add ticked subjects"});
+}
+
+dialog.addEventListener("change", async event => {
+  const select = event.target;
+  if (select.id !== "lesson-subject") return;
+  const item = findLesson(select.dataset.lesson);
+  if (!item || select.value === item.code) return;
+  const chosen = select.value;
+  select.value = item.code;
+  if (select.form.dataset.dirty) { notify("Save or cancel your changes to this lesson first, then change the subject."); return; }
+  try {
+    const id = await changePeriodSubject(item, chosen);
+    if (id) { showLesson(id); notify("Subject changed for this lesson. Undo it in History if needed."); }
+  } catch (error) { notify(error.message); }
+});
+
+dialog.addEventListener("change", event => {
+  const form = event.target.closest('form[data-collection="events"]');
+  if (!form) return;
+  const {date, end, kind, kind_other: other} = form.elements;
+  if (event.target === date && date.value) {
+    // The last day can never be before the first day, and its picker opens at the first day.
+    // A one-day event stays one day: its last day moves with the first day.
+    const before = date.dataset.before ?? date.defaultValue;
+    end.min = date.value;
+    if (!end.value || end.value < date.value || end.value === before) end.value = date.value;
+    date.dataset.before = date.value;
+  }
+  if (event.target === kind && other) {
+    const own = kind.value === otherKind;
+    other.closest("[data-other-kind]").hidden = !own;
+    other.disabled = !own;
+    other.required = own;
+    if (own) other.focus();
+  }
+});
+
+dialog.addEventListener("change", event => {
+  const box = event.target;
+  const form = box.closest('form[data-collection="framework-offer"]');
+  if (!form) return;
+  if (box.dataset.frameworkSubject) {
+    for (const part of form.querySelectorAll(`[data-framework-part="${CSS.escape(box.dataset.frameworkSubject)}"]:not(:disabled)`)) part.checked = box.checked;
+  } else if (box.dataset.frameworkPart) {
+    const parts = [...form.querySelectorAll(`[data-framework-part="${CSS.escape(box.dataset.frameworkPart)}"]:not(:disabled)`)];
+    form.querySelector(`[data-framework-subject="${CSS.escape(box.dataset.frameworkPart)}"]`).checked = parts.some(part => part.checked);
+  }
+});
+
+dialog.addEventListener("click", event => {
+  const all = event.target.closest("[data-framework-all]");
+  if (!all) return;
+  for (const box of dialog.querySelectorAll("[data-framework-subject], [data-framework-part]:not(:disabled)")) box.checked = all.dataset.frameworkAll === "on";
+});
+
+app.addEventListener("submit", event => {
+  if (event.target.id !== "framework-class-form") return;
+  event.preventDefault();
+  showFrameworkOffer(event.target.elements.group.value, true);
+});
+
+async function submitFrameworkOffer(form) {
+  if (form.dataset.saving === "true") return;
+  const error = form.querySelector(".form-error");
+  const choices = {};
+  for (const box of form.querySelectorAll("[data-framework-part]")) {
+    const kind = box.name.slice(0, 3);
+    choices[box.dataset.frameworkPart] ??= {atp: false, poa: false};
+    choices[box.dataset.frameworkPart][kind] = box.checked && !box.disabled;
+  }
+  if (!Object.values(choices).some(choice => choice.atp || choice.poa)) {
+    dialog.close();
+    return;
+  }
+  form.dataset.saving = "true";
+  const controls = [...form.querySelectorAll("button,input")];
+  for (const control of controls) control.disabled = true;
+  try {
+    const result = await api("/api/change/add-frameworks", {group: frameworkGroup, choices});
+    state = await api("/api/state");
+    form.dataset.saving = "false";
+    dialog.close();
+    await draw();
+    notify(`Added ${result.topics} topic${result.topics === 1 ? "" : "s"} and ${result.assessments} assessment task${result.assessments === 1 ? "" : "s"} for ${frameworkGroup}. You can undo this in History.`);
+  } catch (failure) {
+    form.dataset.saving = "false";
+    for (const control of controls) control.disabled = false;
+    error.textContent = failure.message;
+    error.hidden = false;
+  }
 }
 
 let workbookUpload;

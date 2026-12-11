@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b4a6b"/><stop offset="1" stop-color="#12324a"/></linearGradient></defs>
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#g)"/>
+  <!-- planner page -->
+  <rect x="58" y="62" width="140" height="138" rx="16" fill="#f7f4ea"/>
+  <rect x="58" y="62" width="140" height="36" rx="16" fill="#2f9e6e"/>
+  <rect x="58" y="84" width="140" height="14" fill="#2f9e6e"/>
+  <!-- rings -->
+  <rect x="88" y="46" width="12" height="32" rx="6" fill="#f7f4ea" stroke="#12324a" stroke-width="5"/>
+  <rect x="156" y="46" width="12" height="32" rx="6" fill="#f7f4ea" stroke="#12324a" stroke-width="5"/>
+  <!-- lesson rows -->
+  <rect x="76" y="114" width="16" height="16" rx="4" fill="#f2b33d"/>
+  <rect x="102" y="117" width="78" height="10" rx="5" fill="#9fb3c2"/>
+  <rect x="76" y="142" width="16" height="16" rx="4" fill="#4f8fd6"/>
+  <rect x="102" y="145" width="62" height="10" rx="5" fill="#9fb3c2"/>
+  <rect x="76" y="170" width="16" height="16" rx="4" fill="#e0675a"/>
+  <rect x="102" y="173" width="70" height="10" rx="5" fill="#9fb3c2"/>
+  <!-- tick badge -->
+  <circle cx="190" cy="186" r="32" fill="#2f9e6e" stroke="#12324a" stroke-width="7"/>
+  <path d="M175 186l11 11 20-22" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

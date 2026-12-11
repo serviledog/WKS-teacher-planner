@@ -8,8 +8,9 @@ import errno
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
-import lesson_library, library_store, converter, data_admin, lesson_fill, timetable_change, checklist, weeks_change
-import catalogue, workspace, secrets, hmac, time, threading, integration
+import lesson_library, library_browser, library_store, converter, data_admin, lesson_fill, timetable_change, checklist, weeks_change
+import catalogue, workspace, secrets, hmac, time, threading, integration, updates, branding, excel_folder
+from version import VERSION
 from http.cookies import SimpleCookie, CookieError
 import os
 from contextlib import closing
@@ -21,6 +22,7 @@ import webbrowser
 
 from planner import Store
 from dataset_io import DATASETS, data_catalog, dataset_workbook, import_dataset
+import frameworks, framework_import
 from excel import XLSX_MIME, timetable_workbook, weekly_workbook, term_weekly_workbook, range_weekly_workbook
 from forms import timetable_headers, weekly_form
 from plan_io import MAX_UPLOAD_BYTES, lesson_template
@@ -41,10 +43,23 @@ STATIC = {
     '/converter.js': ('converter.js','text/javascript; charset=utf-8'),
     '/timetable-change.js': ('timetable-change.js','text/javascript; charset=utf-8'),
     '/settings.js': ('settings.js','text/javascript; charset=utf-8'),
+    '/start.js': ('start.js','text/javascript; charset=utf-8'),
+    '/library.js': ('library.js','text/javascript; charset=utf-8'),
+    '/look.js': ('look.js','text/javascript; charset=utf-8'),
+    '/look.css': ('look.css','text/css; charset=utf-8'),
     '/crest.png': ('crest.png','image/png'),
+    '/app-icon.svg': ('app-icon.svg','image/svg+xml'),
+    '/app-icon.png': ('app-icon.png','image/png'),
     '/app.css': ('app.css', 'text/css; charset=utf-8'),
     '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
 }
+
+
+def apply_school(server, info):
+    """Printed headers, the sidebar and Excel files use the saved school name and badge."""
+    for store in (server.store, server.previous):
+        store.seed['school'] = info['name']
+        store.seed['badge'] = branding.version(info['badge'])
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -64,6 +79,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.server.previous
 
     def reply(self, status, body, content_type='application/json; charset=utf-8', attachment=None):
+        if self.command == 'POST' and status == 200 and getattr(self.server, 'excel', None):
+            self.server.excel.touch()  # Keep the readable Excel copies up to date.
         if isinstance(body, dict):
             body = json.dumps(body, ensure_ascii=False).encode('utf-8')
         self.send_response(status)
@@ -87,7 +104,9 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(403, {'error': 'Open WKS Staff Planner from your applications.'})
             return
         url = urlsplit(self.path)
-        if url.path.startswith('/open/') and hmac.compare_digest(url.path[6:],self.server.token):
+        # /open?key=… keeps the window's address the same on every start, so the desktop can match its taskbar icon.
+        key = url.path[6:] if url.path.startswith('/open/') else parse_qs(url.query).get('key', [''])[0] if url.path == '/open' else None
+        if key is not None and hmac.compare_digest(key.encode(),self.server.token.encode()):
             self.send_response(303);self.send_header('Location','/');self.send_header('Cache-Control','no-store');self.send_header('Referrer-Policy','no-referrer')
             self.send_header('Set-Cookie','wks_staff_'+str(self.server.server_port)+'='+self.server.token+'; HttpOnly; SameSite=Strict; Path=/')
             self.end_headers();return
@@ -99,8 +118,12 @@ class Handler(BaseHTTPRequestHandler):
             if url.path in STATIC:
                 name, mime = STATIC[url.path]
                 self.reply(200, (ROOT / 'web' / name).read_bytes(), mime)
+            elif url.path == '/school-badge':
+                with closing(self.server.store.connect()) as c:info=branding.read(c)
+                if info['badge']:self.reply(200,info['badge'],info['type'])
+                else:self.reply(404,{'error':'No school badge has been added.'})
             elif url.path == '/api/workspace':
-                with closing(self.server.store.connect()) as c:self.reply(200,{'teacher':workspace.profile(c),'edition':'wks-staff-1','phases':catalogue.PHASES,'library':list(catalogue.library.values())})
+                with closing(self.server.store.connect()) as c:self.reply(200,{'teacher':workspace.profile(c),'school':self.server.store.seed['school'],'badge':self.server.store.seed.get('badge',''),'edition':'wks-staff-1','phases':catalogue.PHASES,'library':list(catalogue.library.values())})
             elif url.path == '/exports/workspace':
                 with closing(workspace.connection(self.server)) as c,c:
                     c.execute('BEGIN')
@@ -120,6 +143,12 @@ class Handler(BaseHTTPRequestHandler):
                     self.reply(200,self.active_store().history(conn,int(query.get('id',[0])[0]),query.get('lesson',[''])[0]))
             elif url.path == '/api/subject-planner':
                 self.reply(200,lesson_library.overview(self.active_store(),query.get('code',[''])[0],int(query.get('term',['1'])[0])))
+            elif url.path == '/api/library-browser':
+                self.reply(200,library_browser.overview(self.active_store(),query.get('id',[''])[0]))
+            elif url.path == '/api/updates':
+                self.reply(200, {'current': VERSION, **updates.status()})
+            elif url.path == '/api/updates/check':
+                self.reply(200, updates.check())
             elif url.path == '/api/weeks':
                 self.reply(200,weeks_change.overview(self.active_store().snapshot()))
             elif url.path == '/api/checklist':
@@ -127,7 +156,7 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == '/api/library-lessons':
                 self.reply(200,lesson_library.library_lessons(self.active_store(),query.get('code',[''])[0],int(query.get('term',['1'])[0]),query.get('library',[''])[0]))
             elif url.path == '/api/data':
-                self.reply(200,data_admin.overview(self.server,self.active_store()))
+                self.reply(200,{**data_admin.overview(self.server,self.active_store()),'excel':self.server.excel.status()})
             elif url.path == '/api/conversions':
                 planner = self.active_store().snapshot()
                 self.reply(200, {'available': converter.available(), 'files': converter.listing(),
@@ -151,7 +180,10 @@ class Handler(BaseHTTPRequestHandler):
                 state['lesson_import'] = True
                 state['library_subjects'] = library_store.codes_with_libraries(planner)
                 state['data_catalog'] = data_catalog()
+                state['frameworks'] = frameworks.catalogue()
+                state['framework_for'] = framework_import.subject_frameworks(planner)
                 state['windows'] = os.name == 'nt'
+                state['version'] = VERSION
                 self.reply(200, state)
             elif url.path == '/api/week':
                 day = query.get('date', [self.active_store().seed['default_date']])[0]
@@ -173,6 +205,14 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == '/exports/lesson-plan-template.xlsx':
                 day = query.get('date', [self.active_store().seed['default_date']])[0]
                 data, filename = lesson_template(self.active_store().snapshot(), day)
+                self.reply(200, data, XLSX_MIME, attachment=filename)
+            elif url.path == '/api/frameworks/offer':
+                self.reply(200, framework_import.offer(self.active_store().snapshot(), query.get('group', [''])[0]))
+            elif url.path == '/exports/atp-frameworks.zip':
+                data, filename = frameworks.atp_versions_zip()
+                self.reply(200, data, 'application/zip', attachment=filename)
+            elif url.path == '/exports/framework.xlsx':
+                data, filename = frameworks.workbook(query.get('id', [''])[0], query.get('kind', [''])[0])
                 self.reply(200, data, XLSX_MIME, attachment=filename)
             elif url.path.startswith('/exports/data/') and url.path.endswith('.xlsx'):
                 kind = url.path.removeprefix('/exports/data/').removesuffix('.xlsx')
@@ -207,13 +247,15 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            cap = 4 * converter.MAX_BYTES // 3 + 10_000 if route == '/api/change/convert' else 21_000_000 if route.startswith('/api/change/library-import') else 50_000_000 if route in ('/api/change/restore-workspace','/api/change/check-workspace') else 4 * ((MAX_UPLOAD_BYTES + 2) // 3) + 110_000 if is_import else (2000000 if route.endswith(("/reschedule","/register")) else 40000)
+            cap = 4 * converter.MAX_BYTES // 3 + 10_000 if route == '/api/change/convert' else 21_000_000 if route.startswith('/api/change/library-import') else 3_000_000 if route == '/api/change/school' else 50_000_000 if route in ('/api/change/restore-workspace','/api/change/check-workspace') else 4 * ((MAX_UPLOAD_BYTES + 2) // 3) + 110_000 if is_import else (2000000 if route.endswith(("/reschedule","/register")) else 40000)
             if not 0 < length <= cap:
                 raise ValueError('The change is empty or too large.')
             record = json.loads(self.rfile.read(length))
             if not isinstance(record,dict):raise ValueError('Invalid request.')
             if route=='/api/change/open-folder':
-                self.reply(200,data_admin.open_folder(self.server));return
+                if record.get('excel') is True:
+                    excel_folder.folder(self.server).mkdir(parents=True,exist_ok=True)
+                self.reply(200,data_admin.open_folder(self.server,excel_folder.folder(self.server) if record.get('excel') is True else None));return
             if route=='/api/change/data-preview':
                 self.reply(200,data_admin.preview(self.active_store(),record));return
             if route=='/api/change/data-remove':
@@ -250,8 +292,16 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,weeks_change.preview(self.active_store(),record));return
             if route=='/api/change/weeks-apply':
                 self.reply(200,weeks_change.apply(self.active_store(),record));return
+            if route=='/api/change/library-edit':
+                self.reply(200,library_browser.save_edit(self.active_store(),record));return
+            if route=='/api/change/library-add-preview':
+                self.reply(200,library_browser.add_preview(self.active_store(),record));return
+            if route=='/api/change/library-add-apply':
+                self.reply(200,library_browser.add_apply(self.active_store(),record));return
             if route=='/api/change/checklist':
                 self.reply(200,checklist.save(self.active_store(),record));return
+            if route=='/api/change/subject-topic':
+                self.reply(200,lesson_library.set_topic(self.active_store(),record));return
             if route=='/api/change/subject-hold':
                 self.reply(200,lesson_library.set_held(self.active_store(),record));return
             if route=='/api/change/teaching-choices':
@@ -262,6 +312,15 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,{'ok':True});return
             if route=='/api/change/quit':
                 self.reply(200,{'ok':True});threading.Thread(target=self.server.shutdown,daemon=True).start();return
+            if route=='/api/change/update-install':
+                self.reply(200,updates.start());return
+            if route=='/api/change/update-restart':
+                self.reply(200,updates.restart(self.server));return
+            if route=='/api/change/school':
+                with closing(self.server.store.connect()) as c,c:
+                    branding.create(c);info=branding.save(c,record)
+                apply_school(self.server,info)
+                self.reply(200,{'school':info['name'],'badge':branding.version(info['badge'])});return
             if route=='/api/change/install-launcher':
                 self.reply(200,integration.install(ROOT));return
             if route in ('/api/change/check-workspace','/api/change/restore-workspace'):
@@ -270,6 +329,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.reply(200,{'summary':workspace.validate(doc,self.server)})
                 else:
                     result=workspace.restore(self.server,doc,record.get('teacher'))
+                    with closing(self.server.store.connect()) as c:apply_school(self.server,branding.read(c))
                     for store in (self.server.store,self.server.previous):store.seed['teacher']=record['teacher'].strip()
                     self.reply(200,result)
                 return
@@ -290,7 +350,11 @@ class Handler(BaseHTTPRequestHandler):
                             obj,_=self.active_store().snapshot().validate_change('activities',dict(code=code,name=sub,group=group,grid='Class',teaches=True))
                             c.execute(f'INSERT INTO {schema}.records VALUES (?,?,?)',('activities',obj['id'],json.dumps(obj)))
                     c.execute('INSERT OR REPLACE INTO main.staff VALUES (1,?)',(name,))
+                    if route.endswith('/onboard') and record.get('school') is not None:
+                        branding.create(c);school=branding.save(c,{'name':record.get('school')})
+                    else:school=None
                 for store in (self.server.store,self.server.previous):store.seed['teacher']=name
+                if school:apply_school(self.server,school)
                 self.reply(200,{'ok':True});return
             if route == '/api/change/register':
                 name=record.get('name')
@@ -392,12 +456,16 @@ def main():
             with closing(db.connect()) as c,c:c.execute('CREATE TABLE IF NOT EXISTS registers (name TEXT PRIMARY KEY,roster TEXT)')
         with closing(server.store.connect()) as c,c:
             c.execute('CREATE TABLE IF NOT EXISTS staff(id INTEGER PRIMARY KEY,name TEXT NOT NULL)')
+            branding.create(c)
             for db in (server.store,server.previous):db.seed['teacher']=workspace.profile(c)
+            apply_school(server,branding.read(c))
         for db in (server.store,server.previous):db.setup_school()
         keypath=options.db.with_suffix('.key')
         if not keypath.exists():
             with keypath.open('x') as f:f.write(secrets.token_urlsafe(32))
         server.token=keypath.read_text().strip()
+        server.excel=excel_folder.Keeper(server)
+        server.excel.touch()
         options.db.with_suffix('.port').write_text(str(server.server_port))
         server.active_at=time.monotonic()
         address = f'http://127.0.0.1:{server.server_port}/open/{server.token}'

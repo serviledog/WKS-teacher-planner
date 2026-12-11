@@ -2,7 +2,7 @@
 from pathlib import Path
 import os,sys,json,subprocess,shutil
 from urllib.request import build_opener, ProxyHandler,Request
-import run
+import run, integration
 
 def edge():
     """Microsoft Edge on Windows, wherever Windows put it."""
@@ -17,7 +17,11 @@ def open_browser(address):
             os.startfile(address);return True
         subprocess.Popen([browser,'--app='+address],creationflags=subprocess.DETACHED_PROCESS,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         return True
-    browser=next((path for name in ('google-chrome-stable','google-chrome','chromium','chromium-browser','microsoft-edge') if (path:=shutil.which(name))),None)
+    browser=integration.linux_browser()
+    if browser:
+        address=integration.app_address(address)
+        try:integration.refresh(address,browser)
+        except OSError:pass
     command=[browser, '--app='+address] if browser else ['xdg-open',address]
     subprocess.Popen(command,start_new_session=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     return True
