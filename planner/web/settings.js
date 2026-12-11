@@ -12,6 +12,10 @@ const settingsMenu = () => [
     ["theme", "Theme", "Colours, text size, spacing and layout", "sun"],
     ["sidebar", "Sidebar", "Choose and order the pages in the sidebar", "table"],
   ]],
+  ["School pack", [
+    ["pack", "Add from a school pack", "The timetable, ATPs, POAs, calendar, class lists and libraries your school gave you in one ZIP", "download"],
+    ["admin", "Make a school pack", "For the school's administrator: put the school's files into one ZIP for its educators", "users"],
+  ]],
   ["Your data", [
     ["backup", "Backups", "Save a copy of your planner or restore one", "tasks"],
     ["data", "Data on this computer", "Where your planner is saved, and removing what you no longer need", "settings"],
@@ -54,7 +58,7 @@ function settingsPage() {
   if (key === "profile") return profilePage();
   const pages = {activities: activityPage, catalogue: teachingPage, theme: themePage, sidebar: navigationSettings,
     backup: backupPage, install: installPage, updates: updatesPage, school: schoolPage,
-    educators: educatorsPage};
+    educators: educatorsPage, pack: packPage, admin: adminPage};
   return settingsFrame(key, pages[key] ? pages[key]() : `<p class="hint" role="status">Loading…</p>`);
 }
 
@@ -66,6 +70,7 @@ async function loadSettings() {
   if (key === "convert") await loadConverter();
   if (key === "weeks") await loadWeeks();
   if (key === "updates") await loadUpdates();
+  if (key === "pack") await loadPackPage();
 }
 
 function showSettings(key, html) {
@@ -135,7 +140,9 @@ function profilePage() {
       <input class="input" name="teacher" required maxlength="100" value="${safe(state.teacher)}"></label>
       <div class="actions"><button class="button primary">Save</button></div></form>`)}
       <section><h2 class="settings-group-title">Your teaching</h2><div class="panel settings-list">${links.map(([url, name, info]) =>
-        `<a href="#${url}"><span><strong>${name}</strong><small>${info}</small></span>${icon("right")}</a>`).join("")}</div></section></div>`;
+        `<a href="#${url}"><span><strong>${name}</strong><small>${info}</small></span>${icon("right")}</a>`).join("")}</div>
+      <h2 class="settings-group-title">From your school</h2><div class="panel settings-list"><a href="#settings/pack"><span><strong>Add from a school pack</strong>
+        <small>The timetable, ATPs, POAs, calendar, class lists and libraries your school gave you in one ZIP</small></span>${icon("right")}</a></div></section></div>`;
 }
 
 // School weeks: the letter each term starts on, and changes to single weeks or to the rest of a term.

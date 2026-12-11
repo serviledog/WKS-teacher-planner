@@ -270,3 +270,19 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   if a newer release exists it shows `#update-bar` at the top ("See the update" opens `#settings/updates` with the result
   already shown; "Later" hides it until the planner is opened again, `sessionStorage` `staff-update-later`). No internet
   or no release: nothing is shown.
+
+## School pack (11 December 2026, branch `school-pack`)
+
+- One ZIP from the school (`planner/school_pack.py`, `planner/web/schoolpack.js`; kind `wks-school-pack`, optional
+  manifest `school-pack.json`). Every file is recognised by its contents (`detect`): the school timetable file, ATP / POA /
+  calendar workbooks (by sheet name), class lists (.xlsx/.csv, one per class named after it, or one with a Class column such
+  as a D6+ export; headings matched by `register_column`), lesson libraries (.json, or a zip with library.json) and a badge.
+  A hand-made zip works too. Opened packs are kept in `<data folder>/school-packs/<sha256[:20]>.zip`.
+- Settings → Add from a school pack (`#settings/pack`; also from first-run setup, which takes a .zip as well as the
+  timetable file, and from the profile page): pick your name; only your files are shown and ticked (your classes and
+  subjects from the timetable file and the workspace), "Show all available files" shows the rest. Preview
+  (`pack-preview`) then Add (`pack-apply` with each file's receipt). Datasets go through `import_dataset` using each
+  row's default (never overwrite); class lists add only registers that are missing or empty (one History entry);
+  libraries through `library_store.review/install`; the timetable file through `school-timetable` (own timetable unchanged).
+- Make a school pack (`#settings/admin`, also the hidden "School admin" sidebar tab): ticks for what this planner holds
+  plus uploaded files; `pack-make` returns the zip. Grades 1-9 only, like the timetable file.

@@ -14,11 +14,11 @@ from uuid import uuid4
 COLLECTIONS = ('plans', 'assessments', 'events', 'topics', 'moves', 'rotation',
                'daily', 'activities', 'timetables', 'navigation', 'catalogue', 'reference', 'lesson_sequences', 'checklist', 'library_edits', 'swaps',
                'school_timetable', 'educators')
-NAVIGATION_TABS = ('subject-planner','library','checklist','week','daily','weekly','timetable','calendar','report-year','curriculum','assessments','start','learners','reports','data','settings')
+NAVIGATION_TABS = ('subject-planner','library','checklist','week','daily','weekly','timetable','calendar','report-year','curriculum','assessments','start','learners','reports','data','admin','settings')
 REPORT_TABS = ()
 SCHOOL_LABELS = {'school-timetable': 'Add the school timetable', 'school-setup': 'Set up from the school timetable',
                  'educators': 'Update the educator list', 'fill-educators': "Fill in subjects' educators"}
-HIDDEN_TABS = ('start',)  # Reached from the sidebar's help links; a teacher can add it to the sidebar.
+HIDDEN_TABS = ('start', 'admin')  # Reached from the sidebar's help links; a teacher can add it to the sidebar.
 LESSON_FIELDS = ('objectives', 'activities', 'resources', 'assessment', 'differentiation',
                  'homework', 'reflection', 'exercises')
 WEEKLY_FIELDS = (('weekly_topic', 'Topic', 50), ('weekly_outline', 'Outline', 72),

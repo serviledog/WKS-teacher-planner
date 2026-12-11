@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import lesson_library, library_browser, library_store, converter, data_admin, lesson_fill, timetable_change, checklist, weeks_change
-import catalogue, workspace, secrets, hmac, time, threading, integration, updates, branding, excel_folder
+import catalogue, workspace, secrets, hmac, time, threading, integration, updates, branding, excel_folder, school_pack
 from version import VERSION
 from http.cookies import SimpleCookie, CookieError
 import os
@@ -47,6 +47,7 @@ STATIC = {
     '/library.js': ('library.js','text/javascript; charset=utf-8'),
     '/look.js': ('look.js','text/javascript; charset=utf-8'),
     '/educators.js': ('educators.js','text/javascript; charset=utf-8'),
+    '/schoolpack.js': ('schoolpack.js','text/javascript; charset=utf-8'),
     '/look.css': ('look.css','text/css; charset=utf-8'),
     '/crest.png': ('crest.png','image/png'),
     '/app-icon.svg': ('app-icon.svg','image/svg+xml'),
@@ -248,7 +249,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            cap = 4 * converter.MAX_BYTES // 3 + 10_000 if route == '/api/change/convert' else 21_000_000 if route.startswith('/api/change/library-import') else 3_000_000 if route in ('/api/change/school', '/api/change/school-timetable') else 50_000_000 if route in ('/api/change/restore-workspace','/api/change/check-workspace') else 4 * ((MAX_UPLOAD_BYTES + 2) // 3) + 110_000 if is_import else (2000000 if route.endswith(("/reschedule","/register")) else 40000)
+            cap = 4 * converter.MAX_BYTES // 3 + 10_000 if route == '/api/change/convert' else 4 * (school_pack.MAX_PACK // 3) + 200_000 if route in ('/api/change/pack-open', '/api/change/pack-make') else 21_000_000 if route.startswith('/api/change/library-import') else 3_000_000 if route in ('/api/change/school', '/api/change/school-timetable') else 50_000_000 if route in ('/api/change/restore-workspace','/api/change/check-workspace') else 4 * ((MAX_UPLOAD_BYTES + 2) // 3) + 110_000 if is_import else (2000000 if route.endswith(("/reschedule","/register")) else 40000)
             if not 0 < length <= cap:
                 raise ValueError('The change is empty or too large.')
             record = json.loads(self.rfile.read(length))
@@ -265,6 +266,24 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,data_admin.delete_backup(self.server,record.get('name')));return
             if route=='/api/change/data-reset':
                 self.reply(200,data_admin.reset(self.server,record));return
+            if route=='/api/change/pack-open':
+                found=school_pack.open_pack(self.server,school_pack.decode(record.get('data'),school_pack.MAX_PACK,'Choose the school pack: a .zip file.'))
+                try:found['mine']=school_pack.mine(self.active_store().snapshot())
+                except (ValueError,sqlite3.Error):found['mine']=[]
+                self.reply(200,found);return
+            if route=='/api/change/pack-reopen':
+                found=school_pack.reopen(self.server,record.get('id'))
+                try:found['mine']=school_pack.mine(self.active_store().snapshot())
+                except (ValueError,sqlite3.Error):found['mine']=[]
+                self.reply(200,found);return
+            if route=='/api/change/pack-preview':
+                self.reply(200,school_pack.preview(self.server,self.active_store(),record));return
+            if route=='/api/change/pack-apply':
+                self.reply(200,school_pack.apply(self.server,self.active_store(),record));return
+            if route=='/api/change/pack-make':
+                store=self.active_store()
+                from datetime import date as _date
+                self.reply(200,school_pack.make(self.server,store,store.snapshot(),record,_date.today().isoformat()));return
             if route=='/api/change/library-import-preview':
                 self.reply(200,library_store.review(library_store.read_upload(record),[self.server.previous.snapshot(),self.server.store.snapshot()]));return
             if route=='/api/change/library-import-apply':

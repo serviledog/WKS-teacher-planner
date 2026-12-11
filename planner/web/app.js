@@ -30,7 +30,7 @@ const pages = {
   "subject-planner": ["Subject Planner", "sequence"], library: ["Lesson Library", "book"], checklist: ["ATP Checklists", "tasks"],
   week: ["My Week", "week"], weekly: ["Weekly Plan", "table"], daily: ["Daily Planner", "clock"], timetable: ["Timetable", "table"], calendar: ["Calendar", "calendar"],
   curriculum: ["Annual Teaching Plan", "book"], assessments: ["Programme of Assessment", "tasks"],
-  "report-year": ["Year at a Glance","calendar"], start: ["Quick start", "start"], learners: ["Learner information","school"], reports: ["Print Centre", "print"], data: ["Import/Export", "move"], settings: ["Settings", "settings"],
+  "report-year": ["Year at a Glance","calendar"], start: ["Quick start", "start"], learners: ["Learner information","school"], reports: ["Print Centre", "print"], data: ["Import/Export", "move"], admin: ["School admin", "users"], settings: ["Settings", "settings"],
 };
 const reportTypes = {
   daily: "Daily lesson plan", weekly: "Weekly lesson plan", timetable: "Timetable",
@@ -1100,11 +1100,11 @@ function reportsPage() {
 Object.assign(paths,{learn:'<circle cx="10" cy="7" r="3"/><path d="M3 20v-3a7 7 0 0 1 14 0v3M18 6l3 2-3 2"/>',spread:'<path d="M2 4h9v16H2zM13 4h9v16h-9zM4 8h5m6 0h5"/>',yeargrid:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18m-18 5h18M9 4v16m6-16v16"/>'});
 pages.learners[1]="learn";pages.weekly[1]="spread";pages["report-year"][1]="yeargrid";
 const tabLabels = pages;
-const navSections={'subject-planner':'Plan your day',library:'Plan your day',checklist:'Plan your day',week:'Plan your day',daily:'Plan your day',weekly:'Plan your day',timetable:'Plan your day',calendar:'School year','report-year':'School year',curriculum:'School year',assessments:'School year',start:'Workspace',learners:'Workspace',reports:'Workspace',data:'Workspace',settings:'Workspace'};
+const navSections={'subject-planner':'Plan your day',library:'Plan your day',checklist:'Plan your day',week:'Plan your day',daily:'Plan your day',weekly:'Plan your day',timetable:'Plan your day',calendar:'School year','report-year':'School year',curriculum:'School year',assessments:'School year',start:'Workspace',learners:'Workspace',reports:'Workspace',data:'Workspace',admin:'Workspace',settings:'Workspace'};
 const tabHref = key => key === "report-year" ? "#report-year" : key.startsWith("report-") ? `#reports/${key.slice(7)}` : `#${key}`;
 
 function defaultTabs() {
-  return Object.keys(tabLabels).map(key => ({key, visible: Object.hasOwn(pages, key) && key !== "start"}));
+  return Object.keys(tabLabels).map(key => ({key, visible: Object.hasOwn(pages, key) && !["start", "admin"].includes(key)}));
 }
 
 function currentTabs() {
@@ -2031,7 +2031,7 @@ function showReattach(id) {
 const builders = {
   "subject-planner": () => subjectPlannerPage(), library: () => lessonLibraryPage(), checklist: () => checklistPage(),
   "report-year": yearPage, learners: registerPage, week: weekPage, weekly: weeklyPage, daily: dailyPage, timetable: timetablePage, calendar: calendarPage, curriculum: curriculumPage,
-  assessments: assessmentPage, start: () => quickStartPage(), reports: reportsPage, data: dataPage, settings: () => settingsPage(),
+  assessments: assessmentPage, start: () => quickStartPage(), reports: reportsPage, data: dataPage, admin: () => adminPage(), settings: () => settingsPage(),
 };
 
 // The school's badge replaces the planner icon at the top of the sidebar once one is added.
