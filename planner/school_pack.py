@@ -200,22 +200,22 @@ def register_column(label):
     for index, name in enumerate(REGISTER_COLUMNS):
         if text == name.lower() or (index == 4 and text.startswith('dob')):
             return index
-    if re.fullmatch(r'(learner |student |pupil )?(admission|accession|adm|learner|student|pupil|school)( no| number| nr| num)?|admin no|learner id|student id', text):
+    if re.fullmatch(r'(learner |student |pupil )?(admission|accession|adm|learner|student|pupil|school)( no| number| nr| num)?|admin no|admno|adm nr|learner id|student id', text):
         return 0
     if text in ('surname', 'last name', 'family name', 'learner surname', 'pupil surname'):
         return 1
     if text in ('names', 'name', 'first name', 'first names', 'given name', 'given names', 'forename', 'forenames',
                 'learner name', 'learner first name', 'preferred name', 'full names'):
         return 2
-    if text in ('gender', 'sex'):
+    if text in ('gender', 'sex', 'g'):
         return 3
     if text in ('class', 'register class', 'reg class', 'class name', 'classroom', 'register', 'form class', 'grade class',
                 'class group', 'register group'):
         return 'class'
-    if text in ('date of birth', 'birth date', 'birthdate', 'birthday', 'born'):
+    if text in ('date of birth', 'birth date', 'birthdate', 'birthday', 'born', 'b date', 'dob', 'd o b'):
         return 4
-    parent = 5 if re.match(r'(father|parent 1|parent1|guardian 1|guardian|contact 1|primary)', text) else \
-        8 if re.match(r'(mother|parent 2|parent2|guardian 2|contact 2|secondary)', text) else None
+    parent = 5 if re.match(r'(father|parent 1|parent1|guardian 1|guardian|contact 1|primary contact)', text) else \
+        8 if re.match(r'(mother|parent 2|parent2|guardian 2|contact 2|secondary contact)', text) else None
     if parent is not None:
         if 'mail' in text:
             return parent + 1
@@ -227,33 +227,76 @@ def register_column(label):
 
 
 def _table_rows(blob, name):
-    """Rows of a class list as {column key: text}: CSV, or every sheet of a workbook."""
+    """(sheet name, rows as {row number: {column key: text}}) for a CSV file or every sheet of a workbook."""
     if name.lower().endswith('.csv'):
         import csv
         text = blob.decode('utf-8-sig', errors='replace')
         dialect = csv.Sniffer().sniff(text[:4000], delimiters=',;\t') if text.strip() else csv.excel
-        return [{n: dict(enumerate(row)) for n, row in enumerate(csv.reader(io.StringIO(text), dialect), 1) if n <= 400}]
+        return [('', {n: dict(enumerate(row)) for n, row in enumerate(csv.reader(io.StringIO(text), dialect), 1) if n <= 400})]
     tables = []
     for sheet in sheet_names(blob):
         try:
-            tables.append(worksheet_records(blob, sheet, max_rows=400))
+            tables.append((sheet, worksheet_records(blob, sheet, max_rows=400)))
         except ValueError:
             continue
     return tables
 
 
-def _register_table(blob, name):
-    """(rows, header row number, {column key: register column index}) for a class list, or None."""
-    for rows in _table_rows(blob, name):
-        for number in sorted(rows)[:8]:
-            columns = {}
-            for key, label in rows[number].items():
-                index = register_column(label)
-                if index is not None and index not in columns.values():
-                    columns[key] = index
-            if 1 in columns.values() and 2 in columns.values():
-                return rows, number, columns
+def _parent_detail(label, parent):
+    """A column after a "Parent 1" or "Parent 2" heading (D6+ parent lists): that parent's e-mail or phone."""
+    text = ' '.join(re.sub(r'[^a-z0-9 ]+', ' ', str(label or '').lower()).split())
+    if 'mail' in text:
+        return parent + 1
+    if re.search(r'mobile|cell', text):
+        return parent + 2
+    if re.search(r'tel|phone', text):
+        return ('or', parent + 2)  # used only where the mobile number is empty
     return None
+
+
+def _columns(row):
+    columns, parent = {}, None
+    for key, label in sorted(row.items(), key=lambda kv: (len(str(kv[0])), str(kv[0])) if isinstance(kv[0], str) else (0, kv[0])):
+        index = register_column(label)
+        if index in (5, 8):
+            parent = index
+        elif index is None and parent is not None:
+            index = _parent_detail(label, parent)
+        if index is not None and index not in columns.values():
+            columns[key] = index
+    return columns
+
+
+def _register_tables(blob, name):
+    """[(sheet name, rows, header row number, {column key: register column}, text above the header)] for each
+    sheet that is a class list."""
+    found = []
+    for sheet, rows in _table_rows(blob, name):
+        for number in sorted(rows)[:12]:
+            columns = _columns(rows[number])
+            if 1 in columns.values() and 2 in columns.values():
+                above = ' '.join(str(v) for n in sorted(rows) if n < number for v in rows[n].values() if v)
+                found.append((sheet, rows, number, columns, above))
+                break
+    return found
+
+
+def _register_table(blob, name):
+    return bool(_register_tables(blob, name))
+
+
+CLASS_TITLE = (re.compile(r'CLASS(?:ROOM)?\s*:\s*(\d{1,2}\s?[A-Z]{1,2})\b'),
+               re.compile(r'GRADE\s*\d{1,2}\s*/\s*(\d{1,2}\s?[A-Z]{1,2})\b'))
+
+
+def _sheet_class(sheet, above):
+    """The class a D6+ style sheet is for: "CLASSROOM: 7A" or "GRADE 7/7A" above the headings, or the sheet name."""
+    for pattern in CLASS_TITLE:
+        hit = pattern.search(above.upper())
+        if hit and school.grade_of(hit[1].replace(' ', '')):
+            return hit[1].replace(' ', '')
+    hit = CLASS_IN_NAME.search(str(sheet).upper())
+    return hit[1] + hit[2] if hit and school.grade_of(hit[1] + hit[2]) else ''
 
 
 def _excel_date(value):
@@ -266,49 +309,88 @@ def _excel_date(value):
             return date(int(found[3]), int(found[2]), int(found[1])).isoformat()
         except ValueError:
             return text
+    found = re.fullmatch(r'(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})', text)
+    if found:
+        try:
+            return date(int(found[1]), int(found[2]), int(found[3])).isoformat()
+        except ValueError:
+            return text
     return text[:10] if re.match(r'\d{4}-\d{2}-\d{2}', text) else text
 
 
+def _learner(row, columns):
+    values = [''] * len(REGISTER_COLUMNS)
+    for key, index in sorted(columns.items(), key=lambda kv: isinstance(kv[1], tuple)):
+        if index == 'class':
+            continue
+        value = row.get(key)
+        text = (_excel_date(value) if index == 4 else str(value if value is not None else '').strip())[:200]
+        if isinstance(index, tuple):
+            if not values[index[1]]:
+                values[index[1]] = text
+        else:
+            values[index] = text
+    if values[0].endswith('.0') and values[0][:-2].isdigit():
+        values[0] = values[0][:-2]
+    if len(values[3]) <= 1 and values[3]:
+        values[3] = {'m': 'Male', 'f': 'Female'}.get(values[3].lower(), values[3])
+    return values
+
+
 def register_groups(blob, name='class list.xlsx', group=''):
-    """{class: learners}. A file with a Class column (a whole-grade export) is split by class; otherwise every
-    learner is in the class the file is named after."""
-    found = _register_table(blob, name)
-    if not found:
+    """{class: learners}. Each sheet is one class (from a Class column, from its title such as D6+'s "GRADE 7/7A",
+    from its name, or else the class the file is named after); a Class column splits a whole-grade list."""
+    tables = _register_tables(blob, name)
+    if not tables:
         raise ValueError('This class list has no Surname and Names columns.')
-    rows, header, columns = found
-    key = next((k for k, index in columns.items() if index == 'class'), None)
-    learners = register_rows(blob, name, with_class=key is not None)
-    if key is None:
-        return {group: learners}
     groups = {}
-    for values in learners:
-        label = re.sub(r'\s+', '', values.pop().upper())
-        label = re.sub(r'^(GR(ADE)?|GRAAD)', '', label)
-        groups.setdefault(label if school.grade_of(label) else group, []).append(values)
+    for sheet, rows, header, columns, above in tables:
+        key = next((k for k, index in columns.items() if index == 'class'), None)
+        default = _sheet_class(sheet, above) or group
+        for number in sorted(rows):
+            if number <= header:
+                continue
+            values = _learner(rows[number], columns)
+            if not (values[1] and values[2]):
+                continue
+            label = default
+            if key is not None:
+                label = re.sub(r'^(GR(ADE)?|GRAAD)', '', re.sub(r'\s+', '', str(rows[number].get(key) or '').upper()))
+                label = label if school.grade_of(label) else default
+            groups.setdefault(label, []).append(values)
+        if not any(rows[n] for n in rows if n > header) or default:
+            groups.setdefault(default, [])
     return groups
 
 
-def register_rows(blob, name='class list.xlsx', with_class=False):
-    found = _register_table(blob, name)
-    if not found:
-        raise ValueError('This class list has no Surname and Names columns.')
-    rows, header, columns = found
-    learners = []
-    for number in sorted(rows):
-        if number <= header:
+def register_rows(blob, name='class list.xlsx'):
+    return [values for learners in register_groups(blob, name).values() for values in learners]
+
+
+def _same(a, b):
+    if a[0] and b[0]:
+        return a[0].lower() == b[0].lower()
+    return a[1].lower() == b[1].lower() and a[2].lower() == b[2].lower()
+
+
+def merge_register(saved, incoming):
+    """(rows, learners added, learners with details filled in). Nothing already saved is changed: a learner found
+    in both (same admission number, else same surname and names) only gets the cells that were empty."""
+    rows = [list(r) + [''] * (len(REGISTER_COLUMNS) - len(r)) for r in saved]
+    added = filled = 0
+    for values in incoming:
+        match = next((r for r in rows if _same(r, values)), None)
+        if match is None:
+            rows.append(list(values))
+            added += 1
             continue
-        values = [''] * len(REGISTER_COLUMNS)
-        for key, index in columns.items():
-            if index == 'class':
-                continue
-            value = rows[number].get(key)
-            values[index] = (_excel_date(value) if index == 4 else str(value if value is not None else '').strip())[:200]
-        if values[3]:
-            values[3] = {'m': 'Male', 'f': 'Female'}.get(values[3].lower()[:1], values[3]) if len(values[3]) <= 1 else values[3]
-        if values[1] and values[2]:
-            klass = next((str(rows[number].get(k) or '') for k, index in columns.items() if index == 'class'), '')
-            learners.append(values + [klass] if with_class else values)
-    return learners
+        changed = False
+        for i, value in enumerate(values):
+            if value and not match[i]:
+                match[i] = value
+                changed = True
+        filled += changed
+    return rows, added, filled
 
 
 def _learners(count):
@@ -453,6 +535,15 @@ def _chosen(archive, paths):
     return chosen
 
 
+def _class_groups(data, path, item, only):
+    groups = register_groups(data, path, item['classes'][0] if len(item['classes']) == 1 else '')
+    return {g: v for g, v in groups.items() if g and v and (only is None or g in only)}
+
+
+def _class_plan(groups, registers):
+    return {g: merge_register(registers.get(g) or [], learners) for g, learners in groups.items()}
+
+
 def _registers(conn):
     conn.execute('CREATE TABLE IF NOT EXISTS registers (name TEXT PRIMARY KEY, roster TEXT)')
     return {name: json.loads(roster) for name, roster in conn.execute('SELECT name, roster FROM registers')}
@@ -462,7 +553,8 @@ def _receipt(*parts):
     return hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()
 
 
-def preview_one(server, store, path, data, item, only=None):
+def preview_one(server, store, path, data, item, only=None, registers=None):
+    """registers: class lists as they will be after the files before this one (preview of several files)."""
     kind = item['type']
     result = {'path': path, 'type': kind, 'title': item['title'], 'ok': False, 'summary': '', 'receipt': '',
               'warnings': []}
@@ -480,22 +572,31 @@ def preview_one(server, store, path, data, item, only=None):
             result.update(ok=bool(adds or merges), receipt=found['receipt'],
                           summary=', '.join(p for p in parts if p) or 'Nothing to add.')
         elif kind == 'classlist':
-            groups = {g: v for g, v in register_groups(data, path, item['classes'][0] if len(item['classes']) == 1 else '').items()
-                      if g and v and (only is None or g in only)}
+            groups = _class_groups(data, path, item, only)
             if not groups:
                 result['summary'] = ('None of your classes is in this file.' if only is not None and item['classes'] else
                                      'The class is not known. Name the file after its class, for example 7A.xlsx.')
                 return result
-            with closing(store.connect()) as conn:
-                saved = {g: v for g, v in _registers(conn).items() if v}  # an empty register may be filled
-            new = {g: v for g, v in groups.items() if g not in saved}
-            kept = sorted(g for g in groups if g in saved)
-            parts = [f"Adds {', '.join(f'{g} ({_learners(len(v))})' for g, v in sorted(new.items()))}" if new else '',
-                     f"{', '.join(kept)} already {'has a class list' if len(kept) == 1 else 'have class lists'} and {'is' if len(kept) == 1 else 'are'} kept as {'it is' if len(kept) == 1 else 'they are'}" if kept else '']
-            result.update(ok=bool(new), summary='. '.join(p for p in parts if p) + '.',
-                          receipt=_receipt(path, sorted(new), new) if new else '')
-            if new:
+            if registers is None:
+                with closing(store.connect()) as conn:
+                    registers = _registers(conn)
+            plan = _class_plan(groups, registers)
+            parts = []
+            for group, (rows, added, filled) in sorted(plan.items()):
+                if not registers.get(group):
+                    parts.append(f'{group}: adds the class list ({_learners(added)})')
+                elif added or filled:
+                    parts.append(f'{group}: ' + ' and '.join(p for p in (
+                        f'adds {_learners(added)}' if added else '',
+                        f'fills in missing details for {_learners(filled)}' if filled else '') if p))
+                else:
+                    parts.append(f'{group}: nothing new')
+            changed = any(added or filled for _, added, filled in plan.values())
+            result.update(ok=changed, summary='. '.join(parts) + '.' + (' Saved details are never changed.' if changed else ''),
+                          receipt=_receipt(path, sorted(groups.items())) if changed else '')
+            if changed:
                 result['warnings'].append('Class lists hold learners’ personal information. Keep this computer private.')
+                registers.update({g: rows for g, (rows, _, _) in plan.items()})
         elif kind == 'library':
             doc = _library_doc(data)
             found = library_store.review(doc, [server.previous.snapshot(), server.store.snapshot()])
@@ -524,7 +625,9 @@ def preview_one(server, store, path, data, item, only=None):
 def preview(server, store, record):
     archive = read_pack(server, record.get('id'))
     only = _only(record)
-    return {'items': [preview_one(server, store, path, data, item, only)
+    with closing(store.connect()) as conn:
+        registers = _registers(conn)
+    return {'items': [preview_one(server, store, path, data, item, only, registers)
                       for path, data, item in _chosen(archive, record.get('items'))]}
 
 
@@ -558,25 +661,26 @@ def apply(server, store, record):
                 done_rows = import_dataset(store, DATASET[kind], data, found['receipt'], decisions)
                 result['summary'] = f"Added or merged {done_rows['applied']} rows."
             elif kind == 'classlist':
-                groups = {g: v for g, v in register_groups(data, path, item['classes'][0] if len(item['classes']) == 1 else '').items()
-                          if g and v and (only is None or g in only)}
-                added = []
+                groups = _class_groups(data, path, item, only)
+                done_groups = []
                 with closing(store.connect()) as conn, conn:
                     conn.execute('BEGIN IMMEDIATE')
                     saved = _registers(conn)
                     delta = []
-                    for group, learners in sorted(groups.items()):
-                        if saved.get(group):
+                    for group, (rows, added, filled) in sorted(_class_plan(groups, saved).items()):
+                        if not (added or filled):
                             continue
-                        roster = json.dumps(learners)
+                        roster = json.dumps(rows)
                         before = json.dumps(saved[group]) if group in saved else None
                         conn.execute('INSERT OR REPLACE INTO registers VALUES (?,?)', (group, roster))
                         delta.append(['registers', group, before, roster])
-                        added.append(f'{group} ({_learners(len(learners))})')
+                        done_groups.append(group)
                     if delta:
                         conn.execute('INSERT INTO history(label,delta) VALUES (?,?)',
                                      ('Add class lists from the school pack', json.dumps(delta)))
-                result['summary'] = ('Added the class list for ' if len(added) == 1 else 'Added the class lists for ') + ', '.join(added) + '.'
+                result['summary'] = (check['summary'].replace(' Saved details are never changed.', '')
+                                     .replace('adds the class list', 'class list added').replace('adds ', 'added ')
+                                     .replace('fills in', 'filled in'))
             elif kind == 'library':
                 found = library_store.install(_library_doc(data), check['receipt'])
                 result['summary'] = 'Library installed.' if found['status'] != 'same' else 'Already installed.'

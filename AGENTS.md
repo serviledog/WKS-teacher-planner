@@ -277,7 +277,11 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   manifest `school-pack.json`). Every file is recognised by its contents (`detect`): the school timetable file, ATP / POA /
   calendar workbooks (by sheet name), class lists (.xlsx/.csv, one per class named after it, or one with a Class column such
   as a D6+ export; headings matched by `register_column`), lesson libraries (.json, or a zip with library.json) and a badge.
-  A hand-made zip works too. Opened packs are kept in `<data folder>/school-packs/<sha256[:20]>.zip`.
+  A hand-made zip works too. D6+ class list exports (title rows, then headings on row 7; sheet "GRADE 7 7A", title
+  "GRADE 7/7A" / "CLASSROOM: 7A") are read as they are: only admission number, surname, preferred name, G, B/DATE and
+  PARENT 1 / PARENT 2 with the MOBILE (else HOME/WORK TEL) and E-MAIL columns after each are kept; the learner's own
+  e-mail, health and other columns are ignored. Several files for one class are joined (`merge_register`): a learner
+  with the same admission number (else surname and names) only gets empty cells filled; saved details never change. Opened packs are kept in `<data folder>/school-packs/<sha256[:20]>.zip`.
 - Settings → Add from a school pack (`#settings/pack`; also from first-run setup, which takes a .zip as well as the
   timetable file, and from the profile page): pick your name; only your files are shown and ticked (your classes and
   subjects from the timetable file and the workspace), "Show all available files" shows the rest. Preview

@@ -187,7 +187,7 @@ function adminPage() {
         `<label class="check-field pack-item"><input type="checkbox" name="include" value="${key}"><span><strong>${name}</strong><small>${info}</small></span></label>`).join("")}</fieldset>
       <fieldset class="pack-group"><legend>Other files</legend>
         <label class="field">Add files<input class="input" type="file" id="pack-add-files" multiple accept=".xlsx,.csv,.json,.zip,.png,.jpg,.jpeg,.gif,.webp"></label>
-        <p class="hint">ATP and POA workbooks, the calendar workbook, class lists (an export from the school system such as D6+, either one file per class named after it, for example 7A.xlsx, or one file with a Class column), lesson libraries, the school timetable file and the badge. The planner recognises each file by what is in it.</p>
+        <p class="hint">ATP and POA workbooks, the calendar workbook, class lists (D6+ class list exports work as they are: add the learner information and the parent information exports and the planner joins them by admission number; any other list needs one file per class named after it, for example 7A.xlsx, or a Class column), lesson libraries, the school timetable file and the badge. The planner recognises each file by what is in it.</p>
         <ul id="pack-upload-list" class="pack-uploads">${packUploadList()}</ul></fieldset>
       <div class="actions"><button class="button primary">Make the school pack</button></div>
       <div id="pack-made" aria-live="polite"></div></form>`, "download");

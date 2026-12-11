@@ -86,6 +86,45 @@ class SchoolPack(unittest.TestCase):
         self.assertEqual(sorted(groups), ['6A', '7B'])
         self.assertEqual(groups['6A'][0][3], 'Male')
 
+    def test_d6_learner_and_parent_exports_are_merged(self):
+        def d6(headings, rows):
+            sheet = Sheet('GRADE 7 7A', [12] * len(headings))
+            for r, text in enumerate(['Made-up School', 'CLASS LIST', 'GRADE 7/7A', 'CLASSROOM: 7A', 'MR A TEACHER'], 1):
+                sheet.put(r, 4, text, DETAIL)
+            for col, label in enumerate(headings, 1):
+                sheet.put(7, col, label, HEADER)
+            for r, values in enumerate(rows, 8):
+                for col, value in enumerate(values, 1):
+                    sheet.put(r, col, value, DETAIL)
+            sheet.put(9, 1, 2, DETAIL)  # a numbered row with no learner
+            return workbook_bytes([sheet])
+        learners = d6(['NO', 'ADMNO', 'SURNAME', 'INI', 'PREFERRED NAME', 'B/DATE', 'E-MAIL ADDRESS', 'MOBILE NUMBER', 'G'],
+                      [[1, '5001', 'Example', 'A', 'Ann', '02/03/2014', 'ann@example.org', '0820000000', 'F']])
+        parents = d6(['NO', 'ADMNO', 'SURNAME', 'PREFERRED NAME', 'G', 'PARENT 1', 'CONNECT?', 'MOBILE', 'HOME TEL', 'WORK TEL',
+                      'E-MAIL ADDRESS', 'PARENT 2', 'CONNECT?', 'MOBILE', 'HOME TEL', 'WORK TEL', 'E-MAIL ADDRESS'],
+                     [[1, '5001', 'Example', 'Ann', 'F', 'Mr P Example', 'Y', '0830000001', '', '', 'p1@example.org',
+                       'Mrs Q Example', 'N', '', '0110000002', '', 'p2@example.org']])
+        self.assertEqual(school_pack.register_groups(learners, 'Learner information.xlsx'),
+                         {'7A': [['5001', 'Example', 'Ann', 'Female', '2014-03-02', '', '', '', '', '', '']]})
+        self.assertEqual(school_pack.register_groups(parents, 'Parent information.xlsx')['7A'][0],
+                         ['5001', 'Example', 'Ann', 'Female', '', 'Mr P Example', 'p1@example.org', '0830000001',
+                          'Mrs Q Example', 'p2@example.org', '0110000002'])
+        opened = school_pack.open_pack(self.server, zip_of({'Learner information.xlsx': learners,
+                                                            'Parent information.xlsx': parents}))
+        self.assertEqual([i['classes'] for i in opened['items']], [['7A'], ['7A']])
+        paths = [i['path'] for i in opened['items']]
+        seen = school_pack.preview(self.server, self.store, {'id': opened['id'], 'items': paths, 'classes': ['7A']})
+        self.assertEqual([r['summary'] for r in seen['items']],
+                         ['7A: adds the class list (1 learner). Saved details are never changed.',
+                          '7A: fills in missing details for 1 learner. Saved details are never changed.'])
+        done = school_pack.apply(self.server, self.store, {'id': opened['id'], 'classes': ['7A'],
+                                                           'receipts': {r['path']: r['receipt'] for r in seen['items']}})
+        self.assertTrue(all(r['ok'] for r in done['items']), done)
+        with closing(self.store.connect()) as conn:
+            roster = json.loads(conn.execute("SELECT roster FROM registers WHERE name='7A'").fetchone()[0])
+        self.assertEqual(roster, [['5001', 'Example', 'Ann', 'Female', '2014-03-02', 'Mr P Example', 'p1@example.org',
+                                   '0830000001', 'Mrs Q Example', 'p2@example.org', '0110000002']])
+
     def test_my_files_are_added_and_nothing_is_overwritten(self):
         self.store.change('school-timetable', {'file': made_up_school()})
         self.store.change('school-setup', {'educator': 'AAA'})
@@ -95,7 +134,7 @@ class SchoolPack(unittest.TestCase):
         seen = school_pack.preview(self.server, self.store, record)
         by = {r['path']: r for r in seen['items']}
         self.assertTrue(all(r['ok'] for r in seen['items']), seen)
-        self.assertIn('6A (2 learners)', by['Class lists/D6 export.csv']['summary'])
+        self.assertIn('6A: adds the class list (2 learners)', by['Class lists/D6 export.csv']['summary'])
         receipts = {r['path']: r['receipt'] for r in seen['items']}
         done = school_pack.apply(self.server, self.store, {'id': opened['id'], 'receipts': receipts, 'classes': ['6A', '7A']})
         self.assertTrue(all(r['ok'] for r in done['items']), done)
