@@ -221,3 +221,10 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   in that week's unplaced list. `bring` moves a lesson into the period in the same step (reschedule replace). Front end:
   the Subject select in the lesson editor, Move lesson → Replace into another subject's period, and the Subject select in
   Choose library lesson (`changePeriodSubject` asks first).
+- Excel copies (11 Dec, `planner/excel_folder.py`): `<data folder>/Planner files (Excel)/` holds, per year (2026 only when it
+  has data), the Import/Export workbooks (ATP, POA, calendar, timetable, subjects, daily notes, Week A/B changes) and
+  `Lesson plans/Term N - Week NN - <monday>.xlsx` for weeks with saved plans, plus `Lesson libraries/` (read-only layout)
+  and `Read me.txt`. `Keeper.touch()` (called from `Handler.reply` after every successful POST, and at start) rewrites
+  them 3 s after the last change in a background thread; unchanged files are not rewritten; a locked file (open in Excel)
+  is skipped and listed on Settings → Data on this computer. The database stays the working store; learner registers
+  are not written.

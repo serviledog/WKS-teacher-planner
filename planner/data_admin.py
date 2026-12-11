@@ -47,8 +47,8 @@ def overview(server, store):
         backups=[dict(name=p.name, size=p.stat().st_size) for p in _backups(server)])
 
 
-def open_folder(server):
-    path = str(folder(server))
+def open_folder(server, path=None):
+    path = str(path or folder(server))
     try:
         if os.name == 'nt':
             os.startfile(path)

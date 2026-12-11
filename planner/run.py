@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import lesson_library, library_browser, library_store, converter, data_admin, lesson_fill, timetable_change, checklist, weeks_change
-import catalogue, workspace, secrets, hmac, time, threading, integration, updates, branding
+import catalogue, workspace, secrets, hmac, time, threading, integration, updates, branding, excel_folder
 from version import VERSION
 from http.cookies import SimpleCookie, CookieError
 import os
@@ -79,6 +79,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.server.previous
 
     def reply(self, status, body, content_type='application/json; charset=utf-8', attachment=None):
+        if self.command == 'POST' and status == 200 and getattr(self.server, 'excel', None):
+            self.server.excel.touch()  # Keep the readable Excel copies up to date.
         if isinstance(body, dict):
             body = json.dumps(body, ensure_ascii=False).encode('utf-8')
         self.send_response(status)
@@ -154,7 +156,7 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == '/api/library-lessons':
                 self.reply(200,lesson_library.library_lessons(self.active_store(),query.get('code',[''])[0],int(query.get('term',['1'])[0]),query.get('library',[''])[0]))
             elif url.path == '/api/data':
-                self.reply(200,data_admin.overview(self.server,self.active_store()))
+                self.reply(200,{**data_admin.overview(self.server,self.active_store()),'excel':self.server.excel.status()})
             elif url.path == '/api/conversions':
                 planner = self.active_store().snapshot()
                 self.reply(200, {'available': converter.available(), 'files': converter.listing(),
@@ -247,7 +249,9 @@ class Handler(BaseHTTPRequestHandler):
             record = json.loads(self.rfile.read(length))
             if not isinstance(record,dict):raise ValueError('Invalid request.')
             if route=='/api/change/open-folder':
-                self.reply(200,data_admin.open_folder(self.server));return
+                if record.get('excel') is True:
+                    excel_folder.folder(self.server).mkdir(parents=True,exist_ok=True)
+                self.reply(200,data_admin.open_folder(self.server,excel_folder.folder(self.server) if record.get('excel') is True else None));return
             if route=='/api/change/data-preview':
                 self.reply(200,data_admin.preview(self.active_store(),record));return
             if route=='/api/change/data-remove':
@@ -456,6 +460,8 @@ def main():
         if not keypath.exists():
             with keypath.open('x') as f:f.write(secrets.token_urlsafe(32))
         server.token=keypath.read_text().strip()
+        server.excel=excel_folder.Keeper(server)
+        server.excel.touch()
         options.db.with_suffix('.port').write_text(str(server.server_port))
         server.active_at=time.monotonic()
         address = f'http://127.0.0.1:{server.server_port}/open/{server.token}'
