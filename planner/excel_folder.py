@@ -95,12 +95,14 @@ def _text(value):
     return '' if value is None else str(value)
 
 
-LIBRARY_COLUMNS = (('term', 'Term', 8), ('topic', 'Topic', 26), ('sub_topic', 'Sub-topic', 26), ('order', 'Lesson', 8),
-                   ('title', 'Lesson title', 34), ('estimated_minutes', 'Minutes', 9), ('content_points', 'Content', 44),
-                   ('objectives', 'Objectives', 44), ('stages', 'Lesson sequence', 60), ('activities', 'Activities', 40),
-                   ('textbook_activities', 'Textbook activities', 40), ('assessment', 'Assessment', 36),
-                   ('differentiation', 'Differentiation', 36), ('homework', 'Homework', 36), ('resources', 'Resources', 36),
-                   ('safety', 'Safety', 26), ('teacher_note', 'Teacher note', 30), ('id', 'Lesson ID', 20))
+# Widths as the teacher set them in the Grade 7 Technology library workbook (11 Dec 2026), to fit a screen.
+LIBRARY_COLUMNS = (('term', 'Term', 6.69), ('topic', 'Topic', 10.94), ('sub_topic', 'Sub-topic', 14.75),
+                   ('order', 'Lesson', 6.82), ('title', 'Lesson title', 15.2), ('estimated_minutes', 'Time', 6.82),
+                   ('content_points', 'Content', 21.95), ('objectives', 'Objectives', 18.43), ('stages', 'Lesson sequence', 60),
+                   ('activities', 'Activities', 15.78), ('textbook_activities', 'Textbook activities', 17.41),
+                   ('assessment', 'Assessment', 36), ('differentiation', 'Differentiation', 16.81), ('homework', 'Homework', 15.93),
+                   ('resources', 'Resources', 16.96), ('safety', 'Safety', 10.79), ('teacher_note', 'Teacher note', 17.69),
+                   ('id', 'Lesson ID', 14.75))
 
 
 DEFAULT_LIBRARY_WIDTHS = [width for *_, width in LIBRARY_COLUMNS]

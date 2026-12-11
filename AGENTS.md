@@ -239,4 +239,4 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
 - Check every print with Playwright `page.pdf({preferCSSPageSize: true})` in both looks (School and Flat).
 - Library workbooks in "Planner files (Excel)/Lesson libraries": column widths a teacher saves in any of them are
   remembered in `<data folder>/library-column-widths.json` (newest changed workbook wins) and used for every library
-  workbook (`excel_folder.library_widths`).
+  workbook (`excel_folder.library_widths`). Default widths (and the "Time" heading) are the ones James set on 11 Dec.
