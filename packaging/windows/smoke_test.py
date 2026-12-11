@@ -89,4 +89,24 @@ if windows:
             break
         time.sleep(0.5)
     check(not installed.exists() and not start_menu.exists(), 'Uninstall removed the program and the shortcut')
+
+    # Settings > Updates: the new folder is unpacked beside the running one, then the helper swaps them and opens it.
+    sys.path.insert(0, str(folder / 'planner'))
+    import shutil, zipfile, updates
+    place = scratch / 'swap' / 'WKS Staff Planner'
+    place.mkdir(parents=True)
+    (place / 'old.txt').write_text('old')
+    shutil.copyfile(Path(os.environ['SystemRoot']) / 'System32' / 'whoami.exe', place / 'WKS Staff Planner.exe')
+    download = scratch / 'swap' / 'download.zip'
+    with zipfile.ZipFile(download, 'w') as z:
+        z.write(place / 'WKS Staff Planner.exe', 'WKS Staff Planner/WKS Staff Planner.exe')
+        z.writestr('WKS Staff Planner/planner/desktop.py', '# new')
+    updates.install_windows(download, place)
+    check((scratch / 'swap' / 'WKS Staff Planner (update)' / 'planner' / 'desktop.py').is_file(), 'an update is unpacked beside the planner')
+    helper = scratch / 'swap-helper.cmd'
+    helper.write_text(updates.windows_helper(place), encoding='utf-8', newline='')
+    subprocess.run([os.environ.get('ComSpec', 'cmd.exe'), '/c', str(helper)], timeout=120)
+    check((place / 'planner' / 'desktop.py').read_text() == '# new' and not (place / 'old.txt').exists(), 'the helper puts the new version in place')
+    check((scratch / 'swap' / 'WKS Staff Planner (before update)' / 'old.txt').is_file(), 'the previous version is kept')
+    check(not helper.exists(), 'the helper removes itself')
 print('All checks passed.')

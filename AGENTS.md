@@ -172,3 +172,20 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   Printing has its own Design choice (`ui.printDesign`) for the timetable and daily plans; the crest header is print-only;
   class timetables leave out the subject key and counts (`ttLegend` is teacher view only).
 - First run is a five-page setup in `staff.js` (About you, Your first class, Look, Colours, Ready).
+
+## Updates (10 December 2026, branch `check-for-updates`)
+
+- Settings → Help → Updates (`#settings/updates`, `planner/updates.py`) reads the newest release of `version.REPOSITORY`
+  from the GitHub API without signing in (so the repository, or wherever REPOSITORY points, must be public), compares
+  its tag `v<VERSION>` with `planner/version.py`, and downloads this computer's file (`WKS-Staff-Planner-x86_64.AppImage`
+  or `WKS-Staff-Planner-Windows.zip`). Each download is checked against the asset's SHA-256 (`digest`, else `SHA256SUMS.txt`).
+- Linux replaces the running AppImage (`$APPIMAGE`) and the `~/Applications` menu copy, keeping `<name>.before-update`,
+  then "Restart now" starts the new AppImage and closes this one. Copies elsewhere (e.g. `~/.local/bin`) are not touched.
+- Windows unpacks `<folder> (update)` beside the running folder; "Restart now" starts a batch helper (`windows_helper`) that
+  waits for the planner to close, renames the folder to `<folder> (before update)`, moves the new one in and opens it.
+- Routes: GET `/api/updates` (progress), GET `/api/updates/check`, POST `/api/change/update-install`, `update-restart`.
+- Releasing: raise `VERSION` in `planner/version.py` (year.month.day, `.2` for a second release that day), merge, then run
+  Actions → "Publish a release" (`.github/workflows/release.yml`) with the notes. It builds the AppImage on GitHub with
+  `packaging/fetch-linux-toolchain.sh` (standalone Python 3.12 and appimagetool, pinned by SHA-256; a toolchain already in
+  `packaging/toolchain/` is kept), checks it with `packaging/linux_smoke_test.py`, builds and checks the Windows ZIP, and
+  publishes both with `SHA256SUMS.txt`. Building a release is a rebuild: only when the teacher asks.

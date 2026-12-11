@@ -1497,3 +1497,9 @@ summary{cursor:pointer}.welcome-card details[open] summary,.subject-panel detail
 /* Drop-down lists and the Import/Export workbook list follow the theme's colours (night mode included). */
 select option { background-color: var(--paper); color: var(--ink); }
 .dataset-list a { color: var(--ink); }
+
+/* Settings → Updates */
+#update-area > * + * { margin-top: 10px; }
+.update-notes p { white-space: pre-wrap; max-height: 260px; overflow: auto; }
+.update-progress { display: flex; align-items: center; gap: 10px; }
+.update-progress progress { width: min(360px, 100%); }

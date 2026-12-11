@@ -1,0 +1,109 @@
+name: Publish a release
+
+# Run by hand (Actions → Publish a release → Run workflow) after raising VERSION in planner/version.py.
+# Builds the Linux AppImage and the Windows ZIP, checks both, and publishes them as release v<VERSION>.
+# The planner's Settings → Updates page reads the newest release.
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "What is new (shown in the planner's Updates page)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Read the version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        name: Read VERSION and check it is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cd planner && python3 -c 'from version import VERSION; print(VERSION)')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release v$version already exists. Raise VERSION in planner/version.py first."; exit 1
+          fi
+
+  linux:
+    name: Build and check the AppImage
+    needs: version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q desktop-file-utils libfuse2t64 binutils
+      - name: Build
+        run: bash packaging/fetch-linux-toolchain.sh && bash packaging/build.sh
+      - name: Check
+        run: python3 packaging/linux_smoke_test.py dist/WKS-Staff-Planner-x86_64.AppImage "${{ needs.version.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/WKS-Staff-Planner-x86_64.AppImage
+          retention-days: 7
+
+  windows-build:
+    name: Build the Windows ZIP
+    needs: version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MinGW
+        run: sudo apt-get update -q && sudo apt-get install -y -q gcc-mingw-w64-x86-64 zip
+      - name: Build
+        run: bash packaging/windows/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/WKS-Staff-Planner-Windows.zip
+          retention-days: 7
+
+  windows-check:
+    name: Check it on Windows
+    needs: windows-build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+      - name: Unzip
+        shell: pwsh
+        run: Expand-Archive WKS-Staff-Planner-Windows.zip -DestinationPath unzipped
+      - name: Run, save, close, install and uninstall
+        shell: pwsh
+        run: '& "unzipped\WKS Staff Planner\python\python.exe" packaging\windows\smoke_test.py "unzipped\WKS Staff Planner"'
+
+  publish:
+    name: Publish v${{ needs.version.outputs.version }}
+    needs: [version, linux, windows-check]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Checksums
+        working-directory: files
+        run: sha256sum WKS-Staff-Planner-x86_64.AppImage WKS-Staff-Planner-Windows.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          printf '%s\n' "$NOTES" > notes.txt
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "WKS Staff Planner $VERSION" --notes-file notes.txt \
+            files/WKS-Staff-Planner-x86_64.AppImage files/WKS-Staff-Planner-Windows.zip files/SHA256SUMS.txt
