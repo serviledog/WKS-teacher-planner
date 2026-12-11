@@ -120,4 +120,5 @@
 .setup-review { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .welcome-card .look-card, .welcome-card .theme-card { justify-self: stretch; }
 
-.tt-notime small{display:none}
+.tt-notime small:not(.tt-educator){display:none}
+.tt-tile .tt-educator{color:var(--ink);opacity:.8;margin-top:1px}

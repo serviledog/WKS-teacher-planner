@@ -228,3 +228,24 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   them 3 s after the last change in a background thread; unchanged files are not rewritten; a locked file (open in Excel)
   is skipped and listed on Settings → Data on this computer. The database stays the working store; learner registers
   are not written.
+
+## Educators and the school timetable file (11 December 2026, branch `educators`)
+
+- Settings → Educators (`#settings/educators`, `planner/web/educators.js`): the educator list (collection `educators`, id
+  `list`, `{names}`), editable; renaming a name there renames it on every subject (`/api/change/educators` {names, renamed}).
+  Each class subject may name its educators (activity field `educators`, up to six names); Subjects and classes has an
+  Educator column (one name, or "More than one…"). Class timetables (screen, flat form, prints) show the names under
+  the subject (`educators` on class-view pattern entries).
+- School timetable file (`planner/school_timetable.py`; kind `wks-school-timetable`, version 1): made from the school's
+  aSc Timetables "Class" and "Educator" PDF prints by `docs/school-timetable/build.py` (pdfplumber). It holds staff names,
+  so it is NOT kept in this public repository; the teacher shares it with colleagues. Stored in collection
+  `school_timetable` (id `current`); adding it merges its names into the educator list and never changes a timetable.
+  "Fill in each subject's educators" (`fill-educators`) only sets the `educators` field.
+- First-run setup can take the file: the new educator picks their name and `school-setup` adds their Grade 1-9 classes
+  (CAPS subjects via `school.add_class`, plus PE for Grades 7-9 and any other school subject), ticks what they teach,
+  names educators, and fills class grids and their own grid (Club, Homework, meetings by the school's abbreviation).
+  A subject they teach in only some periods gets a second code `<class>-<short>-2` for their periods. `school-setup`
+  refuses a workspace that already has classes. Grades 10-12 are left out: their classes split into streams and choice
+  blocks, which one subject per class per period cannot hold.
+- `grids.derive`: the same short code in two classes at once (isiZulu for 6A and 7A together) is one combined lesson,
+  not a clash; My teaching timetable shows it once with the classes joined (`7A/6A`).

@@ -2,6 +2,7 @@
 const settingsMenu = () => [
   ["Teaching", [
     ["activities", "Subjects and classes", "What you teach in each class, weekly hours and colours", "school"],
+    ["educators", "Educators", "The educators at your school and the school timetable file", "users"],
     ["weeks", "School weeks", "Week A and Week B for each term", "calendar"],
     ["libraries", "Lesson libraries", "Prepared lessons that fill the Subject Planner", "book"],
     ["convert", "File converter", "Turn PDF and Word files into text for an AI chat", "move"],
@@ -52,7 +53,8 @@ function settingsPage() {
   if (!key) return settingsHome();
   if (key === "profile") return profilePage();
   const pages = {activities: activityPage, catalogue: teachingPage, theme: themePage, sidebar: navigationSettings,
-    backup: backupPage, install: installPage, updates: updatesPage, school: schoolPage};
+    backup: backupPage, install: installPage, updates: updatesPage, school: schoolPage,
+    educators: educatorsPage};
   return settingsFrame(key, pages[key] ? pages[key]() : `<p class="hint" role="status">Loading…</p>`);
 }
 

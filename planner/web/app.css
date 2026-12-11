@@ -1525,3 +1525,10 @@ select option { background-color: var(--paper); color: var(--ink); }
 .atp-downloads > li { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; }
 .atp-downloads .button { justify-content: center; }
 .atp-downloads span { color: var(--muted, #5b6770); font-size: .92em; }
+
+/* Settings → Educators and the Educator column on Subjects and classes */
+.educator-list { display: grid; gap: 6px; margin: 0 0 12px; padding-left: 1.8em; }
+.educator-row { display: flex; gap: 10px; align-items: center; }
+.educator-row .input { flex: 1; max-width: 30rem; }
+.educator-select { min-width: 11rem; max-width: 16rem; }
+.form-timetable td small.form-educator { display: block; font-weight: 400; }

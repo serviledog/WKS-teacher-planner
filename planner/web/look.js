@@ -18,7 +18,8 @@ function ttTile(item,view,showTime,half){
  if(item.kind==='lesson'){
   const coloured=useColours(view.startsWith('class')?'class':view);
   const sub=[view==='teacher'?item.group:'',time].filter(Boolean).join(' · ');
-  return `<div class="tt-tile${half?' tt-half':''}${coloured?' tt-coloured':''}" data-colour="${coloured?safe(subjectColour(item.code)):''}" title="${safe(item.name)}"><b>${safe(shortSubject(item))}</b>${sub?`<small>${safe(sub)}</small>`:''}</div>`}
+  const who=view.startsWith('class')&&item.educators?.length?educatorLine(item.educators):'';
+  return `<div class="tt-tile${half?' tt-half':''}${coloured?' tt-coloured':''}" data-colour="${coloured?safe(subjectColour(item.code)):''}" title="${safe(item.name+(who?' · '+who:''))}"><b>${safe(shortSubject(item))}</b>${who?`<small class="tt-educator">${safe(who)}</small>`:''}${sub?`<small>${safe(sub)}</small>`:''}</div>`}
  if(item.kind==='open')return `<div class="tt-free${half?' tt-half':''}"><b>Free</b>${time?`<small>${time}</small>`:''}</div>`;
  return `<div class="tt-tile tt-grey${half?' tt-half':''}"><b>${safe(item.name.replace(/\s*\(Hall\)$/,''))}</b>${time?`<small>${time}</small>`:''}</div>`}
 /* Merge neighbouring free half-hours so a free lesson shows once. */
