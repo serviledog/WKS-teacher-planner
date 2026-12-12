@@ -24,29 +24,50 @@ function ttTile(item,view,showTime,half){
  return `<div class="tt-tile tt-grey${half?' tt-half':''}"><b>${safe(item.name.replace(/\s*\(Hall\)$/,''))}</b>${time?`<small>${time}</small>`:''}</div>`}
 /* Merge neighbouring free half-hours so a free lesson shows once. */
 function ttMergeOpen(items){const out=[];for(const it of items){const last=out.at(-1);if(it.kind==='open'&&last?.kind==='open'&&last.slot+last.blocks===it.slot)out[out.length-1]={...last,blocks:last.blocks+it.blocks,end:it.end};else out.push({...it})}return out}
+/* A half-hour activity (Assembly, Library) shows in its own colour in the half hour it takes. */
+function ttSplitOverlays(items,weekday){const out=[];
+ for(const it of items){
+  if(it.kind!=='lesson'||!it.overlay_slots?.length){out.push(it);continue}
+  for(let slot=it.slot;slot<it.slot+it.blocks;slot++){
+   const bell=bellAt(weekday,slot);if(!bell)continue;
+   const extra=it.overlay_slots.includes(slot)?state.subjects.find(s=>s.code===it.overlay?.[0]):null;
+   const part=extra?{...it,code:extra.code,name:extra.name,label:undefined,group:it.group,educators:null}:{...it,label:undefined,name:it.name.split(' / ').at(-1)};
+   const last=out.at(-1);
+   if(last&&last.code===part.code&&last.end===bell.start&&last.from===it)last.end=bell.end,last.blocks++;
+   else out.push({...part,slot,blocks:1,start:bell.start,end:bell.end,from:it,overlay_slots:undefined})}}
+ return out}
+/* Columns follow the time: every hour lesson the same width, breaks narrow; Friday has its own row of times. */
 function schoolGrid(rotation,view){
- const bells=state.form_bells,pattern=state.patterns[rotation][view],main=bells[0];
- const tracks=[];for(const b of main)for(let i=0;i<b.span;i++)tracks.push(b.fixed?'minmax(0,1.5fr)':'minmax(0,1fr)');
- const first=main[0].slot,area=(row,slot,span)=>`${row} / ${slot-first+2} / span 1 / span ${span}`,col=(slot,span)=>`${slot-first+2} / span 1 / span ${span}`;
- const head=`<div class="tt-h tt-h-day" data-grid-area="1 / 1 / span 1 / span 1">Day<small>${safe(state.register_time?'Register '+state.register_time:'')}</small></div>`+
-  main.map(b=>`<div class="tt-h" data-grid-area="${area(1,b.slot,b.span)}">${safe(b.fixed&&/break/i.test(b.label)?'Break':b.label)}<small>${safe(b.time)}</small></div>`).join('');
+ const bells=state.form_bells,pattern=state.patterns[rotation][view],side=theme.halves!=='stacked';
+ const span=h=>{const [a,b]=(h.time||'').split('–');return a&&b?[ttMinutes(a),ttMinutes(b)]:null};
+ const all=bells.flat().map(span).filter(Boolean),start=Math.min(...all.map(t=>t[0])),end=Math.max(...all.map(t=>t[1]));
+ const gcd=(a,b)=>b?gcd(b,a%b):a,unit=all.reduce((g,t)=>gcd(gcd(g,t[0]-start),t[1]-start),0)||5;
+ const area=(row,a,b)=>`${row} / ${(a-start)/unit+2} / span 1 / span ${Math.max(1,(b-a)/unit)}`;
+ const byTime=(row,it)=>area(row,ttMinutes(it.start),ttMinutes(it.end));
+ const heads=(list,row,friday)=>{let prev=start;return list.map(b=>{const t=span(b)||[prev,end];prev=t[1];
+  const label=/closed/i.test(b.label)?'':b.fixed&&/break/i.test(b.label)?'Break':friday&&!b.fixed?'':b.label.replace(/\s*\(.*\)$/,'');
+  return `<div class="tt-h${friday?' tt-h-friday':''}" data-grid-area="${area(row,t[0],t[1])}">${safe(label)}<small>${safe(b.time)}</small></div>`}).join('')};
  const rows=pattern.map((day,index)=>{
-  const row=index+2,headers=bells[index===4?1:0],items=ttMergeOpen(day),cells=[];
-  const regular=item=>main.some(b=>b.slot===item.slot&&b.span===item.blocks&&b.time===`${item.start}–${item.end}`);
+  const row=index<4?index+2:7,headers=bells[index===4?1:0],items=ttSplitOverlays(ttMergeOpen(day),index),cells=[];
+  const regular=item=>headers.some(b=>b.slot===item.slot&&b.span===item.blocks&&b.time===`${item.start}–${item.end}`);
+  let prev=start;
   for(const h of headers){
+   const t=span(h)||[prev,end];prev=t[1];
    const inside=items.filter(it=>it.slot>=h.slot&&it.slot<h.slot+h.span);
-   const covering=items.find(it=>it.slot<h.slot&&it.slot+it.blocks>h.slot);
-   if(covering)continue;
-   if(!inside.length){cells.push(`<div class="tt-c tt-c-band" data-grid-area="${area(row,h.slot,h.span)}">${h.fixed?(ttBand(h.label)?`<span>${ttBandLabel(h.label)}</span>`:`<div class="tt-tile tt-grey tt-home"><b>${/closed/i.test(h.label)?'Home time':safe(h.label)}</b></div>`):''}</div>`);continue}
+   if(items.some(it=>it.slot<h.slot&&it.slot+it.blocks>h.slot))continue;
+   if(!inside.length){cells.push(`<div class="tt-c tt-c-band" data-grid-area="${area(row,t[0],t[1])}">${h.fixed?(ttBand(h.label)?`<span>${ttBandLabel(h.label)}</span>`:`<div class="tt-tile tt-grey tt-home"><b>${/closed/i.test(h.label)?'Home time':safe(h.label)}</b></div>`):''}</div>`);continue}
    const one=inside.length===1&&inside[0].slot===h.slot&&inside[0].blocks>=h.span?inside[0]:null;
-   if(one){const span=Math.max(one.blocks,h.span);
-    cells.push(one.kind==='fixed'&&ttBand(one.name)?`<div class="tt-c tt-c-band" data-grid-area="${area(row,one.slot,span)}"><span>${ttBandLabel(one.name)}</span>${regular(one)?'':`<small>${one.start}–${one.end}</small>`}</div>`
-     :`<div class="tt-c" data-grid-area="${area(row,one.slot,span)}">${ttTile(one,view,!regular(one)||index===4&&one.kind!=='open')}</div>`);continue}
-   cells.push(`<div class="tt-c tt-stack" data-grid-area="${area(row,h.slot,h.span)}">${inside.map(it=>it.kind==='fixed'&&ttBand(it.name)?`<div class="tt-free tt-half"><b>${ttBandLabel(it.name)}</b><small>${it.start}–${it.end}</small></div>`:ttTile(it,view,true,true)).join('')}</div>`);
+   if(one){cells.push(one.kind==='fixed'&&ttBand(one.name)?`<div class="tt-c tt-c-band" data-grid-area="${byTime(row,one)}"><span>${ttBandLabel(one.name)}</span></div>`
+     :`<div class="tt-c" data-grid-area="${byTime(row,one)}">${ttTile(one,view,!regular(one)&&one.kind!=='open')}</div>`);continue}
+   const tile=it=>it.kind==='fixed'&&ttBand(it.name)?`<div class="tt-free tt-half"><b>${ttBandLabel(it.name)}</b><small>${it.start}–${it.end}</small></div>`:ttTile(it,view,!side,true);
+   if(side)for(const it of inside)cells.push(`<div class="tt-c tt-c-half" data-grid-area="${byTime(row,it)}">${tile(it)}</div>`);
+   else cells.push(`<div class="tt-c tt-stack" data-grid-area="${area(row,t[0],t[1])}">${inside.map(tile).join('')}</div>`);
   }
   return `<div class="tt-day" data-grid-area="${row} / 1 / span 1 / span 1">${safe(schoolDays[index])}</div>`+cells.join('');
  }).join('');
- return `<div class="tt-grid" data-grid-columns="minmax(112px,.9fr) ${tracks.join(' ')}" role="table" aria-label="Timetable Week ${rotation}">${head}${rows}</div>`}
+ const head=`<div class="tt-h tt-h-day" data-grid-area="1 / 1 / span 1 / span 1">Day<small>${safe(state.register_time?'Register '+state.register_time:'')}</small></div>`+heads(bells[0],1)
+  +`<div class="tt-h tt-h-day tt-h-friday" data-grid-area="6 / 1 / span 1 / span 1">Friday times</div>`+heads(bells[1],6,true);
+ return `<div class="tt-grid" data-grid-columns="minmax(100px,.9fr) repeat(${(end-start)/unit},minmax(0,1fr))" data-grid-rows="auto repeat(4,minmax(var(--tt-row),1fr)) auto minmax(var(--tt-row),1fr)" role="table" aria-label="Timetable Week ${rotation}">${head}${rows}</div>`}
 function ttLegend(rotation,view){
  if(view!=='teacher')return '';
  const counts=new Map();let teaching=0,free=0;const main=state.form_bells;
@@ -75,7 +96,8 @@ function fitTiles(root=document){
    if(size<=start*.72&&el.querySelector('small')&&!el.classList.contains('tt-notime')){el.classList.add('tt-notime');size=start;el.style.removeProperty('--fit');continue}
    size-=.5;el.style.setProperty('--fit',size+'px')}}}
 let fitTimer=0;
-new MutationObserver(()=>{let found=false;for(const el of document.querySelectorAll('[data-grid-columns]'))if(el.style.gridTemplateColumns!==el.dataset.gridColumns){el.style.gridTemplateColumns=el.dataset.gridColumns;found=true}
+new MutationObserver(()=>{let found=false;for(const el of document.querySelectorAll('[data-grid-columns]'))if(el.dataset.gridSet!==el.dataset.gridColumns){el.style.gridTemplateColumns=el.dataset.gridColumns;el.dataset.gridSet=el.dataset.gridColumns;found=true}
+ for(const el of document.querySelectorAll('[data-grid-rows]'))if(el.dataset.rowsSet!==el.dataset.gridRows){el.style.gridTemplateRows=el.dataset.gridRows;el.dataset.rowsSet=el.dataset.gridRows;found=true}
  for(const el of document.querySelectorAll('[data-grid-area]'))if(!el.style.gridArea){el.style.gridArea=el.dataset.gridArea;found=true}
  if(found){clearTimeout(fitTimer);fitTimer=setTimeout(()=>fitTiles(),60)}}).observe(document.body,{childList:true,subtree:true});
 addEventListener('beforeprint',()=>{document.documentElement.classList.add('printing');fitTiles()});

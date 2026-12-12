@@ -332,3 +332,17 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   per subject a library skeleton made from the ATP unit (a module and section per topic, a requirement per topic with its
   content and ATP pages, no lessons; not importable until lessons are added), the ATP and POA workbooks and a prompt;
   plus the format rules, example and checker. Built from the curriculum units, so a corrected unit updates its template.
+
+## Timetable by the clock, half-hour activities (12 December 2026)
+
+- Edit timetable (`timeGrid` in timetable.js) and the School-look timetable (`schoolGrid` in look.js) lay periods on a grid
+  of time tracks (the bells' common minute step): every hour lesson the same width, breaks narrow, all day rows the same
+  height, and Friday has its own row of times above it. `data-grid-rows` is applied by the same observer as columns.
+- Editor: "Place lessons: By the hour / By the half hour" (`timetableDraft.halves`); two half hours in a period show
+  "Side by side" (default) or "Stacked" (`theme.halves`, also on the Theme page; used on screen and in prints).
+- Half-hour activities (overlays) show in their own colour in the half hour they take (`overlay_slots` on pattern entries,
+  `ttSplitOverlays`). Their `counts_towards`: a subject (Library → ENG), `KEEP` (Assembly: the lesson underneath keeps its
+  time; new default for ASM) or empty (takes the lesson's time). A class subject may also have `counts_towards`
+  ("Part of another subject": PE → LO); `grids.counts` and `placedHours` add its time to that subject too.
+- The app window fills the screen once per start (`fillScreenOnce`, app mode only), because Chrome/Edge ignore
+  `--start-maximized` when already running or when they remember the window size.
