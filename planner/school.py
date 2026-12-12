@@ -39,7 +39,7 @@ ALIASES = {'ENG': ('ENG', 'ENG-HL'), 'MAT': ('MAT', 'MATHS'), 'CA': ('CA', 'CART
            'NST': ('NST', 'NST6'), 'FAL': ('FAL', 'AFR-FAL', 'ZUL-FAL'), 'NS': ('NS',), 'LO': ('LO',)}
 
 # short code, name, subjects its time counts towards, taken by me by default
-ADDONS = (('LIB', 'Library', 'ENG', False), ('MUS', 'Music', 'CA', False), ('ASM', 'Assembly', '', False))
+ADDONS = (('LIB', 'Library', 'ENG', False), ('MUS', 'Music', 'CA', False), ('ASM', 'Assembly', 'KEEP', False))  # KEEP: the lesson underneath keeps its time
 OWN = (('HW', 'Homework'), ('CLUB', 'Club time'))
 CLASS_NAME = re.compile(r'(R|1[0-2]|[1-9])\s?([A-Z]{0,3})')
 

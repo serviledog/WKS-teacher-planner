@@ -1281,6 +1281,7 @@ async function saveNavigation(form) {
 const themeKey = "teacher-planner-theme";
 const themeOptions = {
   look: ["Look", {school: "School timetable", flat: "Flat"}],
+  halves: ["Two half-hour lessons in one period", {side: "Side by side", stacked: "Stacked"}],
   mode: ["Appearance", {system: "Follow system", light: "Light", dark: "Dark"}],
   font: ["Font family", {default: "Default", sans: "System sans-serif", serif: "Serif", mono: "Monospace"}],
   size: ["Font size", {14: "14 px", 16: "16 px", 18: "18 px", 20: "20 px", 22: "22 px"}],
@@ -1293,7 +1294,7 @@ const themeOptions = {
   navigation: ["Navigation layout", {side: "Sidebar", top: "Across the top"}],
   corners: ["Panel corners", {square: "Square", standard: "Rounded", soft: "Extra rounded"}],
 };
-const themeDefaults = {look: "school", mode: "system", font: "default", size: "16", scale: "100",
+const themeDefaults = {look: "school", halves: "side", mode: "system", font: "default", size: "16", scale: "100",
   density: "normal", width: "standard", navigation: "side", corners: "standard"};
 const themeColours = {accent: "Accent", canvas: "Page background", paper: "Panel background",
   ink: "Text", muted: "Secondary text", sidebar: "Navigation"};
@@ -2833,6 +2834,7 @@ async function start() {
     window.addEventListener("hashchange", route);
     await route();
     if (typeof startupUpdateCheck === "function") startupUpdateCheck();
+    fillScreenOnce();
   } catch (error) {
     app.removeAttribute("aria-busy");
     showFailure(error);
@@ -2917,3 +2919,17 @@ if((b.id==='addrow'||b.dataset.profile!==undefined)&&drafts.get(group)?.dirty){n
 if(b.id==='addrow'){editing=-1;bulk=false}else if(b.dataset.profile!==undefined){editing=Number(b.dataset.profile)}else if(b.id==='rcancel'){editing=null;bulk=false}else return;await draw()}catch(err){notify(err.message)}});
 app.addEventListener('submit',async e=>{if(e.target.id!=='learnerForm')return;e.preventDefault();let rows=[...(classes[group]||[])];rows[editing<0?rows.length:editing]=cols.map((_,i)=>e.target.elements['f'+i].value.trim());try{await storeRows(rows)}catch(err){notify(err.message)}});
 window.addEventListener("DOMContentLoaded",start);
+
+/* The planner's own window (Edge or Chrome app mode) is asked to open maximised, but a browser that is already running,
+   or remembers the window's last size, ignores that. So once per start the window fills the screen itself.
+   Normal browser tabs are left alone (and browsers refuse to resize them anyway). */
+function fillScreenOnce() {
+  try {
+    if (window.toolbar.visible || sessionStorage.getItem("staff-filled")) return;
+    sessionStorage.setItem("staff-filled", "1");
+    const {availWidth: width, availHeight: height, availLeft: left = 0, availTop: top = 0} = screen;
+    if (window.outerWidth >= width - 16 && window.outerHeight >= height - 16) return;
+    window.moveTo(left, top);
+    window.resizeTo(width, height);
+  } catch { /* a window that cannot be resized keeps its size */ }
+}

@@ -626,6 +626,7 @@ class Planner:
                     'code': code, 'name': subject['name'], 'group': subject['group'], 'grid': subject.get('grid'),
                     'start': bell['start'], 'end': bell['end'], 'slot': bell['slot'],
                     'blocks': 1, 'kind': kind, 'extras': [extra] if extra else [],
+                    'overlay_slots': [bell['slot']] if extra else [],
                 }
                 if joined:
                     entry['group'] = joined
@@ -637,10 +638,14 @@ class Planner:
                     last['end'] = entry['end']
                     last['blocks'] += 1
                     last['extras'] += [x for x in entry['extras'] if x not in last['extras']]
+                    last['overlay_slots'] += entry['overlay_slots']
                 else:
                     result.append(entry)
         for entry in result:
             extras = entry.pop('extras')
+            # Which half hours the half-hour activity takes, so the timetable can show it in its own colour there.
+            if not extras or not entry['overlay_slots']:
+                entry.pop('overlay_slots')
             if extras:
                 short = lambda item: item.get('short_code') or item['code']
                 entry['label'] = '/'.join([short(x) for x in extras] + [short(self.subjects[entry['code']])])
@@ -658,7 +663,7 @@ class Planner:
             if entry['kind'] != 'lesson' or not swap or swap['from'] != entry['code'] or swap['code'] not in self.subjects:
                 continue
             subject = self.subjects[swap['code']]
-            for name in ('label', 'overlay'):
+            for name in ('label', 'overlay', 'overlay_slots'):
                 entry.pop(name, None)
             if shown and subject['group'] != shown:
                 entry.update(code='', name='Open period', group='', grid=None, kind='open')
@@ -1218,6 +1223,9 @@ class Planner:
             record.update({k:previous[k] for k in ('template','phase','catalogue_group','selected') if k in previous})
             if addon:
                 record.update(addon=True, counts_towards=towards.strip().upper())
+            elif grid == 'Class' and towards.strip():
+                # A subject that is part of another one (PE within Life Orientation).
+                record['counts_towards'] = towards.strip().upper()
             record.update(short_code=alias,colour=colour)
             import school_timetable
             chosen = school_timetable.check_subject_educators(value.get('educators', previous.get('educators')))

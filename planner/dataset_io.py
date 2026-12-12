@@ -223,6 +223,7 @@ def timetable_changes(planner, rows, review):
     seen = {}
     errors = []
     columns = (('class_code', 'Class activity'), ('other_code', 'Other activity'))
+    unknown = {}
     for number, row in rows.items():
         if not any(row[key] != '' for key in ('class_code', 'other_code')):
             continue
@@ -249,6 +250,10 @@ def timetable_changes(planner, rows, review):
                 if not row[key]:
                     continue
                 code = row[key].upper()
+                if row[key].casefold() != CLEAR and code not in planner.subjects:
+                    # Unknown codes would quietly empty the period, so they are refused.
+                    unknown.setdefault(code, number)
+                    continue
                 incoming[key] = '' if row[key].casefold() == CLEAR else code
             overwrite = {**block, **{key: value or None for key, value in incoming.items()}}
             merge = {**block, **supplied_values(block, incoming, 'Merge')}
@@ -257,6 +262,11 @@ def timetable_changes(planner, rows, review):
                 block.update(merge if action == 'Merge' else overwrite)
         except ValueError as exc:
             errors.append(f'Row {number}: {exc}')
+    if unknown:
+        codes = sorted(unknown, key=unknown.get)
+        errors.append(f'Row {unknown[codes[0]]}: this planner has no subject with the code{"s" if len(codes) > 1 else ""} '
+                      f'{", ".join(codes[:12])}{" …" if len(codes) > 12 else ""}. Use the codes on the Activity Reference tab '
+                      'of a timetable workbook exported from this planner, or add the subjects first.')
     records = []
     if schedule != planner.timetable['schedule'] and not errors:
         try:
@@ -337,7 +347,10 @@ def prepare_records(planner, spec, rows, file_id, review):
                     review.skip(number, changes.get('title', 'Repeated entry'),
                                 'Several saved records match. Enter the intended Record ID in Excel to update one.', matches)
                     continue
-                key = key or (matches[0] if matches else uuid5(NAMESPACE_URL, f'{file_id}:{number}').hex)
+                # A Record ID from another planner (a re-import after starting again) is kept, so lesson plans
+                # and assessments exported with it still find their topic.
+                kept = id_from_sheet if re.fullmatch(r'[0-9a-f]{32}', id_from_sheet or '') else None
+                key = key or (matches[0] if matches else kept or uuid5(NAMESPACE_URL, f'{file_id}:{number}').hex)
                 before = planner.data[collection].get(key)
             else:
                 key = changes.get('code' if collection == 'activities' else 'id', '').upper()
@@ -353,7 +366,8 @@ def prepare_records(planner, spec, rows, file_id, review):
                 old = planner.topic_details(before)
             if before and collection == 'events':
                 old = planner.event_details(before)
-            values = {key: str(value) if value is not None else '' for key, value in old.items()}
+            values = {key: value if key == 'educators' else str(value) if value is not None else ''
+                      for key, value in old.items()}
             if collection == 'assessments':
                 if old:
                     old = {'planning': 'Assessment only', 'lesson': '', **old}
@@ -402,7 +416,7 @@ def prepare_records(planner, spec, rows, file_id, review):
     if collection == 'activities' and records and not errors:
         try:
             overrides = {record['code']: record for _, _, record in records}
-            planner.validate_timetable(planner.timetable['schedule'], {**planner.data['activities'], **overrides})
+            planner.validate_timetable(None, {**planner.data['activities'], **overrides})
         except ValueError as exc:
             errors.append(f'Activities: {exc}')
     return records, errors

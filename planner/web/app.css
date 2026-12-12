@@ -1563,3 +1563,31 @@ select option { background-color: var(--paper); color: var(--ink); }
 .pack-results small { color: #8a4b00; }
 .pack-uploads { padding-left: 18px; }
 .pack-make { display: grid; gap: 14px; }
+
+/* Timetable editor: columns follow the time, every day row the same height, Friday with its own times (12 Dec 2026). */
+.time-grid { --tg-row: 64px; display: grid; gap: 4px; min-width: 900px; padding: 4px; }
+.time-grid .tg-h { background: var(--soft); border-radius: 6px; padding: 5px 2px; text-align: center; font-weight: 700; font-size: .78rem; line-height: 1.2; }
+.time-grid .tg-h small { display: block; font-weight: 400; font-size: .68rem; color: var(--muted); }
+.time-grid .tg-h.tg-fixed { font-weight: 600; color: var(--muted); font-size: .7rem; }
+.time-grid .tg-h.tg-friday { border-top: 2px solid var(--accent); margin-top: 4px; }
+.time-grid .tg-corner { text-align: left; padding-left: 8px; }
+.time-grid .tg-day { align-self: center; font-weight: 700; padding-left: 8px; }
+.time-grid .tg-band { display: flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--soft); color: var(--muted);
+  font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; overflow: hidden; }
+.time-grid .tg-band.narrow span { writing-mode: vertical-rl; transform: rotate(180deg); }
+.time-grid .tg-cell { display: grid; min-width: 0; }
+.time-grid .tg-cell > .period { height: 100%; min-height: 0; }
+.time-grid .halves { height: 100%; min-height: 0; }
+.time-grid .halves.side { grid-auto-flow: column; }
+.time-grid .halves.stacked { grid-template-rows: 1fr 1fr; }
+.time-grid .halves .period { min-height: 0; height: 100%; }
+/* One lesson over both half hours, split only so either half can be clicked: one tile with a dashed middle line. */
+.time-grid .halves.joined { gap: 0; }
+.time-grid .halves.joined.side .period:first-child { border-radius: 7px 0 0 7px; border-right: 1px dashed currentColor; }
+.time-grid .halves.joined.side .period:last-child { border-radius: 0 7px 7px 0; border-left: 0; }
+.time-grid .halves.joined.stacked .period:first-child { border-radius: 7px 7px 0 0; border-bottom: 1px dashed currentColor; }
+.time-grid .halves.joined.stacked .period:last-child { border-radius: 0 0 7px 7px; border-top: 0; }
+.time-grid .halves.joined .period:last-child > * { visibility: hidden; }
+.time-grid .period strong { overflow-wrap: anywhere; }
+.time-grid .period small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-label { color: var(--muted); font-size: .85rem; margin-left: 6px; }

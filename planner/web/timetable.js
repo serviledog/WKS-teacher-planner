@@ -128,17 +128,28 @@ function paint(day, clicked, period) {
   if (replaced.size) notify(`Replaced ${[...replaced].join(", ")}.`);
 }
 
-/* Half-hour blocks per subject over both weeks; a half-hour activity also counts towards its subject. */
+/* Half-hour blocks per subject over both weeks, worked out like the planner does (grids.counts):
+   a half-hour activity counts towards its subject (Library towards English) or, marked KEEP (Assembly), leaves the
+   lesson underneath its time; a class subject that is part of another (PE within Life Orientation) counts towards it too. */
+const towardsOf = item => (item?.counts_towards || "").split(",").filter(Boolean);
+const keepsTime = item => towardsOf(item).includes("KEEP");
+function parentIn(code, name) {
+  const wanted = towardsOf(activityBy(code)).filter(key => key !== "KEEP");
+  if (!wanted.length) return null;
+  return myActivities().find(other => other.code !== code && kindOf(other) === "class" && other.group === name
+    && [other.short_code, other.template, other.code].some(key => key && wanted.includes(key)))?.code || null;
+}
 function placedHours(code) {
-  const item = activityBy(code);
   let blocks = 0;
+  const counts = (found, name, addon) => found === code || (!addon && name && found && parentIn(found, name) === code);
   const names = new Set([...Object.keys(timetableDraft.classes), ...Object.keys(timetableDraft.overlays)]);
   for (const rotation of inRotation) for (let day = 0; day < 5; day++) for (let slot = 1; slot <= timeSlots; slot++) {
     for (const name of names) {
       const lesson = at("classes", name, rotation, day, slot), extra = at("overlays", name, rotation, day, slot);
-      if (!extra) { blocks += lesson === code; continue; }
-      const towards = (activityBy(extra)?.counts_towards || "").split(",");
-      blocks += extra === code || (item.group === name && [item.short_code, item.template, item.code].some(key => key && towards.includes(key)));
+      if (!extra) { blocks += counts(lesson, name); continue; }
+      blocks += extra === code;
+      const under = keepsTime(activityBy(extra)) ? lesson : parentIn(extra, name);
+      blocks += counts(under, name);
     }
     blocks += ownAt(rotation, day, slot) === code;
   }
@@ -170,12 +181,13 @@ function palette() {
     }
   }
   rows.push(["Other activities", ownActivities().map(item => brushChip(item))]);
-  rows.push(["Half-hour, on top of a lesson", addonActivities().map(item => brushChip(item, item.teaches ? "I take it" : ""))]);
+  rows.push(["Half-hour activities", addonActivities().map(item => brushChip(item, [item.teaches ? "I take it" : "", item.counts_towards ? subjectTimeNote(item) : ""].filter(Boolean).join(" · ")))]);
   const chosen = activityBy(timetableDraft.brush);
   const addon = chosen && kindOf(chosen) === "addon";
   const hint = !chosen ? timetableDraft.brush === "" ? "Click a period to empty it." : "1. Choose a subject. 2. Click the periods where it belongs."
-    : addon ? `Click the <strong>top or bottom half</strong> of a period to put ${safe(chosen.name)} on top of it. Click again to remove it.`
-    : `Click a period to add <strong>${safe(chosen.name)}</strong>; click it again to remove it.`;
+    : addon ? `Click the <strong>${halfLayout() === "side" ? "first or second" : "top or bottom"} half</strong> of a period to put ${safe(chosen.name)} there. Click again to remove it.`
+    : timetableDraft.halves ? `<strong>By the half hour:</strong> click the first or second half of a period to add <strong>${safe(chosen.name)}</strong>. Click the next half hour too for a longer lesson, for example 1½ hours.`
+    : `Click a period to add <strong>${safe(chosen.name)}</strong>; click it again to remove it. Choose <strong>By the half hour</strong> to place half an hour.`;
   return `<div class="palette">${rows.filter(([, chips]) => chips.length).map(([label, chips]) =>
       `<div class="palette-row" role="group" aria-label="${safe(label)}"><h3>${safe(label)}</h3><div class="brush-bar">${chips.join("")}</div></div>`).join("")}
     <div class="palette-row"><h3>Tools</h3><div class="brush-bar"><button type="button" class="brush eraser" data-action="draft-brush" data-value="" title="Empty a period" aria-pressed="${timetableDraft.brush === ""}"><b>Clear</b></button>
@@ -197,10 +209,18 @@ function slotContent(day, slot) {
     extra = group ? at("overlays", group, rotation, day, slot) : null;
   }
   if (extra === code) extra = null;
-  if (!code) [code, extra] = [extra, null];
-  const label = [extra, code].filter(Boolean).map(displayCode).join("/");
-  return {code, extra, group, label, clash: count > 1};
+  if (extra) {
+    // A half-hour activity shows in its own colour in the half hour it takes, with the subject time it uses.
+    const parent = !keepsTime(activityBy(extra)) && group ? parentIn(extra, group) : null;
+    const note = parent ? `${displayCode(parent)} time` : code ? `in ${displayCode(code)}` : "";
+    return {code: extra, under: code, group, label: displayCode(extra), note, clash: count > 1};
+  }
+  return {code, extra: null, group, label: code ? displayCode(code) : "", note: "", clash: count > 1};
 }
+
+/* "Side by side" (the default) or "Stacked": how two half hours share a period, on screen and in print. */
+const halfLayout = () => theme.halves === "stacked" ? "stacked" : "side";
+const minutesOf = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 
 function periodCell(day, period) {
   const contents = period.slots.map(slot => slotContent(day, slot));
@@ -209,13 +229,15 @@ function periodCell(day, period) {
   const split = period.slots.length > 1 && (!same || addon || timetableDraft.halves);
   const button = (content, slot) => {
     const name = draftClass();
-    const detail = name ? (activityBy(content.code)?.teaches ? "Me" : "") : content.group;
+    const detail = [name ? (activityBy(content.code)?.teaches ? "Me" : "") : content.group, content.note].filter(Boolean).join(" · ");
     const spoken = `${schoolDays[day]} ${bellAt(day, slot).start}: ${content.label || "empty"} ${content.group}`;
-    return `<button type="button" class="period${content.code ? " filled" : ""}${name && detail ? " mine" : ""}${content.clash ? " clash" : ""}"
+    return `<button type="button" class="period${content.code ? " filled" : ""}${name && activityBy(content.code)?.teaches ? " mine" : ""}${content.clash ? " clash" : ""}"
       ${content.code ? chipColour(content.code) : ""} data-action="draft-paint" data-value="${day}:${slot}:${period.slots.join(",")}" aria-label="${safe(spoken)}">
       <strong>${safe(content.label)}</strong><small>${safe(detail)}</small></button>`;
   };
-  return split ? `<div class="halves">${contents.map((content, index) => button(content, period.slots[index])).join("")}</div>`
+  const widths = period.slots.map(slot => { const bell = bellAt(day, slot); return `${minutesOf(bell.end) - minutesOf(bell.start)}fr`; }).join(" ");
+  const layout = halfLayout();
+  return split ? `<div class="halves ${layout}${same ? " joined" : ""}"${layout === "side" ? ` data-grid-columns="${widths}"` : ""}>${contents.map((content, index) => button(content, period.slots[index])).join("")}</div>`
     : button(contents[0], period.slots[0]);
 }
 
@@ -236,6 +258,32 @@ function periodTable(cell, edges = []) {
   return `<div class="sheet-scroll" tabindex="0" aria-label="Week ${ui.rotation}"><table class="edit-table period-grid">
     <thead><tr><th scope="col">Day</th>${edges[0] ? '<th scope="col">Before school</th>' : ""}${head}${edges[1] ? '<th scope="col">After school</th>' : ""}</tr></thead>
     <tbody>${rows}</tbody></table></div>`;
+}
+
+const actionChips = (label, action, choices, current) => `<div class="chips" role="group" aria-label="${label}">${choices.map(([value, name]) =>
+  `<button type="button" data-action="${action}" data-value="${value}" aria-pressed="${value === current}">${name}</button>`).join("")}</div>`;
+
+/* The editing grid: columns follow the time (every hour lesson the same width, breaks narrow), every day row has
+   the same height, and Friday has its own row of times because its bells differ. */
+function timeGrid(cell) {
+  const regular = dayPeriods(0), friday = dayPeriods(4), all = [...regular, ...friday];
+  const start = Math.min(...all.map(period => minutesOf(period.start))), end = Math.max(...all.map(period => minutesOf(period.end)));
+  const gcd = (a, b) => b ? gcd(b, a % b) : a;
+  const unit = all.reduce((found, period) => gcd(gcd(found, minutesOf(period.start) - start), minutesOf(period.end) - start), 0) || 5;
+  const area = (row, period) => `${row} / ${(minutesOf(period.start) - start) / unit + 2} / span 1 / span ${(minutesOf(period.end) - minutesOf(period.start)) / unit}`;
+  const name = period => /lunch/i.test(period.activity) ? "Lunch" : /break/i.test(period.activity) ? "Break" : period.activity.replace(/\s*\(.*\)$/, "");
+  const heads = (periods, row, friday) => { let lesson = 0;
+    return periods.map(period => `<div class="tg-h${period.activity ? " tg-fixed" : ""}${friday ? " tg-friday" : ""}" data-grid-area="${area(row, period)}">${
+      period.activity ? safe(name(period)) : friday ? "" : `Lesson ${++lesson}`}<small>${safe(timeRange(period))}</small></div>`).join(""); };
+  const day = (index, row) => `<div class="tg-day" data-grid-area="${row} / 1 / span 1 / span 1">${safe(schoolDays[index].slice(0, 3))}</div>`
+    + dayPeriods(index).map(period => period.activity
+      ? `<div class="tg-band${minutesOf(period.end) - minutesOf(period.start) <= 25 ? " narrow" : ""}" data-grid-area="${area(row, period)}"><span>${safe(name(period))}</span></div>`
+      : `<div class="tg-cell" data-grid-area="${area(row, period)}">${cell(index, period)}</div>`).join("");
+  const rows = [`<div class="tg-h tg-corner" data-grid-area="1 / 1 / span 1 / span 1">Day</div>${heads(regular, 1)}`,
+    ...[0, 1, 2, 3].map(index => day(index, index + 2)),
+    `<div class="tg-h tg-corner tg-friday" data-grid-area="6 / 1 / span 1 / span 1">Friday</div>${heads(friday, 6, true)}`, day(4, 7)];
+  return `<div class="sheet-scroll" tabindex="0" aria-label="Week ${ui.rotation}"><div class="time-grid" role="grid"
+    data-grid-columns="minmax(52px,.55fr) repeat(${(end - start) / unit}, minmax(0,1fr))" data-grid-rows="auto repeat(4, var(--tg-row)) auto var(--tg-row)">${rows.join("")}</div></div>`;
 }
 
 /* A school period is one or two half-hour blocks; breaks and assembly are periods of their own. */
@@ -311,11 +359,12 @@ function editorTimetable() {
   return `${title("Edit timetable", heading)}
     <section class="panel">${tabs}
       <div class="panel-title"><div class="actions">${chips("Rotation week", "rotation", [["A", "Week A"], ["B", "Week B"]], ui.rotation)}</div>
-        ${duty ? "" : `<div class="actions"><label class="check-field"><input type="checkbox" data-halves ${timetableDraft.halves ? "checked" : ""}> Half-hour lessons</label>
+        ${duty ? "" : `<div class="actions">${actionChips("Place lessons", "draft-halves", [["hour", "By the hour"], ["half", "By the half hour"]], timetableDraft.halves ? "half" : "hour")}
+        <span class="chip-label">Half hours shown</span>${actionChips("Half-hour lessons shown", "half-layout", [["side", "Side by side"], ["stacked", "Stacked"]], halfLayout())}
         ${button(`Copy Week ${ui.rotation} to Week ${other}`, "draft-copy-week", {kind: "text"})}
         ${button(`Clear Week ${ui.rotation}`, "draft-clear", {kind: "text"})}</div>`}</div>
       <p id="draft-feedback" class="draft-feedback" role="status" hidden></p>
-      ${duty ? dutyEditor() : `${palette()}${periodTable((day, period) => period.activity ? `<span>${safe(period.activity)}</span>` : periodCell(day, period))}${totals}`}
+      ${duty ? dutyEditor() : `${palette()}${timeGrid(periodCell)}${totals}`}
       ${state.timetable.from ? `<p class="footnote">In use since ${dateFormat(state.timetable.from, fullDate)}. Lessons before then keep the timetable they had.</p>` : ""}
       <div class="panel-title editor-actions"><p id="draft-save-error" class="form-error" role="alert" hidden></p><div class="actions">
         ${button("Cancel", "draft-cancel")}${button("Save timetable", "draft-save", {primary: true})}</div></div>
@@ -346,6 +395,8 @@ function timetableHandlers(value) {
       paint(Number(day), Number(slot), period.split(",").map(Number));
       return focus("draft-paint", value);
     },
+    "draft-halves": () => { timetableDraft.halves = value === "half"; return focus("draft-halves", value); },
+    "half-layout": () => { theme = {...theme, halves: value}; storeTheme(); return focus("half-layout", value); },
     "draft-term": () => { timetableDraft.term = Number(value); return focus("draft-term", value); },
     "draft-duty-copy": async () => {
       for (const term of schoolTerms.filter(number => number > timetableDraft.term)) {
@@ -398,7 +449,14 @@ async function saveTimetable() {
 /* ---- Subjects and activities ---- */
 
 const gradeChoices = ["R", ...Array.from({length: 12}, (_, index) => String(index + 1))];
-const parentChoices = [["", "None (for example Assembly)"], ["ENG", "English"], ["CA", "Creative Arts"], ["MAT", "Mathematics"], ["PE", "Physical Education"]];
+const parentChoices = [["", "No subject: it takes the lesson's time"], ["KEEP", "No subject: the lesson keeps its time (for example Assembly)"],
+  ["ENG", "English"], ["CA", "Creative Arts"], ["MAT", "Mathematics"], ["PE", "Physical Education"], ["LO", "Life Orientation"]];
+const partChoices = [["", "No, it is a subject of its own"], ["LO", "Life Orientation (for example PE)"], ["LSK", "Life Skills"], ["ENG", "English"], ["CA", "Creative Arts"]];
+function subjectTimeNote(item) {
+  if (keepsTime(item)) return "Takes the period; the lesson keeps its time";
+  const key = towardsOf(item)[0], label = [...parentChoices, ...partChoices].find(([value]) => value === key)?.[1] || key;
+  return `${kindOf(item) === "addon" ? "Counts towards" : "Part of"} ${label.replace(/ \(for example .*\)$/, "")}`;
+}
 const hoursOf = item => item.required == null ? "" : item.required / 2;
 const onTimetable = code => state.allocations[code] ? state.allocations[code].A.blocks + state.allocations[code].B.blocks : 0;
 
@@ -410,7 +468,7 @@ function subjectRow(item, hidden = false, withEducator = false) {
   return `<tr${item.teaches ? ' class="taught"' : ""}>
     <td><input type="checkbox" data-teaches="${safe(item.code)}" ${item.teaches ? "checked" : ""} aria-label="I teach ${safe(item.name)}"></td>
     <td><button type="button" class="colour-dot" ${chipColour(item.code)} data-action="activity" data-value="${safe(item.code)}" title="Change colour" aria-label="Colour of ${safe(item.name)}">${safe(displayCode(item.code))}</button></td>
-    <th scope="row">${safe(item.name)}${kind === "addon" && item.counts_towards ? `<small>Counts towards ${safe(parentChoices.find(([key]) => key === item.counts_towards)?.[1] || item.counts_towards)}</small>` : ""}</th>
+    <th scope="row">${safe(item.name)}${item.counts_towards ? `<small>${safe(subjectTimeNote(item))}</small>` : ""}</th>
     ${hours}${kind === "addon" ? "" : `<td>${item.required == null ? `${placed} h` : `${placed} of ${item.required} h`}</td>`}${withEducator ? `<td>${kind === "class" ? educatorSelect(item) : ""}</td>` : ""}
     <td class="row-actions">${hidden ? button("Show again", "subject-show", {value: item.code, kind: "text"}) : `${button("Edit", "activity", {value: item.code, kind: "text"})}
       ${button("Hide", "subject-hide", {value: item.code, kind: "text"})}`}${button("Delete", "subject-delete", {value: item.code, kind: "text"})}</td></tr>`;
@@ -474,7 +532,8 @@ function showActivity(code) {
   const groups = [...new Set([...state.classes, ...(item.grid === "Class" && isClassName(item.group) ? [item.group] : [])])];
   const body = field("Type", "kind", kind, {choices: [["class", "Subject of one class"], ["addon", "Half-hour activity on top of lessons"], ["own", "Other activity"]]})
     + field("Class (for a class subject)", "class_name", kind === "class" && item.group || name || groups[0] || "", {choices: groups.length ? groups : [["", "Add a class first"]]})
-    + field("Counts towards (for a half-hour activity)", "counts_towards", item.counts_towards || "", {choices: parentChoices})
+    + field("Subject time (for a half-hour activity)", "counts_towards", item.counts_towards || "", {choices: parentChoices})
+    + field("Part of another subject? Its hours then count towards that subject too", "part_of", kind === "class" ? item.counts_towards || "" : "", {choices: partChoices})
     + formPair(field("Short code", "short_code", item.short_code || item.code, {required: true, limit: 12}),
       field("Hours a week", "hours", hoursOf(item), {limit: 6}))
     + field("Name", "name", item.name, {required: true, limit: 100})
@@ -486,7 +545,7 @@ function showActivity(code) {
 
 /* Only the fields that apply to the chosen type. */
 function showKindFields(select) {
-  for (const [name, kind] of [["class_name", "class"], ["counts_towards", "addon"]]) {
+  for (const [name, kind] of [["class_name", "class"], ["counts_towards", "addon"], ["part_of", "class"]]) {
     const control = select.form.querySelector(`[name="${name}"]`);
     (control.closest(".field") || control.closest("label")).hidden = select.value !== kind;
   }
@@ -494,12 +553,12 @@ function showKindFields(select) {
 
 /* Turn the dialog's plain choices into the saved record. */
 function activityValues(values, id) {
-  const {kind, class_name: className, ...record} = values;
+  const {kind, class_name: className, part_of: partOf, ...record} = values;
   const item = activityBy(id) || {};
   record.grid = kind === "class" ? "Class" : "Other";
   record.addon = kind === "addon";
   record.group = kind === "class" ? className : kind === "addon" ? "School" : item.grid === "Other" ? item.group : "Mine";
-  if (kind !== "addon") record.counts_towards = "";
+  if (kind !== "addon") record.counts_towards = kind === "class" ? partOf || "" : "";
   record.code = id || [kind === "class" ? className.replace(" ", "") : "", record.short_code.trim().toUpperCase()].filter(Boolean).join("-").slice(0, 12);
   return record;
 }

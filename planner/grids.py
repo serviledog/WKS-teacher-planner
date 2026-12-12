@@ -11,6 +11,7 @@ from school import grade_of, names_of
 ROTATIONS = ('A', 'B')
 DAYS = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday')
 SLOTS = 14
+KEEP = 'KEEP'  # counts_towards of a half-hour activity that leaves the lesson underneath its time
 
 
 def empty():
@@ -90,12 +91,24 @@ def derive(grids, subjects):
 def counts(grids, subjects):
     """Half-hour blocks each subject or activity receives, per rotation.
 
-    A half-hour activity counts towards its parent subject (Library towards English);
-    one without a parent in that class takes its time from the lesson underneath."""
+    A half-hour activity counts towards its parent subject (Library towards English); one marked KEEP (Assembly)
+    leaves the lesson underneath its time; any other takes its time from the lesson underneath. A class subject
+    that is part of another (PE within Life Orientation) also counts towards that subject."""
     totals = {code: {r: [] for r in ROTATIONS} for code in subjects}
-    def add(code, r, d, s):
+    def parent_of(code, name):
+        item = subjects.get(code)
+        wanted = set(filter(None, str((item or {}).get('counts_towards', '')).split(','))) - {KEEP}
+        if not wanted:
+            return None
+        return next((key for key, other in subjects.items() if key != code and other['grid'] == 'Class'
+                     and other['group'] == name and names_of(other) & wanted), None)
+
+    def add(code, r, d, s, name=None):
         if code in totals:
             totals[code][r].append((d, s))
+            parent = parent_of(code, name) if name and not subjects[code].get('addon') else None
+            if parent:
+                totals[parent][r].append((d, s))
     for name in set(grids['classes']) | set(grids['overlays']):
         for r, d, s in positions():
             lesson = grids['classes'].get(name, {}).get(r)
@@ -103,13 +116,13 @@ def counts(grids, subjects):
             extra = grids['overlays'].get(name, {}).get(r)
             extra = extra[d][s] if extra else None
             if not extra:
-                add(lesson, r, d, s)
+                add(lesson, r, d, s, name)
                 continue
             add(extra, r, d, s)
-            wanted = set(filter(None, str(subjects.get(extra, {}).get('counts_towards', '')).split(',')))
-            parent = next((code for code, item in subjects.items()
-                           if item['grid'] == 'Class' and item['group'] == name and names_of(item) & wanted), None)
-            add(parent, r, d, s)
+            if KEEP in str(subjects.get(extra, {}).get('counts_towards', '')).split(','):
+                add(lesson, r, d, s, name)
+            else:
+                add(parent_of(extra, name), r, d, s, name)
     for r, d, s in positions():
         add(grids['own'][r][d][s], r, d, s)
     return totals

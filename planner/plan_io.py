@@ -186,7 +186,9 @@ def prepare_import(planner, rows, review):
             fields['Date'] = label_date(fields['Date'], planner.year)
             for label in ('Start', 'End'):
                 fields[label] = label_time(fields[label])
-            if any(fields[label] != actual[name] for name, label in META):
+            # The Lesson ID already names the subject; subject and class names may be worded differently
+            # (a renamed subject, or a workbook from before starting again), so only the date and times must match.
+            if any(fields[label] != actual[name] for name, label in META if name not in ('name', 'group')):
                 raise ValueError('The date, time, subject or class has changed. Keep the grey schedule cells or use a fresh template.')
             changes = {}
             for name, label, limit in inputs:

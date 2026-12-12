@@ -4,7 +4,7 @@
 
 /* ---------- Timetable grid (screen and print) ---------- */
 .school-screen { padding: 4px 16px 16px; }
-.tt-grid { display: grid; border: 2px solid var(--navy); border-radius: 10px; overflow: hidden; background: var(--paper); grid-auto-rows: minmax(84px, auto); grid-template-rows: auto; }
+.tt-grid { display: grid; border: 2px solid var(--navy); border-radius: 10px; overflow: hidden; background: var(--paper); --tt-row: 84px; }
 .tt-grid > * { border-right: 1px solid color-mix(in srgb, var(--line) 80%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent); min-width: 0; }
 .tt-h { background: var(--navy); color: #fff; text-align: center; font-weight: 800; font-size: .84rem; padding: 6px 4px; line-height: 1.2; border-color: #ffffff30 !important; }
 .tt-h small { display: block; font-weight: 500; font-size: .7rem; opacity: .85; }
@@ -15,7 +15,11 @@
 .tt-c-band { background: color-mix(in srgb, var(--muted) 10%, var(--paper)); align-items: center; justify-content: center; color: var(--muted); font-weight: 800; letter-spacing: .2em; font-size: .72rem; text-align: center; }
 .tt-c-band small { letter-spacing: .04em; font-size: .68rem; }
 .tt-tile, .tt-free { flex: 1 1 0; min-height: 0; overflow: hidden; border-radius: 8px; padding: 7px 9px; font-size: var(--fit, .95rem); line-height: 1.15; }
-.tt-tile { border-left: 6px solid var(--swatch, #5d6476); background: color-mix(in srgb, var(--swatch, #5d6476) 15%, var(--paper)); }
+.tt-tile { border-left: 6px solid var(--swatch, #5d6476); background: color-mix(in srgb, var(--swatch, #5d6476) 28%, var(--paper)); }
+/* Stronger tints (12 Dec 2026): the light theme was too pale, the dark theme too dark. */
+[data-appearance="dark"] .tt-tile { background: color-mix(in srgb, var(--swatch, #5d6476) 42%, var(--paper)); }
+[data-appearance="dark"] .tt-tile b { color: color-mix(in srgb, var(--swatch, #5d6476) 35%, #fff); }
+[data-appearance="dark"] .tt-tile small { color: color-mix(in srgb, var(--muted) 60%, #fff); }
 .tt-tile b { display: block; color: color-mix(in srgb, var(--swatch, #5d6476) 78%, var(--ink)); overflow-wrap: anywhere; }
 .tt-tile small, .tt-free small { display: block; font-size: .76em; color: var(--muted); margin-top: 3px; line-height: 1.2; }
 .tt-tile:not(.tt-coloured):not(.tt-grey) { --swatch: #8a93a6; }
@@ -31,7 +35,7 @@
 .tt-legend b { color: var(--navy); }
 [data-appearance="dark"] .tt-legend b { color: #dfe6ff; }
 .tt-gap { margin-left: 12px; }
-.tt-key { width: 20px; height: 13px; border-radius: 4px; border-left: 4px solid var(--swatch); background: color-mix(in srgb, var(--swatch) 18%, var(--paper)); }
+.tt-key { width: 20px; height: 13px; border-radius: 4px; border-left: 4px solid var(--swatch); background: color-mix(in srgb, var(--swatch) 30%, var(--paper)); }
 
 /* ---------- School header (printed pages only) ---------- */
 .school-head { display: flex; align-items: center; gap: 12px; padding: 0 2px 7px; border-bottom: 4px solid var(--navy); box-shadow: 0 3px 0 var(--school-green); margin-bottom: 10px; }
@@ -47,9 +51,9 @@
 .school-print .tt-c { justify-content: center; }
 .school-print .tt-tile, .school-print .tt-free { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
 .school-print .tt-free { align-items: center; }
-.school-print .tt-grid { grid-auto-rows: 92px; }
+.school-print .tt-grid { --tt-row: 92px; }
 @media print {
-  .school-print .tt-grid { grid-auto-rows: 29mm; border-radius: 6px; }
+  .school-print .tt-grid { --tt-row: 26mm; border-radius: 6px; }
   .school-print .tt-legend { font-size: 8pt; flex-wrap: nowrap; margin: 5px 0 6px; }
   .school-print .tt-legend-key { gap: 9px; }
   .school-print .tt-day { font-size: 10pt; }
@@ -122,3 +126,8 @@
 
 .tt-notime small:not(.tt-educator){display:none}
 .tt-tile .tt-educator{color:var(--ink);opacity:.8;margin-top:1px}
+
+.tt-h.tt-h-friday { background: color-mix(in srgb, var(--navy) 14%, var(--paper)); color: var(--navy); border-top: 2px solid var(--navy); font-size: .72rem; padding: 4px 2px; }
+.tt-h.tt-h-friday small { font-size: .66rem; }
+[data-appearance="dark"] .tt-h.tt-h-friday { background: color-mix(in srgb, var(--navy) 45%, var(--paper)); color: #dfe6ff; }
+.tt-c.tt-c-half { padding: 6px 3px; }
