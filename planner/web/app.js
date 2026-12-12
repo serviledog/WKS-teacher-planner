@@ -2453,11 +2453,11 @@ function dataWorkbookLink(kind, current = false) {
 function dataPage() {
   const catalog = state.data_catalog;
   if (!catalog) return `${title("Import/Export", "Restart the planner to open the data workbooks.")}`;
-  const starters = ui.dataset === "frameworks" && state.frameworks?.length;
+  const starters = ui.dataset === "frameworks";
   const selected = starters ? {} : catalog.find(item => item.key === ui.dataset) || catalog[0];
   const menu = catalog.map(item =>
     `<a href="#data/${item.key}"${item.key === selected.key ? ' aria-current="true"' : ""}>${safe(item.label)}</a>`).join("")
-    + (state.frameworks?.length ? `<h2>Starting material</h2><a href="#data/frameworks"${starters ? ' aria-current="true"' : ""}>CAPS starter frameworks</a>` : "");
+    + `<h2>Starting material</h2><a href="#data/frameworks"${starters ? ' aria-current="true"' : ""}>CAPS starter frameworks</a>`;
   if (starters) return `${title("Import/Export", "Choose a workbook, fill in its template and preview your changes before saving.")}
     <div class="dataset-layout"><nav class="panel dataset-list" aria-label="Data workbooks"><h2>Workbooks</h2>${menu}</nav>
       ${frameworkPanel()}</div>`;
@@ -2496,7 +2496,7 @@ function frameworkPanel() {
     <div class="panel-title"><h2>CAPS starter frameworks</h2></div>
     <div class="dataset-content">
       <p>Ready-made Annual Teaching Plan (ATP) and Programme of Assessment (POA) workbooks for the main subjects of Grades 1 to 9, taken from the Department of Basic Education’s Annual Teaching Plans. Each one gives the subject code, the topics and content term by term, and the formal assessment tasks with their marks where the ATP states them.</p>
-      <form class="actions" method="get" action="/exports/framework.xlsx">
+${state.frameworks.length ? `      <form class="actions" method="get" action="/exports/framework.xlsx">
         <label for="framework-choice">Grade and subject</label>
         <select class="input" id="framework-choice" name="id">${groups}</select>
         <button class="button" name="kind" value="atp-blank">ATP blank template</button>
@@ -2504,7 +2504,7 @@ function frameworkPanel() {
         <button class="button" name="kind" value="atp">Download ATP framework</button>
         <button class="button" name="kind" value="poa">Download POA framework</button>
       </form>
-      <p><a class="button" download href="/exports/atp-frameworks.zip">All ATP workbooks, Grades 1 to 9 (.zip)</a></p>
+      <p><a class="button" download href="/exports/atp-frameworks.zip">All ATP workbooks, Grades 1 to 9 (.zip)</a></p>` : `<p class="hint">No subjects are on this computer yet. Download them from the curriculum library below (adding a class also downloads its grade).</p>`}
       <div class="actions">${button("Import ATP workbook", "workbook-import", {value: "atp"})}
         ${button("Import POA workbook", "workbook-import", {value: "assessments"})}</div>
       ${state.classes?.length ? `<form class="actions" id="framework-class-form">
@@ -2605,6 +2605,7 @@ async function showFrameworkOffer(group, tellIfNone = false) {
   let offer;
   try {
     offer = await api(`/api/frameworks/offer?group=${encodeURIComponent(group)}`);
+    if (offer.downloaded?.length) state = await api("/api/state");
   } catch (error) {
     notify(error.message);
     return;

@@ -5,6 +5,8 @@ APP = Path(__file__).resolve().parent.parent / 'planner'
 sys.path.insert(0, str(APP))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import frameworks, library_store, school_pack  # noqa: E402
+frameworks.DATA = Path(__file__).resolve().parent / 'fixtures' / 'caps.json'  # the app downloads these; tests use a copy
+frameworks.data.cache_clear()
 from excel import DETAIL, HEADER, Sheet, workbook_bytes  # noqa: E402
 from planner import Store  # noqa: E402
 from test_school_timetable import made_up_school  # noqa: E402
@@ -183,6 +185,23 @@ class SchoolPack(unittest.TestCase):
         self.assertEqual(kept, names[2:])
         doc = json.loads((Path(self.store.path).parent / names[-1]).read_text())
         self.assertEqual(doc['teacher'], 'Ms A Example')
+
+    def test_curriculum_units_travel_in_the_pack(self):
+        import curriculum
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        old = curriculum.FOLDER
+        curriculum.configure(folder.name)
+        self.addCleanup(setattr, curriculum, 'FOLDER', old)
+        unit = json.dumps({**frameworks.unit('6-NST'), 'revision': 3}).encode()
+        opened = school_pack.open_pack(self.server, zip_of({'Curriculum library/6-NST.json': unit}))
+        self.assertEqual(opened['items'][0]['type'], 'curriculum')
+        record = {'id': opened['id'], 'items': ['Curriculum library/6-NST.json']}
+        seen = school_pack.preview(self.server, self.store, record)['items'][0]
+        self.assertTrue(seen['ok'])
+        school_pack.apply(self.server, self.store, {'id': opened['id'], 'receipts': {seen['path']: seen['receipt']}})
+        self.assertEqual(curriculum.installed()['6-NST']['revision'], 3)
+        self.assertFalse(school_pack.preview(self.server, self.store, record)['items'][0]['ok'])
 
     def test_making_a_pack_from_this_planner(self):
         self.store.change('school-timetable', {'file': made_up_school()})

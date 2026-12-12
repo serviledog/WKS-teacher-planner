@@ -43,6 +43,7 @@ TYPES = {
     'poa': 'Programmes of Assessment',
     'classlist': 'Class lists',
     'library': 'Lesson libraries',
+    'curriculum': 'Curriculum library',
     'badge': 'School badge',
 }
 ORDER = list(TYPES)
@@ -443,6 +444,15 @@ def _class_of(path, meta):
     return found[1] + found[2] if found else ''
 
 
+def _curriculum_unit(data):
+    """An ATP and POA unit from the curriculum library (units/7-MAT.json), or None."""
+    import curriculum
+    try:
+        return curriculum.check_unit(json.loads(data.decode('utf-8')))
+    except (ValueError, UnicodeError):
+        return None
+
+
 def _library_doc(data):
     """A lesson library from a .json file or a library ZIP, or None."""
     if data[:2] == b'PK':
@@ -480,6 +490,13 @@ def detect(path, data, meta=None):
                 item['note'] = f"{len(checked['educators'])} educators, {len(checked['classes'])} classes"
             except ValueError as exc:
                 item.update(type='', note=str(exc))
+            return item
+    if lower.endswith('.json') and len(data) <= MAX_LIBRARY:
+        unit = _curriculum_unit(data)
+        if unit:
+            item.update(type='curriculum', title=item['title'] or f"Grade {unit['grade']} {unit['subject']}"[:120],
+                        subjects=[{'grade': str(unit['grade']), 'class': '', 'short': canonical(unit.get('key'))}],
+                        note=f"Revision {unit.get('revision', 1)}: {len(unit['topics'])} ATP topics, {len(unit['tasks'])} assessment tasks")
             return item
     if lower.endswith(('.json', '.zip')):
         doc = _library_doc(data)
@@ -654,6 +671,14 @@ def preview_one(server, store, path, data, item, only=None, registers=None, choi
             result.update(ok=True, receipt=_receipt(path, doc),
                           summary=f"{len(doc['educators'])} educators and {len(doc['classes'])} class timetables. "
                                   'Your own timetable is not changed.')
+        elif kind == 'curriculum':
+            import curriculum
+            unit = _curriculum_unit(data)
+            have = curriculum.installed().get(unit['id'])
+            newer = not have or unit.get('revision', 1) > have.get('revision', 1)
+            result.update(ok=newer, receipt=_receipt(path, hashlib.sha256(data).hexdigest()) if newer else '',
+                          summary=('Adds this subject to the ATPs and POAs you can choose from.' if not have else
+                                   f"Newer version (revision {unit.get('revision', 1)})." if newer else 'Already on this computer.'))
         elif kind == 'badge':
             result.update(ok=True, receipt=_receipt(path, hashlib.sha256(data).hexdigest()),
                           summary='Replaces the badge in the sidebar and on printed pages.')
@@ -740,6 +765,17 @@ def apply(server, store, record):
             elif kind == 'timetable':
                 found = store.change('school-timetable', {'file': json.loads(data.decode('utf-8'))})
                 result['summary'] = f"Added the school timetable ({found['educators']} educators)."
+            elif kind == 'curriculum':
+                import curriculum
+                import frameworks
+                unit = _curriculum_unit(data)
+                if curriculum.FOLDER is None:
+                    raise ValueError('The planner folder is not ready.')
+                target = curriculum.FOLDER / 'units' / f"{unit['id']}.json"
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+                frameworks.data.cache_clear()
+                result['summary'] = 'Added to the ATPs and POAs you can choose from.'
             elif kind == 'badge':
                 import workspace
                 with closing(workspace.connection(server)) as conn, conn:
@@ -815,6 +851,10 @@ def make(server, store, planner, record, day):
             doc = library_store.LIBRARIES.get(listed['id'])
             if doc:
                 add(TYPES['library'], f"{listed['id']}.json", json.dumps(doc, ensure_ascii=False).encode('utf-8'))
+    if 'curriculum' in include:
+        import curriculum
+        for unit_id, unit in sorted(curriculum.installed().items()):
+            add(TYPES['curriculum'], f'{unit_id}.json', json.dumps(unit, ensure_ascii=False).encode('utf-8'))
     if 'badge' in include:
         import workspace
         with closing(workspace.connection(server)) as conn:

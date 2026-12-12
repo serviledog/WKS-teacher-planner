@@ -1,7 +1,7 @@
 // School pack: one ZIP from the school (timetable, ATPs, POAs, calendar, class lists, libraries, badge).
 // Teachers open it on Settings → School pack (or at first start); the school's administrator makes it on School admin.
 let schoolPack = null, packResults = null, packChoices = {};
-const packTypeIcons = {timetable: "table", calendar: "calendar", atp: "book", poa: "tasks", classlist: "school", library: "book", badge: "school"};
+const packTypeIcons = {timetable: "table", calendar: "calendar", atp: "book", poa: "tasks", classlist: "school", library: "book", curriculum: "book", badge: "school"};
 
 function packPage() {
   return title("School pack", "Add the files your school gave you in one ZIP: the school timetable, ATPs, POAs, the calendar, class lists and lesson libraries.")
@@ -42,7 +42,7 @@ function packRelevant(item, mine) {
   const classes = new Set(pairs.map(([c]) => c));
   if (["timetable", "calendar", "badge"].includes(item.type)) return true;
   if (item.type === "classlist") return item.classes.some(c => classes.has(c));
-  if (["atp", "poa", "library"].includes(item.type)) {
+  if (["atp", "poa", "library", "curriculum"].includes(item.type)) {
     return item.subjects.some(s => s.class ? mine.has(s.class + "|" + s.short)
       : pairs.some(([c, short]) => short === s.short && gradeOf(c) === s.grade));
   }
@@ -183,6 +183,7 @@ const packSources = [
   ["timetable", "School timetable file", "Educators and class timetables (Settings → Educators)"],
   ["calendar", "School calendar", "Every event saved in this planner"],
   ["atp", "Annual Teaching Plans", "Every ATP topic saved in this planner"],
+  ["curriculum", "Curriculum library", "Every CAPS ATP and POA subject downloaded on this computer, for educators without internet"],
   ["poa", "Programme of Assessment", "Every assessment task saved in this planner"],
   ["classlist", "Class lists", "One workbook per class register. These hold learners’ personal information."],
   ["library", "Lesson libraries", "Every library installed in this planner"],

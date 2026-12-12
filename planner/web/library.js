@@ -116,6 +116,7 @@ app.addEventListener('submit',async e=>{if(e.target.id!=='lib-edit')return;e.pre
 function templateChooser(){
  const mine=new Set(Object.values(state.framework_for||{}));
  const grades=[...new Set(state.frameworks.map(f=>f.grade))];
+ if(!grades.length)return '<p>No subjects are on this computer yet. Add your classes (each class downloads its grade), or download subjects under <a href="#data/frameworks">Import/Export → CAPS starter frameworks</a>.</p>';
  return '<p>Each template starts a lesson library from the Annual Teaching Plan: its topics, content and assessment, with a prompt for an AI chat. Add your textbook pages from Settings → File converter, and the AI writes lessons that fit what you teach from.</p>'+
   grades.map(g=>'<fieldset class="pack-group"><legend>Grade '+g+'</legend>'+state.frameworks.filter(f=>f.grade===g).map(f=>'<label class="check-field"><input type="checkbox" data-template-id="'+safe(f.id)+'"'+(mine.has(f.id)?' checked':'')+'> '+safe(f.subject)+'</label>').join('')+'</fieldset>').join('')+
   '<div class="actions"><button type="button" class="button primary" data-templates="download">Download ticked templates</button></div>';

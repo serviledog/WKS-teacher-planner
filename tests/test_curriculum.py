@@ -3,6 +3,8 @@ from pathlib import Path
 APP = Path(__file__).resolve().parent.parent / 'planner'
 sys.path.insert(0, str(APP))
 import curriculum, frameworks  # noqa: E402
+frameworks.DATA = Path(__file__).resolve().parent / 'fixtures' / 'caps.json'  # the app downloads these; tests use a copy
+frameworks.data.cache_clear()
 
 
 class CurriculumLibrary(unittest.TestCase):

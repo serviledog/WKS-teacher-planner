@@ -318,8 +318,12 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   in it too but the planner offers only the phases in `frameworks.PHASES`.
 - `planner/curriculum.py` reads `https://raw.githubusercontent.com/<CURRICULUM>/main/`, checks each unit's SHA-256 and
   keeps units in `<data folder>/curriculum/units/` (the index in `curriculum/index.json` for offline use).
-  `frameworks.data()` uses downloaded units over the bundled `caps.json` (same or higher revision). The bundled file
-  stays until the library is public and checked; then it can go (tests use `frameworks.unit`, so give them a fixture).
+  `frameworks.data()` uses the downloaded units. Since 12 Dec nothing is bundled: `planner/frameworks/caps.json` moved to
+  `tests/fixtures/caps.json`, which the framework, school pack and curriculum tests point `frameworks.DATA` at. A planner
+  with no units yet shows a hint on Import/Export → CAPS starter frameworks and in the templates dialog.
+  To change a unit, edit it in the curriculum repository, raise its `revision` and run `tools/build_index.py` there.
+- A school pack may carry curriculum units (type `curriculum`, folder "Curriculum library"; "Make a school pack" can
+  include every unit on this computer) for educators without internet; adding one copies it into the curriculum folder.
 - Opening a class's framework offer (`/api/frameworks/offer`) first downloads that grade's missing units
   (`curriculum.ensure`; index at most hourly, no retry for ten minutes after a failure). Import/Export → CAPS starter
   frameworks → Curriculum library lists every unit (`GET /api/curriculum`) for download or newer revisions
