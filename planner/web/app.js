@@ -30,7 +30,7 @@ const pages = {
   "subject-planner": ["Subject Planner", "sequence"], library: ["Lesson Library", "book"], checklist: ["ATP Checklists", "tasks"],
   week: ["My Week", "week"], weekly: ["Weekly Plan", "table"], daily: ["Daily Planner", "clock"], timetable: ["Timetable", "table"], calendar: ["Calendar", "calendar"],
   curriculum: ["Annual Teaching Plan", "book"], assessments: ["Programme of Assessment", "tasks"],
-  "report-year": ["Year at a Glance","calendar"], start: ["Quick start", "start"], learners: ["Learner information","school"], reports: ["Print Centre", "print"], data: ["Import/Export", "move"], settings: ["Settings", "settings"],
+  "report-year": ["Year at a Glance","calendar"], start: ["Quick start", "start"], learners: ["Learner information","school"], reports: ["Print Centre", "print"], data: ["Import/Export", "move"], admin: ["School admin", "users"], settings: ["Settings", "settings"],
 };
 const reportTypes = {
   daily: "Daily lesson plan", weekly: "Weekly lesson plan", timetable: "Timetable",
@@ -106,19 +106,46 @@ async function api(path, body) {
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "The local server returned an error.");
+  if (data && data.safety_backup) safetyNote = true;
   return data;
 }
 
+let safetyNote = false;
 function notify(message) {
   clearTimeout(toastTimer);
   const toast = document.querySelector("#toast");
-  toast.textContent = message;
-  toastTimer = setTimeout(() => { toast.textContent = ""; }, 3900);
+  toast.textContent = safetyNote ? `${message} A copy of your planner from before this was saved (Settings → Data on this computer).` : message;
+  const long = safetyNote; safetyNote = false;
+  toastTimer = setTimeout(() => { toast.textContent = ""; }, long ? 8000 : 3900);
+}
+
+// Each page's part of the user guide (guide-pages.json is written by docs/user-guide/pages.py with the PDF).
+let guidePages = {};
+const GUIDE_SECTIONS = {
+  week: "My Week", daily: "Daily Planner", weekly: "Weekly Plan", timetable: "Setting up your timetable",
+  calendar: "Calendar", "report-year": "Year at a Glance", curriculum: "Annual Teaching Plan (ATP)",
+  assessments: "Programme of Assessment", "subject-planner": "Subject Planner: one class for the whole term",
+  library: "The Lesson Library page", checklist: "ATP Checklists: when each section was completed", start: "Quick start",
+  learners: "7. Learner information", reports: "8. Printing", data: "9. Import/Export and the import files",
+  "data/frameworks": "CAPS starter frameworks", admin: "Making a school pack", settings: "11. Settings", "settings/activities": "Subjects and classes",
+  "settings/educators": "Educators", "settings/weeks": "School weeks (Week A and B)", "settings/libraries": "Importing a library",
+  "settings/convert": "Converting documents", "settings/school": "Theme, look and sidebar", "settings/theme": "Theme, look and sidebar",
+  "settings/sidebar": "Theme, look and sidebar", "settings/pack": "Adding the school pack", "settings/admin": "Making a school pack",
+  "settings/backup": "Your data and backups", "settings/data": "Imports never overwrite your work", "settings/install": "Linux computers",
+  "settings/updates": "Updates", "settings/profile": "Adding the school pack",
+};
+
+function helpLink() {
+  const hash = location.hash.replace(/^#/, "");
+  const key = [hash.split("/").slice(0, 2).join("/"), hash.split("/")[0]].find(k => GUIDE_SECTIONS[k]) || "";
+  const page = guidePages[GUIDE_SECTIONS[key]];
+  return `<a class="button help-link" href="/User-guide.pdf${page ? "#page=" + page : ""}" target="_blank" rel="noopener"
+    title="Open the user guide at this page">${icon("book")}Help</a>`;
 }
 
 function title(heading, description, actions = "") {
   return `<header class="page-title no-print"><div><h1>${heading}</h1><p>${description}</p></div>
-    ${actions ? `<div class="actions">${actions}</div>` : ""}</header>`;
+    <div class="actions">${actions}${helpLink()}</div></header>`;
 }
 
 function button(label, action, settings = {}) {
@@ -1100,11 +1127,11 @@ function reportsPage() {
 Object.assign(paths,{learn:'<circle cx="10" cy="7" r="3"/><path d="M3 20v-3a7 7 0 0 1 14 0v3M18 6l3 2-3 2"/>',spread:'<path d="M2 4h9v16H2zM13 4h9v16h-9zM4 8h5m6 0h5"/>',yeargrid:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18m-18 5h18M9 4v16m6-16v16"/>'});
 pages.learners[1]="learn";pages.weekly[1]="spread";pages["report-year"][1]="yeargrid";
 const tabLabels = pages;
-const navSections={'subject-planner':'Plan your day',library:'Plan your day',checklist:'Plan your day',week:'Plan your day',daily:'Plan your day',weekly:'Plan your day',timetable:'Plan your day',calendar:'School year','report-year':'School year',curriculum:'School year',assessments:'School year',start:'Workspace',learners:'Workspace',reports:'Workspace',data:'Workspace',settings:'Workspace'};
+const navSections={'subject-planner':'Plan your day',library:'Plan your day',checklist:'Plan your day',week:'Plan your day',daily:'Plan your day',weekly:'Plan your day',timetable:'Plan your day',calendar:'School year','report-year':'School year',curriculum:'School year',assessments:'School year',start:'Workspace',learners:'Workspace',reports:'Workspace',data:'Workspace',admin:'Workspace',settings:'Workspace'};
 const tabHref = key => key === "report-year" ? "#report-year" : key.startsWith("report-") ? `#reports/${key.slice(7)}` : `#${key}`;
 
 function defaultTabs() {
-  return Object.keys(tabLabels).map(key => ({key, visible: Object.hasOwn(pages, key) && key !== "start"}));
+  return Object.keys(tabLabels).map(key => ({key, visible: Object.hasOwn(pages, key) && !["start", "admin"].includes(key)}));
 }
 
 function currentTabs() {
@@ -2031,7 +2058,7 @@ function showReattach(id) {
 const builders = {
   "subject-planner": () => subjectPlannerPage(), library: () => lessonLibraryPage(), checklist: () => checklistPage(),
   "report-year": yearPage, learners: registerPage, week: weekPage, weekly: weeklyPage, daily: dailyPage, timetable: timetablePage, calendar: calendarPage, curriculum: curriculumPage,
-  assessments: assessmentPage, start: () => quickStartPage(), reports: reportsPage, data: dataPage, settings: () => settingsPage(),
+  assessments: assessmentPage, start: () => quickStartPage(), reports: reportsPage, data: dataPage, admin: () => adminPage(), settings: () => settingsPage(),
 };
 
 // The school's badge replaces the planner icon at the top of the sidebar once one is added.
@@ -2426,11 +2453,11 @@ function dataWorkbookLink(kind, current = false) {
 function dataPage() {
   const catalog = state.data_catalog;
   if (!catalog) return `${title("Import/Export", "Restart the planner to open the data workbooks.")}`;
-  const starters = ui.dataset === "frameworks" && state.frameworks?.length;
+  const starters = ui.dataset === "frameworks";
   const selected = starters ? {} : catalog.find(item => item.key === ui.dataset) || catalog[0];
   const menu = catalog.map(item =>
     `<a href="#data/${item.key}"${item.key === selected.key ? ' aria-current="true"' : ""}>${safe(item.label)}</a>`).join("")
-    + (state.frameworks?.length ? `<h2>Starting material</h2><a href="#data/frameworks"${starters ? ' aria-current="true"' : ""}>CAPS starter frameworks</a>` : "");
+    + `<h2>Starting material</h2><a href="#data/frameworks"${starters ? ' aria-current="true"' : ""}>CAPS starter frameworks</a>`;
   if (starters) return `${title("Import/Export", "Choose a workbook, fill in its template and preview your changes before saving.")}
     <div class="dataset-layout"><nav class="panel dataset-list" aria-label="Data workbooks"><h2>Workbooks</h2>${menu}</nav>
       ${frameworkPanel()}</div>`;
@@ -2469,7 +2496,7 @@ function frameworkPanel() {
     <div class="panel-title"><h2>CAPS starter frameworks</h2></div>
     <div class="dataset-content">
       <p>Ready-made Annual Teaching Plan (ATP) and Programme of Assessment (POA) workbooks for the main subjects of Grades 1 to 9, taken from the Department of Basic Education’s Annual Teaching Plans. Each one gives the subject code, the topics and content term by term, and the formal assessment tasks with their marks where the ATP states them.</p>
-      <form class="actions" method="get" action="/exports/framework.xlsx">
+${state.frameworks.length ? `      <form class="actions" method="get" action="/exports/framework.xlsx">
         <label for="framework-choice">Grade and subject</label>
         <select class="input" id="framework-choice" name="id">${groups}</select>
         <button class="button" name="kind" value="atp-blank">ATP blank template</button>
@@ -2477,13 +2504,17 @@ function frameworkPanel() {
         <button class="button" name="kind" value="atp">Download ATP framework</button>
         <button class="button" name="kind" value="poa">Download POA framework</button>
       </form>
-      <p><a class="button" download href="/exports/atp-frameworks.zip">All ATP workbooks, Grades 1 to 9 (.zip)</a></p>
+      <p><a class="button" download href="/exports/atp-frameworks.zip">All ATP workbooks, Grades 1 to 9 (.zip)</a></p>` : `<p class="hint">No subjects are on this computer yet. Download them from the curriculum library below (adding a class also downloads its grade).</p>`}
       <div class="actions">${button("Import ATP workbook", "workbook-import", {value: "atp"})}
         ${button("Import POA workbook", "workbook-import", {value: "assessments"})}</div>
       ${state.classes?.length ? `<form class="actions" id="framework-class-form">
         <label for="framework-class">Add every subject’s frameworks to a class</label>
         <select class="input compact" id="framework-class" name="group">${options(state.classes, state.classes[0])}</select>
         <button class="button primary">Choose subjects</button></form>` : ""}
+      <div class="curriculum-library"><h3>Curriculum library</h3>
+        <p>New and corrected ATPs and POAs are published online. Adding a class downloads its grade’s subjects by itself; here you can download any grade or get newer versions.</p>
+        <div class="actions"><button type="button" class="button" data-curriculum="check">Check the curriculum library</button></div>
+        <div id="curriculum-list" aria-live="polite"></div></div>
       <div class="dataset-help">
         <p>Adding a class under Settings → Subjects and classes also offers its frameworks. To import a single workbook instead, add the class first: codes such as G7-MAT are given to your Grade 7 classes, and you preview every row before anything is saved.</p>
         <p>These are starting points. Check them against the ATP, then add your own resources, dates and marks. The About this framework tab in each workbook lists the sources and anything the ATP did not make clear.</p>
@@ -2497,6 +2528,46 @@ const ATP_VERSIONS = [
   ["atp-structure", "Structure only", "Terms, strands (modules) and topics in teaching order, with pacing and teaching time. The content columns are left empty."],
   ["atp", "Full ATP", "The starter ATP with content, prerequisites, resources and informal assessment."],
 ];
+
+function curriculumList(units) {
+  const phases = {FP: "Foundation Phase", IP: "Intermediate Phase", SP: "Senior Phase", FET: "Further Education and Training"};
+  const wanted = units.filter(u => u.phase !== "FET");
+  const label = {new: "", update: " · newer version", installed: " · downloaded"};
+  return `<form id="curriculum-form">${[...new Set(wanted.map(u => u.grade))].map(grade => {
+      const items = wanted.filter(u => u.grade === grade);
+      return `<fieldset class="pack-group"><legend>Grade ${grade} · ${phases[items[0].phase] || ""}</legend>${items.map(u =>
+        `<label class="check-field"><input type="checkbox" name="unit" value="${safe(u.id)}"${u.status === "update" ? " checked" : ""}${u.status === "installed" ? " disabled" : ""}>
+          ${safe(u.subject)}<small>${label[u.status]}</small></label>`).join("")}</fieldset>`;
+    }).join("")}<div class="actions"><button class="button primary">Download ticked subjects</button></div></form>`;
+}
+
+document.addEventListener("click", async event => {
+  const check = event.target.closest('[data-curriculum="check"]');
+  if (!check) return;
+  const box = document.querySelector("#curriculum-list");
+  check.disabled = true;
+  box.innerHTML = '<p class="hint">Checking…</p>';
+  try { box.innerHTML = curriculumList((await api("/api/curriculum")).units); }
+  catch (error) { box.innerHTML = `<p class="form-error" role="alert">${safe(error.message)}</p>`; }
+  finally { check.disabled = false; }
+});
+
+document.addEventListener("submit", async event => {
+  if (event.target.id !== "curriculum-form") return;
+  event.preventDefault();
+  const ids = [...event.target.querySelectorAll('[name="unit"]:checked')].map(box => box.value);
+  if (!ids.length) { notify("Tick the subjects to download."); return; }
+  const button = event.target.querySelector("button.primary");
+  button.disabled = true;
+  try {
+    const result = await api("/api/change/curriculum-download", {ids});
+    state = await api("/api/state");
+    document.querySelector("#curriculum-list").innerHTML = curriculumList((await api("/api/curriculum")).units);
+    const choice = document.querySelector("#framework-choice");
+    if (choice) choice.innerHTML = frameworkOptions(choice.value);
+    notify(`Downloaded ${result.downloaded.length} subject${result.downloaded.length === 1 ? "" : "s"}.`);
+  } catch (error) { notify(error.message); button.disabled = false; }
+});
 
 function frameworkOptions(chosen = "") {
   const phases = {FP: "Foundation Phase", IP: "Intermediate Phase", SP: "Senior Phase"};
@@ -2534,6 +2605,7 @@ async function showFrameworkOffer(group, tellIfNone = false) {
   let offer;
   try {
     offer = await api(`/api/frameworks/offer?group=${encodeURIComponent(group)}`);
+    if (offer.downloaded?.length) state = await api("/api/state");
   } catch (error) {
     notify(error.message);
     return;
@@ -2753,6 +2825,7 @@ async function start() {
   for (const marker of document.querySelectorAll("[data-icon]")) marker.innerHTML = icon(marker.dataset.icon);
   try {
     schoolInfo=await api("/api/workspace");if(!schoolInfo.teacher){welcome();return}
+    try { guidePages = await (await fetch("/guide-pages.json")).json(); } catch { guidePages = {}; }
     state = await api("/api/state");
     classes=Object.assign(Object.create(null),(await api("/api/register")).classes);
     ui.date = isSchoolYear(today()) ? today() : state.default_date;

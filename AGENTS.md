@@ -101,6 +101,11 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   `build.sh --capture "<WKS Planner import files.zip>"` first retakes the screenshots in `images/`: it starts a scratch
   planner frozen at Tuesday 2 February 2027 (`run_fixed.py`), fills it with a made-up teacher, classes and learners
   (`demo.py`) and runs `capture.js`. Rebuild the PDF whenever a screen in the guide changes.
+- Help on every page (12 Dec): `build.sh` also runs `pages.py`, which writes `planner/web/guide-pages.json` (each h1/h2
+  heading → its PDF page). `title()` in app.js adds a Help button opening `/User-guide.pdf#page=N` for the page's
+  section (`GUIDE_SECTIONS`, keyed by the hash, e.g. `settings/pack`). A new page needs an entry there, and a guide
+  section if none fits. Screenshots are kept at 1280 px wide, JPEG quality 74. The cover crest is
+  `docs/user-guide/images/crest.png` (no longer in the app).
 
 ## Settings and Weekly Plan redesign (8 December 2026, branch `settings-redesign`)
 
@@ -204,7 +209,7 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   The badge replaces the app icon at the top of the sidebar and heads School-design printed timetables; it is in
   workspace backups (`school`). `seed['school']` / `seed['badge']` (version tag) are set from it at start.
 - App icon: `planner/web/app-icon.svg` is the source; `packaging/make-icons.sh` writes `app-icon.png`,
-  `wks-staff-planner.png` and `packaging/windows/planner.ico`. `crest.png` is no longer used by default.
+  `wks-staff-planner.png` and `packaging/windows/planner.ico`. `crest.png` was removed from the app on 12 Dec (only the guide cover uses a copy).
 - Linux taskbar: Chrome names an `--app` window from the address's host and path, and on Wayland as
   `chrome-<host>__<path>-<profile>`. `desktop.py` now opens `/open?key=…` (a stable path; `/open/<key>` still works),
   and `integration.refresh` writes the matching `StartupWMClass` (X11: `127.0.0.1__open`; Wayland:
@@ -270,3 +275,60 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   if a newer release exists it shows `#update-bar` at the top ("See the update" opens `#settings/updates` with the result
   already shown; "Later" hides it until the planner is opened again, `sessionStorage` `staff-update-later`). No internet
   or no release: nothing is shown.
+
+## School pack (11 December 2026, branch `school-pack`)
+
+- One ZIP from the school (`planner/school_pack.py`, `planner/web/schoolpack.js`; kind `wks-school-pack`, optional
+  manifest `school-pack.json`). Every file is recognised by its contents (`detect`): the school timetable file, ATP / POA /
+  calendar workbooks (by sheet name), class lists (.xlsx/.csv, one per class named after it, or one with a Class column such
+  as a D6+ export; headings matched by `register_column`), lesson libraries (.json, or a zip with library.json) and a badge.
+  A hand-made zip works too. D6+ class list exports (title rows, then headings on row 7; sheet "GRADE 7 7A", title
+  "GRADE 7/7A" / "CLASSROOM: 7A") are read as they are: only admission number, surname, preferred name, G, B/DATE and
+  PARENT 1 / PARENT 2 with the MOBILE (else HOME/WORK TEL) and E-MAIL columns after each are kept; the learner's own
+  e-mail, health and other columns are ignored. Several files for one class are joined (`merge_register`): a learner
+  with the same admission number (else surname and names) only gets empty cells filled; saved details never change. Opened packs are kept in `<data folder>/school-packs/<sha256[:20]>.zip`.
+- Settings → Add from a school pack (`#settings/pack`; also from first-run setup, which takes a .zip as well as the
+  timetable file, and from the profile page): pick your name; only your files are shown and ticked (your classes and
+  subjects from the timetable file and the workspace), "Show all available files" shows the rest. Preview
+  (`pack-preview`) then Add (`pack-apply` with each file's receipt). Datasets go through `import_dataset` using each
+  row's default (never overwrite); class lists add missing classes and learners and fill empty cells (one History entry);
+  libraries through `library_store.review/install`; the timetable file through `school-timetable` (own timetable unchanged).
+- Make a school pack (`#settings/admin`, also the hidden "School admin" sidebar tab): ticks for what this planner holds
+  plus uploaded files; `pack-make` returns the zip. Grades 1-9 only, like the timetable file.
+- Opening a pack copies all of it into `<data folder>/School pack/` and remembers it (`school-packs/current.json`);
+  `pack-reopen` without an id gives that pack. Rows the teacher already has (with other details) are Skip unless the
+  teacher picks Merge or Overwrite for that file on the preview (`choices` {path: action}).
+- Profile → "You on the school timetable": choose your name; "Set up my classes and timetable" (`school-setup`, only
+  with no classes yet) or "Choose my files from the school pack" (opens `#settings/pack` for that educator).
+
+## Imports never overwrite by default; a copy first (12 December 2026)
+
+- `import_review.Review`: a saved row that differs is suggested as Skip (was Merge); Merge/Overwrite only when chosen.
+- `workspace.safety_backup`: before an import is applied (`/api/import/*/apply` and `run.BACKUP_FIRST` routes such as
+  pack-apply, library-import-apply, library-fill-apply, library-add-apply, add-frameworks, school-setup), both years
+  and the libraries are saved as `Before-import-<time>.wks.json` in the data folder (newest 10 kept); the reply carries
+  `safety_backup` and the toast says so. Settings → Data on this computer lists the copies with "Go back to this copy"
+  (`restore-workspace` {saved: name}, which itself saves a Before-restore copy).
+
+## Curriculum library (12 December 2026)
+
+- CAPS ATP and POA units live in the separate public repository `version.CURRICULUM` (serviledog/WKS-planner-curriculum):
+  `index.json` (id, grade, phase, subject, codes, revision, sha256 per unit) and `units/<grade>-<subject>.json` in the
+  `frameworks/caps.json` unit shape plus `revision`; `tools/build_index.py` there rebuilds the index. Grades 10-12 are
+  in it too but the planner offers only the phases in `frameworks.PHASES`.
+- `planner/curriculum.py` reads `https://raw.githubusercontent.com/<CURRICULUM>/main/`, checks each unit's SHA-256 and
+  keeps units in `<data folder>/curriculum/units/` (the index in `curriculum/index.json` for offline use).
+  `frameworks.data()` uses the downloaded units. Since 12 Dec nothing is bundled: `planner/frameworks/caps.json` moved to
+  `tests/fixtures/caps.json`, which the framework, school pack and curriculum tests point `frameworks.DATA` at. A planner
+  with no units yet shows a hint on Import/Export → CAPS starter frameworks and in the templates dialog.
+  To change a unit, edit it in the curriculum repository, raise its `revision` and run `tools/build_index.py` there.
+- A school pack may carry curriculum units (type `curriculum`, folder "Curriculum library"; "Make a school pack" can
+  include every unit on this computer) for educators without internet; adding one copies it into the curriculum folder.
+- Opening a class's framework offer (`/api/frameworks/offer`) first downloads that grade's missing units
+  (`curriculum.ensure`; index at most hourly, no retry for ten minutes after a failure). Import/Export → CAPS starter
+  frameworks → Curriculum library lists every unit (`GET /api/curriculum`) for download or newer revisions
+  (`/api/change/curriculum-download` {ids}).
+- Lesson library templates (`planner/library_templates.py`; Lesson Library → "Download templates", `/exports/library-templates.zip?id=7-MAT&id=…`):
+  per subject a library skeleton made from the ATP unit (a module and section per topic, a requirement per topic with its
+  content and ATP pages, no lessons; not importable until lessons are added), the ATP and POA workbooks and a prompt;
+  plus the format rules, example and checker. Built from the curriculum units, so a corrected unit updates its template.

@@ -24,7 +24,10 @@ open('$work/samples/Grade 7 Maths work schedule.docx', 'wb').write(word(['Term 1
 from pathlib import Path
 from PIL import Image
 for f in Path(sys.argv[1]).glob('*.png'):
-    Image.open(f).convert('RGB').save(Path(sys.argv[2]) / (f.stem + '.jpg'), quality=78, optimize=True, progressive=True)" "$work/images" "$here/images"
+    im = Image.open(f).convert('RGB')
+    if im.width > 1280: im = im.resize((1280, round(im.height * 1280 / im.width)), Image.LANCZOS)
+    im.save(Path(sys.argv[2]) / (f.stem + '.jpg'), quality=74, optimize=True, progressive=True)" "$work/images" "$here/images"
 fi
 node "$here/render.js" "$here/guide.html" "$app/planner/web/User-guide.pdf"
+python3 "$here/pages.py" "$here/guide.html" "$app/planner/web/User-guide.pdf" "$app/planner/web/guide-pages.json"
 echo "Built $app/planner/web/User-guide.pdf"

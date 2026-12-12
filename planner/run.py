@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import lesson_library, library_browser, library_store, converter, data_admin, lesson_fill, timetable_change, checklist, weeks_change
-import catalogue, workspace, secrets, hmac, time, threading, integration, updates, branding, excel_folder
+import catalogue, curriculum, school, workspace, secrets, hmac, time, threading, integration, updates, branding, excel_folder, school_pack
 from version import VERSION
 from http.cookies import SimpleCookie, CookieError
 import os
@@ -22,18 +22,22 @@ import webbrowser
 
 from planner import Store
 from dataset_io import DATASETS, data_catalog, dataset_workbook, import_dataset
-import frameworks, framework_import
+import frameworks, framework_import, library_templates
 from excel import XLSX_MIME, timetable_workbook, weekly_workbook, term_weekly_workbook, range_weekly_workbook
 from forms import timetable_headers, weekly_form
 from plan_io import MAX_UPLOAD_BYTES, lesson_template
 
 
 ROOT = Path(__file__).resolve().parent
+# Changes that bring in outside data: a full copy of the workspace is saved first (workspace.safety_backup).
+BACKUP_FIRST = {'pack-apply', 'library-import-apply', 'library-apply', 'library-fill-apply', 'library-add-apply',
+                'add-frameworks', 'school-setup', 'fill-educators'}
 STATIC = {
     '/': ('index.html', 'text/html; charset=utf-8'),
     '/Start-here.html': ('Start-here.html','text/html; charset=utf-8'),
     '/guide.css': ('guide.css','text/css; charset=utf-8'),
     '/User-guide.pdf': ('User-guide.pdf','application/pdf'),
+    '/guide-pages.json': ('guide-pages.json','application/json'),
     '/subject.js': ('subject.js','text/javascript; charset=utf-8'),
     '/checklist.js': ('checklist.js','text/javascript; charset=utf-8'),
     '/subject.css': ('subject.css','text/css; charset=utf-8'),
@@ -47,8 +51,8 @@ STATIC = {
     '/library.js': ('library.js','text/javascript; charset=utf-8'),
     '/look.js': ('look.js','text/javascript; charset=utf-8'),
     '/educators.js': ('educators.js','text/javascript; charset=utf-8'),
+    '/schoolpack.js': ('schoolpack.js','text/javascript; charset=utf-8'),
     '/look.css': ('look.css','text/css; charset=utf-8'),
-    '/crest.png': ('crest.png','image/png'),
     '/app-icon.svg': ('app-icon.svg','image/svg+xml'),
     '/app-icon.png': ('app-icon.png','image/png'),
     '/app.css': ('app.css', 'text/css; charset=utf-8'),
@@ -83,6 +87,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.command == 'POST' and status == 200 and getattr(self.server, 'excel', None):
             self.server.excel.touch()  # Keep the readable Excel copies up to date.
         if isinstance(body, dict):
+            if status == 200 and getattr(self, 'safety', ''):
+                body = {**body, 'safety_backup': self.safety}
+            self.safety = ''
             body = json.dumps(body, ensure_ascii=False).encode('utf-8')
         self.send_response(status)
         self.send_header('Content-Type', content_type)
@@ -170,6 +177,9 @@ class Handler(BaseHTTPRequestHandler):
                              for kind in ('atp', 'assessments')}
                 data = converter.download(query.get('id', []), converter.subject(planner, code), templates)
                 self.reply(200, data, 'application/zip', attachment='For an AI chat.zip')
+            elif url.path == '/exports/library-templates.zip':
+                self.reply(200, library_templates.download(query.get('id', [])), 'application/zip',
+                           attachment='Lesson library templates.zip')
             elif url.path == '/api/libraries':
                 self.reply(200,{'libraries':library_store.listing(),'folder':library_store.resource_folder()})
             elif url.path == '/library/source':
@@ -208,7 +218,11 @@ class Handler(BaseHTTPRequestHandler):
                 data, filename = lesson_template(self.active_store().snapshot(), day)
                 self.reply(200, data, XLSX_MIME, attachment=filename)
             elif url.path == '/api/frameworks/offer':
-                self.reply(200, framework_import.offer(self.active_store().snapshot(), query.get('group', [''])[0]))
+                group = query.get('group', [''])[0]
+                fetched = curriculum.ensure(school.grade_of(group)) if school.grade_of(group) else []
+                self.reply(200, {**framework_import.offer(self.active_store().snapshot(), group), 'downloaded': fetched})
+            elif url.path == '/api/curriculum':
+                self.reply(200, curriculum.offer())
             elif url.path == '/exports/atp-frameworks.zip':
                 data, filename = frameworks.atp_versions_zip()
                 self.reply(200, data, 'application/zip', attachment=filename)
@@ -248,11 +262,14 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            cap = 4 * converter.MAX_BYTES // 3 + 10_000 if route == '/api/change/convert' else 21_000_000 if route.startswith('/api/change/library-import') else 3_000_000 if route in ('/api/change/school', '/api/change/school-timetable') else 50_000_000 if route in ('/api/change/restore-workspace','/api/change/check-workspace') else 4 * ((MAX_UPLOAD_BYTES + 2) // 3) + 110_000 if is_import else (2000000 if route.endswith(("/reschedule","/register")) else 40000)
+            cap = 4 * converter.MAX_BYTES // 3 + 10_000 if route == '/api/change/convert' else 4 * (school_pack.MAX_PACK // 3) + 200_000 if route in ('/api/change/pack-open', '/api/change/pack-make') else 21_000_000 if route.startswith('/api/change/library-import') else 3_000_000 if route in ('/api/change/school', '/api/change/school-timetable') else 50_000_000 if route in ('/api/change/restore-workspace','/api/change/check-workspace') else 4 * ((MAX_UPLOAD_BYTES + 2) // 3) + 110_000 if is_import else (2000000 if route.endswith(("/reschedule","/register")) else 40000)
             if not 0 < length <= cap:
                 raise ValueError('The change is empty or too large.')
             record = json.loads(self.rfile.read(length))
             if not isinstance(record,dict):raise ValueError('Invalid request.')
+            self.safety=''
+            if import_apply or route.removeprefix('/api/change/') in BACKUP_FIRST:
+                self.safety=workspace.safety_backup(self.server)
             if route=='/api/change/open-folder':
                 if record.get('excel') is True:
                     excel_folder.folder(self.server).mkdir(parents=True,exist_ok=True)
@@ -265,6 +282,26 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,data_admin.delete_backup(self.server,record.get('name')));return
             if route=='/api/change/data-reset':
                 self.reply(200,data_admin.reset(self.server,record));return
+            if route=='/api/change/pack-open':
+                found=school_pack.open_pack(self.server,school_pack.decode(record.get('data'),school_pack.MAX_PACK,'Choose the school pack: a .zip file.'))
+                try:found['mine']=school_pack.mine(self.active_store().snapshot())
+                except (ValueError,sqlite3.Error):found['mine']=[]
+                self.reply(200,found);return
+            if route=='/api/change/pack-reopen':
+                found=school_pack.reopen(self.server,record.get('id'))
+                try:found['mine']=school_pack.mine(self.active_store().snapshot())
+                except (ValueError,sqlite3.Error):found['mine']=[]
+                self.reply(200,found);return
+            if route=='/api/change/pack-preview':
+                self.reply(200,school_pack.preview(self.server,self.active_store(),record));return
+            if route=='/api/change/pack-apply':
+                self.reply(200,school_pack.apply(self.server,self.active_store(),record));return
+            if route=='/api/change/pack-make':
+                store=self.active_store()
+                from datetime import date as _date
+                self.reply(200,school_pack.make(self.server,store,store.snapshot(),record,_date.today().isoformat()));return
+            if route=='/api/change/curriculum-download':
+                self.reply(200,curriculum.download(record.get('ids')));return
             if route=='/api/change/library-import-preview':
                 self.reply(200,library_store.review(library_store.read_upload(record),[self.server.previous.snapshot(),self.server.store.snapshot()]));return
             if route=='/api/change/library-import-apply':
@@ -325,7 +362,7 @@ class Handler(BaseHTTPRequestHandler):
             if route=='/api/change/install-launcher':
                 self.reply(200,integration.install(ROOT));return
             if route in ('/api/change/check-workspace','/api/change/restore-workspace'):
-                doc=record.get('backup')
+                doc=data_admin.saved_backup(self.server,record.get('saved')) if isinstance(record.get('saved'),str) else record.get('backup')
                 if route.endswith('/check-workspace'):
                     self.reply(200,{'summary':workspace.validate(doc,self.server)})
                 else:
@@ -433,6 +470,7 @@ def main():
     options.db.parent.mkdir(parents=True, exist_ok=True)
     library_store.configure(options.db.parent)
     converter.configure(options.db.parent)
+    curriculum.configure(options.db.parent)
     seed = json.loads((ROOT / 'seed.json').read_text(encoding='utf-8'))
     store = Store(options.db, seed)
     store.initialize()

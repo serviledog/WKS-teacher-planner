@@ -429,7 +429,7 @@ function activityPage() {
   const classPanels = state.classes.map(name => panel(`Class ${safe(name)}${state.grids.class_group === name ? " · my register class" : ""}`,
     subjectTable(classSubjects(name)), "", "", `<div class="actions">${state.grids.class_group === name ? "" : button("Make my register class", "home-class", {value: name, kind: "text"})}
       ${button("Add missing CAPS subjects", "class-fill", {value: name, kind: "text"})}
-      ${state.frameworks?.some(item => String(item.grade) === name.match(/^(R|\d+)/)[1]) ? button("Add CAPS starter frameworks", "class-frameworks", {value: name, kind: "text"}) : ""}</div>`)).join("");
+      ${/^[1-9][A-Z]/.test(name) ? button("Add CAPS starter frameworks", "class-frameworks", {value: name, kind: "text"}) : ""}</div>`)).join("");
   const hidden = state.subjects.filter(item => !visibleActivity(item));
   const used = new Set(state.classes.map(name => name.match(/^(R|\d+)/)[1]));
   const grades = state.caps.filter(([grade]) => !used.has(grade)).map(([grade, subjects]) => `<details><summary>Grade ${grade}</summary>

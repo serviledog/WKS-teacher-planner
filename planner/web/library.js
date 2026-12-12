@@ -6,7 +6,7 @@ const libTicked=new Set();let libEditing=false;
 function rememberLibrary(){try{localStorage.setItem(libPrefsKey,JSON.stringify({id:libPrefs.id,code:libPrefs.code,open:libPrefs.open,expanded:libPrefs.expanded}))}catch{}}
 const libIntro='Browse your lesson libraries, read and edit lessons, and add them to your planner.';
 function lessonLibraryPage(){return title('Lesson Library',libIntro,libraryButtons())+'<p>Loading…</p>'}
-function libraryButtons(){return '<a class="button" href="#settings/libraries">Import a library</a><a class="button" href="#subject-planner">Subject Planner</a>'}
+function libraryButtons(){return '<button type="button" class="button" data-templates="open">Download templates</button><a class="button" href="#settings/libraries">Import a library</a><a class="button" href="#subject-planner">Subject Planner</a>'}
 async function loadLessonLibrary(){const request=sequence;const data=await api('/api/library-browser?id='+encodeURIComponent(libPrefs.id||''));if(request!==sequence||ui.page!=='library')return;
  if(data.library&&data.library.id!==libPrefs.id){libTicked.clear();libPrefs.id=data.library.id}libData=data;
  if(!data.classes.some(c=>c.code===libPrefs.code))libPrefs.code=data.classes[0]?.code||'';
@@ -111,3 +111,20 @@ app.addEventListener('click',async e=>{
  }catch(error){notify(error.message)}});
 app.addEventListener('submit',async e=>{if(e.target.id!=='lib-edit')return;e.preventDefault();const b=e.target.querySelector('.primary');b.disabled=true;
  try{await api('/api/change/library-edit',{id:libPrefs.open,action:'save',lesson:libFormLesson(e.target)});libEditing=false;notify('Your version of the lesson is saved. Undo is in History.');await loadLessonLibrary()}catch(error){b.disabled=false;notify(error.message)}});
+
+// Lesson library templates from the ATPs (library_templates.py): choose grades and subjects, download one ZIP.
+function templateChooser(){
+ const mine=new Set(Object.values(state.framework_for||{}));
+ const grades=[...new Set(state.frameworks.map(f=>f.grade))];
+ if(!grades.length)return '<p>No subjects are on this computer yet. Add your classes (each class downloads its grade), or download subjects under <a href="#data/frameworks">Import/Export → CAPS starter frameworks</a>.</p>';
+ return '<p>Each template starts a lesson library from the Annual Teaching Plan: its topics, content and assessment, with a prompt for an AI chat. Add your textbook pages from Settings → File converter, and the AI writes lessons that fit what you teach from.</p>'+
+  grades.map(g=>'<fieldset class="pack-group"><legend>Grade '+g+'</legend>'+state.frameworks.filter(f=>f.grade===g).map(f=>'<label class="check-field"><input type="checkbox" data-template-id="'+safe(f.id)+'"'+(mine.has(f.id)?' checked':'')+'> '+safe(f.subject)+'</label>').join('')+'</fieldset>').join('')+
+  '<div class="actions"><button type="button" class="button primary" data-templates="download">Download ticked templates</button></div>';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-templates]');if(!b)return;
+ if(b.dataset.templates==='open'){showEditor({heading:'Download lesson library templates',subtitle:'Your own subjects are ticked.',collection:'',body:templateChooser()});return}
+ const ids=[...document.querySelectorAll('[data-template-id]:checked')].map(x=>x.dataset.templateId);
+ if(!ids.length){notify('Tick at least one subject.');return}
+ if(ids.length>60){notify('Choose at most 60 subjects at a time.');return}
+ const link=document.createElement('a');link.href='/exports/library-templates.zip?'+ids.map(i=>'id='+encodeURIComponent(i)).join('&');link.download='';document.body.append(link);link.click();link.remove();
+});

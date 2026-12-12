@@ -3,6 +3,8 @@ from pathlib import Path
 APP = Path(__file__).resolve().parent.parent / 'planner'
 sys.path.insert(0, str(APP))
 import frameworks
+frameworks.DATA = Path(__file__).resolve().parent / 'fixtures' / 'caps.json'  # the app downloads these; tests use a copy
+frameworks.data.cache_clear()
 import framework_import
 import school
 from dataset_io import import_dataset

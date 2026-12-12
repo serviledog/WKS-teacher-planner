@@ -43,7 +43,7 @@ th { background: #eef3f7; }
 <body>
 
 <section class="cover">
-  <img src="../../planner/web/crest.png" alt="">
+  <img src="images/crest.png" alt="">
   <h1>WKS Staff Planner</h1>
   <div class="sub">User guide for teachers</div>
   <div class="meta">Wartburg Kirchdorf School · for the 2027 school year · December 2026 edition<br>
@@ -63,8 +63,9 @@ th { background: #eef3f7; }
   <li><strong>9. Import/Export and the import files</strong><ul><li>CAPS starter frameworks</li></ul></li>
   <li><strong>10. File converter and AI chats</strong><ul><li>Converting documents</li><li>The ZIP for an AI chat</li><li>Bringing the results back</li></ul></li>
   <li><strong>11. Settings</strong><ul><li>School weeks (Week A and B)</li><li>Subjects and classes</li><li>Theme, look and sidebar</li><li>Your data and backups</li></ul></li>
-  <li><strong>12. Keeping your data safe</strong></li>
-  <li><strong>13. Questions and problems</strong></li>
+  <li><strong>12. Your school's files and the curriculum library</strong><ul><li>Educators</li><li>Adding the school pack</li><li>Making a school pack</li><li>Downloading ATPs and POAs</li><li>Lesson library templates</li><li>Imports never overwrite your work</li></ul></li>
+  <li><strong>13. Keeping your data safe</strong></li>
+  <li><strong>14. Questions and problems</strong></li>
 </ol>
 
 <div class="tip">You can open this guide at any time from <strong>User guide</strong> at the bottom of the planner's sidebar.</div>
@@ -419,8 +420,44 @@ th { background: #eef3f7; }
 <figure><img src="images/backups.jpg" alt=""><figcaption>Backups.</figcaption></figure>
 <p>On Linux, <strong>Settings → Applications menu</strong> adds the planner to your applications menu.</p>
 
+<h2>Updates</h2>
+<p>When a newer version of the planner is published, a bar at the top says so when you open the planner. <strong>Settings → Updates</strong> downloads it, checks it and replaces the program; select <strong>Restart now</strong> to use it. Your plans are kept.</p>
+
 <!-- 12 -->
-<h1>12. Keeping your data safe</h1>
+<h1>12. Your school's files and the curriculum library</h1>
+<p>Your school can give you most of what the planner needs in one ZIP file, the <strong>school pack</strong>: the school timetable with the educators, class lists, the school calendar, ATPs, POAs, lesson libraries and the school badge. The ATPs and POAs for every CAPS subject are also published online in the <strong>curriculum library</strong>, which the planner downloads when you set up your subjects.</p>
+
+<h2>Educators</h2>
+<p><strong>Settings → Educators</strong> lists the educators at your school. Choose one for each subject under Subjects and classes; class timetables show the name under the subject. The school timetable file (made from the school's timetable program, and inside the school pack) fills in the list and each subject's educators. It never changes your own timetable.</p>
+
+<h2>Adding the school pack</h2>
+<ul>
+  <li>When you create your workspace, choose the school pack (a .zip file) on the first page and pick your name. Your classes, subjects and timetables are set up from the school timetable.</li>
+  <li>Later, open <strong>Settings → Add from a school pack</strong> (also from your profile, under <em>From your school</em>). The whole pack is copied into the planner's data folder, in a folder called <em>School pack</em>, so it stays on this computer.</li>
+  <li>Choose your name. Only the files for your classes and subjects are shown, already ticked. Tick <strong>Show all available files</strong> to see the rest.</li>
+  <li>Select <strong>Preview</strong>. For each file the planner says what is new and what you already have. Then select <strong>Add</strong>.</li>
+  <li>Class lists exported from D6+ are read as they are: the learner information export and the parent information export are joined learner by learner. Only the admission number, surname, preferred name, gender, date of birth and each parent's name, mobile number and e-mail are kept.</li>
+  <li>On your profile, <strong>You on the school timetable</strong> lets you choose your name, set up your classes and timetable (in a new workspace) or go straight to your files in the pack.</li>
+</ul>
+
+<h2>Making a school pack</h2>
+<p>For the person who prepares the pack (usually IT): open <strong>Settings → Make a school pack</strong> (or the <em>School admin</em> page, which you can show under Settings → Sidebar). Tick what this planner holds (the school timetable file, calendar, ATPs, POAs, class lists, libraries and badge) and add other files, such as D6+ class list exports. Select <strong>Make the school pack</strong> and give the ZIP to the educators. A pack with class lists holds learners' personal information: share it only with the educators who need it.</p>
+
+<h2>Downloading ATPs and POAs</h2>
+<p>When you add a class, the planner downloads the ATPs and POAs for that grade from the curriculum library (when the computer is online) and offers them subject by subject. <strong>Import/Export → CAPS starter frameworks → Check the curriculum library</strong> lists every grade and subject, with newer versions marked, for you to download. Downloaded subjects stay on this computer and work without the internet.</p>
+
+<h2>Lesson library templates</h2>
+<p>On the <strong>Lesson Library</strong> page, <strong>Download templates</strong> lets you tick grades and subjects (yours are ticked) and download one ZIP. Each subject's template starts a lesson library from the ATP, with its ATP and POA workbooks and a prompt. Add your textbook pages from the File converter, give both ZIPs to an AI chat with the prompt, and import the library it writes on Settings → Lesson libraries.</p>
+
+<h2>Imports never overwrite your work</h2>
+<ul>
+  <li>Every import shows a preview first. New rows are added; rows you already have are <strong>skipped</strong> unless you choose <strong>Merge</strong> (fill in only empty fields) or <strong>Overwrite</strong>.</li>
+  <li>Before an import is applied, the planner saves a copy of your whole planner (both years) in its data folder, named <em>Before-import</em> with the date and time. The newest ten are kept.</li>
+  <li>To go back, open <strong>Settings → Data on this computer</strong>, find the copy under <em>Backup files in this folder</em> and select <strong>Go back to this copy</strong>. The planner saves your current planner first. Single changes can still be undone in History / undo.</li>
+</ul>
+
+<!-- 13 -->
+<h1>13. Keeping your data safe</h1>
 <ul>
   <li>Everything is saved on your computer as you work. Nothing is sent to the internet. The planner only opens on the computer it runs on.</li>
   <li>Use your own computer account with a password or screen lock. Each teacher has their own planner.</li>
@@ -429,8 +466,8 @@ th { background: #eef3f7; }
   <li>Installing a newer version keeps your plans. On Windows, run the new <strong>WKS Staff Planner.exe</strong> and choose <strong>Install (update)</strong>.</li>
 </ul>
 
-<!-- 13 -->
-<h1>13. Questions and problems</h1>
+<!-- 14 -->
+<h1>14. Questions and problems</h1>
 <h3>Windows says "Windows protected your PC".</h3>
 <p>Choose <strong>More info</strong>, then <strong>Run anyway</strong>. This happens because the program is not signed with a paid certificate. If the school blocks unsigned programs, ask the IT team to allow <em>WKS Staff Planner.exe</em>.</p>
 <h3>"The installed planner is still open" when installing.</h3>
