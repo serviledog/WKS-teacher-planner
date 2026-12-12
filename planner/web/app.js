@@ -1283,7 +1283,7 @@ async function saveNavigation(form) {
 const themeKey = "teacher-planner-theme";
 const themeOptions = {
   look: ["Look", {school: "School timetable", flat: "Flat"}],
-  halves: ["Two half-hour lessons in one period", {side: "Side by side", stacked: "Stacked"}],
+  halves: ["Half-hour lessons", {side: "Side by side", stacked: "Stacked"}],
   mode: ["Appearance", {system: "Follow system", light: "Light", dark: "Dark"}],
   font: ["Font family", {default: "Default", sans: "System sans-serif", serif: "Serif", mono: "Monospace"}],
   size: ["Font size", {14: "14 px", 16: "16 px", 18: "18 px", 20: "20 px", 22: "22 px"}],
