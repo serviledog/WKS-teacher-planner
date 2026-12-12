@@ -119,9 +119,33 @@ function notify(message) {
   toastTimer = setTimeout(() => { toast.textContent = ""; }, long ? 8000 : 3900);
 }
 
+// Each page's part of the user guide (guide-pages.json is written by docs/user-guide/pages.py with the PDF).
+let guidePages = {};
+const GUIDE_SECTIONS = {
+  week: "My Week", daily: "Daily Planner", weekly: "Weekly Plan", timetable: "Setting up your timetable",
+  calendar: "Calendar", "report-year": "Year at a Glance", curriculum: "Annual Teaching Plan (ATP)",
+  assessments: "Programme of Assessment", "subject-planner": "Subject Planner: one class for the whole term",
+  library: "The Lesson Library page", checklist: "ATP Checklists: when each section was completed", start: "Quick start",
+  learners: "7. Learner information", reports: "8. Printing", data: "9. Import/Export and the import files",
+  "data/frameworks": "CAPS starter frameworks", admin: "Making a school pack", settings: "11. Settings", "settings/activities": "Subjects and classes",
+  "settings/educators": "Educators", "settings/weeks": "School weeks (Week A and B)", "settings/libraries": "Importing a library",
+  "settings/convert": "Converting documents", "settings/school": "Theme, look and sidebar", "settings/theme": "Theme, look and sidebar",
+  "settings/sidebar": "Theme, look and sidebar", "settings/pack": "Adding the school pack", "settings/admin": "Making a school pack",
+  "settings/backup": "Your data and backups", "settings/data": "Imports never overwrite your work", "settings/install": "Linux computers",
+  "settings/updates": "Updates", "settings/profile": "Adding the school pack",
+};
+
+function helpLink() {
+  const hash = location.hash.replace(/^#/, "");
+  const key = [hash.split("/").slice(0, 2).join("/"), hash.split("/")[0]].find(k => GUIDE_SECTIONS[k]) || "";
+  const page = guidePages[GUIDE_SECTIONS[key]];
+  return `<a class="button help-link" href="/User-guide.pdf${page ? "#page=" + page : ""}" target="_blank" rel="noopener"
+    title="Open the user guide at this page">${icon("book")}Help</a>`;
+}
+
 function title(heading, description, actions = "") {
   return `<header class="page-title no-print"><div><h1>${heading}</h1><p>${description}</p></div>
-    ${actions ? `<div class="actions">${actions}</div>` : ""}</header>`;
+    <div class="actions">${actions}${helpLink()}</div></header>`;
 }
 
 function button(label, action, settings = {}) {
@@ -2800,6 +2824,7 @@ async function start() {
   for (const marker of document.querySelectorAll("[data-icon]")) marker.innerHTML = icon(marker.dataset.icon);
   try {
     schoolInfo=await api("/api/workspace");if(!schoolInfo.teacher){welcome();return}
+    try { guidePages = await (await fetch("/guide-pages.json")).json(); } catch { guidePages = {}; }
     state = await api("/api/state");
     classes=Object.assign(Object.create(null),(await api("/api/register")).classes);
     ui.date = isSchoolYear(today()) ? today() : state.default_date;

@@ -101,6 +101,11 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   `build.sh --capture "<WKS Planner import files.zip>"` first retakes the screenshots in `images/`: it starts a scratch
   planner frozen at Tuesday 2 February 2027 (`run_fixed.py`), fills it with a made-up teacher, classes and learners
   (`demo.py`) and runs `capture.js`. Rebuild the PDF whenever a screen in the guide changes.
+- Help on every page (12 Dec): `build.sh` also runs `pages.py`, which writes `planner/web/guide-pages.json` (each h1/h2
+  heading → its PDF page). `title()` in app.js adds a Help button opening `/User-guide.pdf#page=N` for the page's
+  section (`GUIDE_SECTIONS`, keyed by the hash, e.g. `settings/pack`). A new page needs an entry there, and a guide
+  section if none fits. Screenshots are kept at 1280 px wide, JPEG quality 74. The cover crest is
+  `docs/user-guide/images/crest.png` (no longer in the app).
 
 ## Settings and Weekly Plan redesign (8 December 2026, branch `settings-redesign`)
 
@@ -204,7 +209,7 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   The badge replaces the app icon at the top of the sidebar and heads School-design printed timetables; it is in
   workspace backups (`school`). `seed['school']` / `seed['badge']` (version tag) are set from it at start.
 - App icon: `planner/web/app-icon.svg` is the source; `packaging/make-icons.sh` writes `app-icon.png`,
-  `wks-staff-planner.png` and `packaging/windows/planner.ico`. `crest.png` is no longer used by default.
+  `wks-staff-planner.png` and `packaging/windows/planner.ico`. `crest.png` was removed from the app on 12 Dec (only the guide cover uses a copy).
 - Linux taskbar: Chrome names an `--app` window from the address's host and path, and on Wayland as
   `chrome-<host>__<path>-<profile>`. `desktop.py` now opens `/open?key=…` (a stable path; `/open/<key>` still works),
   and `integration.refresh` writes the matching `StartupWMClass` (X11: `127.0.0.1__open`; Wayland:
