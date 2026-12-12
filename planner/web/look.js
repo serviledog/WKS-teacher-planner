@@ -16,7 +16,7 @@ const ttHours=n=>{const whole=Math.floor(n),half=n-whole>=.5;return (whole||!hal
 function ttTile(item,view,showTime,half){
  const time=showTime?`${item.start}–${item.end}`:'';
  if(item.kind==='lesson'){
-  const coloured=useColours(view.startsWith('class')?'class':view);
+  const coloured=useColours(view);
   const sub=[view==='teacher'?item.group:'',time].filter(Boolean).join(' · ');
   const who=view.startsWith('class')&&item.educators?.length?educatorLine(item.educators):'';
   return `<div class="tt-tile${half?' tt-half':''}${coloured?' tt-coloured':''}" data-colour="${coloured?safe(subjectColour(item.code)):''}" title="${safe(item.name+(who?' · '+who:''))}"><b>${safe(shortSubject(item))}</b>${who?`<small class="tt-educator">${safe(who)}</small>`:''}${sub?`<small>${safe(sub)}</small>`:''}</div>`}
