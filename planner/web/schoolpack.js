@@ -1,12 +1,13 @@
 // School pack: one ZIP from the school (timetable, ATPs, POAs, calendar, class lists, libraries, badge).
 // Teachers open it on Settings → School pack (or at first start); the school's administrator makes it on School admin.
-let schoolPack = null, packResults = null;
+let schoolPack = null, packResults = null, packChoices = {};
 const packTypeIcons = {timetable: "table", calendar: "calendar", atp: "book", poa: "tasks", classlist: "school", library: "book", badge: "school"};
 
 function packPage() {
   return title("School pack", "Add the files your school gave you in one ZIP: the school timetable, ATPs, POAs, the calendar, class lists and lesson libraries.")
-    + panel("Open the school pack", `<label class="field">School pack (.zip)<input class="input" type="file" id="pack-file" accept=".zip,application/zip"></label>
-      <p class="hint">Nothing is added until you preview it and choose Add. Everything you add can be undone in History.</p>
+    + panel("Open the school pack", `${schoolPack?.opened ? `<p>The school pack on this computer was opened on ${safe(schoolPack.opened)}. Its files are in the planner’s data folder, in “School pack”.</p>` : ""}
+      <label class="field">${schoolPack ? "Open a newer school pack" : "School pack (.zip)"}<input class="input" type="file" id="pack-file" accept=".zip,application/zip"></label>
+      <p class="hint">The whole pack is copied to this computer. Nothing in your planner changes until you preview the files and choose Add. Rows you already have are kept unless you choose otherwise, and a copy of your planner is saved first.</p>
       <div id="pack-area" aria-live="polite">${schoolPack ? packChooser() : ""}</div>`, "download");
 }
 
@@ -91,18 +92,22 @@ function showPackPreview(results) {
   packResults = results;
   const ready = results.filter(r => r.ok);
   box.innerHTML = `<h3>Preview</h3><ul class="pack-results">${results.map(r => `<li class="${r.ok ? "is-ready" : "is-kept"}">
-      <strong>${safe(r.title)}</strong><span>${safe(r.summary)}</span>${(r.warnings || []).map(w => `<small>${safe(w)}</small>`).join("")}</li>`).join("")}</ul>
+      <strong>${safe(r.title)}</strong><span>${safe(r.summary)}</span>${(r.warnings || []).map(w => `<small>${safe(w)}</small>`).join("")}
+      ${r.saved ? `<label class="field compact-field">Rows already in your planner<select class="input" data-pack-choice="${safe(r.path)}">${[
+        ["Skip", "Keep mine (skip them)"], ["Merge", "Keep mine and fill in empty fields"], ["Overwrite", "Replace mine with the school’s"]].map(([v, label]) =>
+        `<option value="${v}"${(r.choice || "Skip") === v ? " selected" : ""}>${label}</option>`).join("")}</select></label>` : ""}</li>`).join("")}</ul>
     ${ready.length ? `<div class="actions"><button type="button" class="button primary" data-pack="apply">Add ${ready.length} file${ready.length === 1 ? "" : "s"} to my planner</button></div>`
       : `<p class="hint">There is nothing new to add from the files you ticked.</p>`}`;
 }
 
-function showPackDone(results) {
+function showPackDone(results, backup) {
   const box = document.querySelector("#pack-preview");
   box.innerHTML = `<h3>Added</h3><ul class="pack-results">${results.map(r => `<li class="${r.ok ? "is-ready" : "is-kept"}"><strong>${safe(r.title)}</strong><span>${safe(r.summary)}</span></li>`).join("")}</ul>
-    <p class="hint">You can undo any of these in History.</p><div class="actions"><button type="button" class="button primary" data-pack="done">Done</button></div>`;
+    <p class="hint">You can undo any of these in History.${backup ? ` A copy of your planner from before this was saved as “${safe(backup)}” (Settings → Data on this computer).` : ""}</p><div class="actions"><button type="button" class="button primary" data-pack="done">Done</button></div>`;
 }
 
 async function startPack(result, educator) {
+  packChoices = {};
   schoolPack = {...result, educator: educator || "", showAll: false, ticked: null};
   if (!schoolPack.educator && schoolPack.educators?.length && state?.teacher) {
     const name = state.teacher.trim().toLowerCase();
@@ -114,13 +119,14 @@ async function startPack(result, educator) {
 async function loadPackPage() {
   showSettings("pack", packPage());
   const saved = sessionStorage.getItem("staff-pack");
-  if (saved && !schoolPack) {
-    sessionStorage.removeItem("staff-pack");
+  sessionStorage.removeItem("staff-pack");
+  if (saved || !schoolPack) {
     try {
-      const {id, educator} = JSON.parse(saved);
-      const result = await api("/api/change/pack-reopen", {id});
+      const {id, educator} = saved ? JSON.parse(saved) : {};
+      const result = await api("/api/change/pack-reopen", id ? {id} : {});
+      if (!result.id) return;
       await startPack(result, educator);
-      drawPack();
+      showSettings("pack", packPage());
     } catch (err) { notify(err.message); }
   }
 }
@@ -137,6 +143,9 @@ document.addEventListener("change", async event => {
     schoolPack.educator = target.value; schoolPack.ticked = null; drawPack();
   } else if (target.id === "pack-all" && schoolPack) {
     schoolPack.ticked = new Set(packTicked()); schoolPack.showAll = target.checked; drawPack();
+  } else if (target.dataset?.packChoice && schoolPack) {
+    packChoices[target.dataset.packChoice] = target.value;
+    document.querySelector('[data-pack="preview"]')?.click();
   } else if (target.dataset?.packItem && schoolPack) {
     schoolPack.ticked = new Set(packTicked());
     const box = document.querySelector("#pack-preview"); if (box) box.innerHTML = "";
@@ -153,11 +162,12 @@ document.addEventListener("click", async event => {
       const items = packTicked();
       if (!items.length) throw new Error("Tick at least one file.");
       box.innerHTML = '<p class="hint">Checking the files…</p>';
-      showPackPreview((await api("/api/change/pack-preview", {id: schoolPack.id, items, classes: packClasses()})).items);
+      showPackPreview((await api("/api/change/pack-preview", {id: schoolPack.id, items, classes: packClasses(), choices: packChoices})).items);
     } else if (choice.dataset.pack === "apply") {
       const receipts = Object.fromEntries(packResults.filter(r => r.ok).map(r => [r.path, r.receipt]));
       box.innerHTML = '<p class="hint">Adding the files…</p>';
-      showPackDone((await api("/api/change/pack-apply", {id: schoolPack.id, receipts, classes: packClasses()})).items);
+      const done = await api("/api/change/pack-apply", {id: schoolPack.id, receipts, classes: packClasses(), choices: packChoices});
+      showPackDone(done.items, done.safety_backup);
     } else if (choice.dataset.pack === "done") {
       schoolPack = null;
       location.reload();

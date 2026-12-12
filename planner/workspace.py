@@ -80,3 +80,19 @@ def restore(server,doc,name):
         branding.create(c);branding.restore(c,doc.get('school'))
     library_store.restore(doc.get('libraries',[]))
     return {'ok':True}
+KEEP_SAFETY=10
+def safety_backup(server,label='import'):
+    """A full copy of both years (and the imported libraries) taken just before an import is applied, so the teacher
+    can go back to it from Settings → Backups even after History has moved on. The newest ten are kept."""
+    with closing(connection(server)) as c:
+        try:
+            if not profile(c):return ''
+        except sqlite3.OperationalError:return ''  # no workspace yet
+        doc=pack(c)
+    folder=Path(server.store.path).parent
+    name=f'Before-{label}-'+datetime.now().strftime('%Y%m%d-%H%M%S-%f')+'.wks.json'
+    with open(folder/name,'x',encoding='utf-8') as f:json.dump(doc,f);f.flush();os.fsync(f.fileno())
+    for old in sorted(folder.glob(f'Before-{label}-*.wks.json'))[:-KEEP_SAFETY]:
+        try:old.unlink()
+        except OSError:pass
+    return name

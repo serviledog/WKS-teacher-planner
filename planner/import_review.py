@@ -36,7 +36,7 @@ class Review:
         self.context.append((number, dict(before), overwrite, merge, metadata))
         available = ['Skip', 'Merge', 'Overwrite'] if before else ['Skip', 'Add']
         merge_changes = bool(before and any(before.get(key, '') != merge.get(key, '') for key, _ in columns))
-        proposed = ('Merge' if merge_changes else 'Skip') if before else 'Add'
+        proposed = 'Skip' if before else 'Add'  # saved work is only changed when the teacher chooses Merge or Overwrite
         if self.decisions is None:
             selected = 'Overwrite' if before else 'Add'
         else:

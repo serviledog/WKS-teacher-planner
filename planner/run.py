@@ -29,6 +29,9 @@ from plan_io import MAX_UPLOAD_BYTES, lesson_template
 
 
 ROOT = Path(__file__).resolve().parent
+# Changes that bring in outside data: a full copy of the workspace is saved first (workspace.safety_backup).
+BACKUP_FIRST = {'pack-apply', 'library-import-apply', 'library-apply', 'library-fill-apply', 'library-add-apply',
+                'add-frameworks', 'school-setup', 'fill-educators'}
 STATIC = {
     '/': ('index.html', 'text/html; charset=utf-8'),
     '/Start-here.html': ('Start-here.html','text/html; charset=utf-8'),
@@ -84,6 +87,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.command == 'POST' and status == 200 and getattr(self.server, 'excel', None):
             self.server.excel.touch()  # Keep the readable Excel copies up to date.
         if isinstance(body, dict):
+            if status == 200 and getattr(self, 'safety', ''):
+                body = {**body, 'safety_backup': self.safety}
+            self.safety = ''
             body = json.dumps(body, ensure_ascii=False).encode('utf-8')
         self.send_response(status)
         self.send_header('Content-Type', content_type)
@@ -254,6 +260,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError('The change is empty or too large.')
             record = json.loads(self.rfile.read(length))
             if not isinstance(record,dict):raise ValueError('Invalid request.')
+            self.safety=''
+            if import_apply or route.removeprefix('/api/change/') in BACKUP_FIRST:
+                self.safety=workspace.safety_backup(self.server)
             if route=='/api/change/open-folder':
                 if record.get('excel') is True:
                     excel_folder.folder(self.server).mkdir(parents=True,exist_ok=True)
@@ -344,7 +353,7 @@ class Handler(BaseHTTPRequestHandler):
             if route=='/api/change/install-launcher':
                 self.reply(200,integration.install(ROOT));return
             if route in ('/api/change/check-workspace','/api/change/restore-workspace'):
-                doc=record.get('backup')
+                doc=data_admin.saved_backup(self.server,record.get('saved')) if isinstance(record.get('saved'),str) else record.get('backup')
                 if route.endswith('/check-workspace'):
                     self.reply(200,{'summary':workspace.validate(doc,self.server)})
                 else:

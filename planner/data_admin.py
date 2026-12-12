@@ -169,6 +169,16 @@ def delete_backup(server, name):
     return dict(deleted=name)
 
 
+def saved_backup(server, name):
+    """The workspace copy kept in the planner folder (for example from before an import)."""
+    path = next((p for p in _backups(server) if p.name == name), None)
+    if path is None:
+        raise ValueError('That backup file is no longer in the planner folder.')
+    if path.stat().st_size > 50_000_000:
+        raise ValueError('This backup is too large to restore here.')
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
 def reset(server, value):
     """Return the planner to first use, for both school years."""
     if value.get('confirm') != 'DELETE':

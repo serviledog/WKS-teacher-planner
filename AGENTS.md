@@ -290,3 +290,17 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   libraries through `library_store.review/install`; the timetable file through `school-timetable` (own timetable unchanged).
 - Make a school pack (`#settings/admin`, also the hidden "School admin" sidebar tab): ticks for what this planner holds
   plus uploaded files; `pack-make` returns the zip. Grades 1-9 only, like the timetable file.
+- Opening a pack copies all of it into `<data folder>/School pack/` and remembers it (`school-packs/current.json`);
+  `pack-reopen` without an id gives that pack. Rows the teacher already has (with other details) are Skip unless the
+  teacher picks Merge or Overwrite for that file on the preview (`choices` {path: action}).
+- Profile → "You on the school timetable": choose your name; "Set up my classes and timetable" (`school-setup`, only
+  with no classes yet) or "Choose my files from the school pack" (opens `#settings/pack` for that educator).
+
+## Imports never overwrite by default; a copy first (12 December 2026)
+
+- `import_review.Review`: a saved row that differs is suggested as Skip (was Merge); Merge/Overwrite only when chosen.
+- `workspace.safety_backup`: before an import is applied (`/api/import/*/apply` and `run.BACKUP_FIRST` routes such as
+  pack-apply, library-import-apply, library-fill-apply, library-add-apply, add-frameworks, school-setup), both years
+  and the libraries are saved as `Before-import-<time>.wks.json` in the data folder (newest 10 kept); the reply carries
+  `safety_backup` and the toast says so. Settings → Data on this computer lists the copies with "Go back to this copy"
+  (`restore-workspace` {saved: name}, which itself saves a Before-restore copy).

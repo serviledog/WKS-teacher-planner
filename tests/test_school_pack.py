@@ -151,6 +151,39 @@ class SchoolPack(unittest.TestCase):
         stale = school_pack.apply(self.server, self.store, {'id': opened['id'], 'receipts': receipts, 'classes': ['6A', '7A']})
         self.assertFalse(any(r['ok'] for r in stale['items']))
 
+    def test_saved_rows_are_skipped_unless_the_teacher_chooses(self):
+        self.store.change('add-class', {'name': '7A', 'teaches': ['MAT']})
+        opened = school_pack.open_pack(self.server, self.pack())
+        self.assertEqual(school_pack.current(self.server)['id'], opened['id'])
+        extracted = Path(self.store.path).parent / 'School pack'
+        self.assertTrue((extracted / 'ATP' / 'Grade 7 Maths ATP.xlsx').is_file())
+        record = {'id': opened['id'], 'items': ['ATP/Grade 7 Maths ATP.xlsx']}
+        first = school_pack.preview(self.server, self.store, record)['items'][0]
+        school_pack.apply(self.server, self.store, {'id': opened['id'], 'receipts': {first['path']: first['receipt']}})
+        topic = next(t for t in self.store.snapshot().data['topics'].values() if t.get('pacing'))
+        self.store.change('topics', {**{k: str(v) if isinstance(v, int) else v for k, v in topic.items()}, 'pacing': ''})
+        again = school_pack.preview(self.server, self.store, record)['items'][0]
+        self.assertEqual((again['saved'], again['choice'], again['ok']), (1, 'Skip', False))
+        merge = school_pack.preview(self.server, self.store, {**record, 'choices': {first['path']: 'Merge'}})['items'][0]
+        self.assertTrue(merge['ok'])
+        school_pack.apply(self.server, self.store, {'id': opened['id'], 'choices': {first['path']: 'Merge'},
+                                                    'receipts': {first['path']: merge['receipt']}})
+        self.assertEqual(self.store.snapshot().data['topics'][topic['id']]['pacing'], topic['pacing'])
+
+    def test_a_copy_is_saved_before_an_import(self):
+        import workspace
+        self.assertEqual(workspace.safety_backup(self.server), '')  # nothing to keep before setup
+        with closing(self.store.connect()) as conn, conn:
+            conn.execute('CREATE TABLE IF NOT EXISTS staff (id INTEGER PRIMARY KEY, name TEXT)')
+            conn.execute("INSERT OR REPLACE INTO staff VALUES (1, 'Ms A Example')")
+            import branding
+            branding.create(conn)
+        names = [workspace.safety_backup(self.server) for _ in range(workspace.KEEP_SAFETY + 2)]
+        kept = sorted(p.name for p in Path(self.store.path).parent.glob('Before-import-*.wks.json'))
+        self.assertEqual(kept, names[2:])
+        doc = json.loads((Path(self.store.path).parent / names[-1]).read_text())
+        self.assertEqual(doc['teacher'], 'Ms A Example')
+
     def test_making_a_pack_from_this_planner(self):
         self.store.change('school-timetable', {'file': made_up_school()})
         made = school_pack.make(self.server, self.store, self.store.snapshot(),

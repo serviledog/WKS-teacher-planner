@@ -106,14 +106,17 @@ async function api(path, body) {
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "The local server returned an error.");
+  if (data && data.safety_backup) safetyNote = true;
   return data;
 }
 
+let safetyNote = false;
 function notify(message) {
   clearTimeout(toastTimer);
   const toast = document.querySelector("#toast");
-  toast.textContent = message;
-  toastTimer = setTimeout(() => { toast.textContent = ""; }, 3900);
+  toast.textContent = safetyNote ? `${message} A copy of your planner from before this was saved (Settings → Data on this computer).` : message;
+  const long = safetyNote; safetyNote = false;
+  toastTimer = setTimeout(() => { toast.textContent = ""; }, long ? 8000 : 3900);
 }
 
 function title(heading, description, actions = "") {

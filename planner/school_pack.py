@@ -56,6 +56,10 @@ CODE = re.compile(r'^(?:G(R|1[0-2]|[1-9])|(R|1[0-2]|[1-9])([A-Z]{1,3}))-([A-Z][A
 
 # ---- where packs are kept -----------------------------------------------------------------------------------
 
+CURRENT = 'current.json'
+EXTRACTED = 'School pack'
+
+
 def folder(server):
     return Path(server.store.path).resolve().parent / 'school-packs'
 
@@ -115,11 +119,45 @@ def open_pack(server, raw):
         temporary = target.with_suffix('.tmp')
         temporary.write_bytes(raw)
         temporary.replace(target)
-    return {'id': pack_id, **describe(archive)}
+    found = describe(archive)
+    _extract(server, archive)
+    (place / CURRENT).write_text(json.dumps({'id': pack_id, 'opened': datetime.now().strftime('%Y-%m-%d %H:%M'),
+                                             'title': found.get('title', '')}), encoding='utf-8')
+    return {'id': pack_id, **found}
 
 
-def reopen(server, pack_id):
-    return {'id': pack_id, **describe(read_pack(server, pack_id))}
+def _extract(server, archive):
+    """Copy every file of the pack into the data folder's "School pack" folder, so it is all on this computer.
+    The planner's own data is only changed through the preview on Settings → Add from a school pack."""
+    target = Path(server.store.path).resolve().parent / EXTRACTED
+    if target.is_dir():
+        for path in sorted(target.rglob('*'), reverse=True):
+            path.unlink() if path.is_file() else path.rmdir()
+    for info in _files(archive):
+        name = info.filename.replace('\\', '/')
+        path = target.joinpath(*[_safe_name(part, 'file') for part in name.split('/')])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(archive.read(info))
+
+
+def current(server):
+    try:
+        found = json.loads((folder(server) / CURRENT).read_text(encoding='utf-8'))
+        _path(server, found.get('id'))
+        return found
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def reopen(server, pack_id=None):
+    if pack_id is None:
+        saved = current(server)
+        if not saved:
+            return {'id': ''}
+        pack_id = saved['id']
+    saved = current(server) or {}
+    opened = saved.get('opened', '') if saved.get('id') == pack_id else ''
+    return {'id': pack_id, 'opened': opened, **describe(read_pack(server, pack_id))}
 
 
 def read_pack(server, pack_id):
@@ -553,7 +591,7 @@ def _receipt(*parts):
     return hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()
 
 
-def preview_one(server, store, path, data, item, only=None, registers=None):
+def preview_one(server, store, path, data, item, only=None, registers=None, choice='Skip'):
     """registers: class lists as they will be after the files before this one (preview of several files)."""
     kind = item['type']
     result = {'path': path, 'type': kind, 'title': item['title'], 'ok': False, 'summary': '', 'receipt': '',
@@ -565,12 +603,16 @@ def preview_one(server, store, path, data, item, only=None, registers=None):
                 result['summary'] = found['errors'][0]
                 return result
             adds = sum(r['default'] == 'Add' for r in found['changes'])
-            merges = sum(r['default'] == 'Merge' for r in found['changes'])
-            kept = sum(r['default'] == 'Skip' for r in found['changes']) + found['unchanged']
-            parts = [f'{adds} new' if adds else '', f'{merges} to merge with saved rows' if merges else '',
+            saved = sum(r['default'] != 'Add' and r['choices'] != ['Skip'] for r in found['changes'])
+            kept = len(found['changes']) - adds - saved + found['unchanged']
+            choice = choice if choice in ('Merge', 'Overwrite') else 'Skip'
+            parts = [f'{adds} new' if adds else '',
+                     f"{saved} already in your planner with other details: "
+                     + {'Skip': 'kept as they are', 'Merge': 'empty fields filled in', 'Overwrite': 'replaced with the school’s'}[choice]
+                     if saved else '',
                      f'{kept} already saved' if kept else '']
-            result.update(ok=bool(adds or merges), receipt=found['receipt'],
-                          summary=', '.join(p for p in parts if p) or 'Nothing to add.')
+            result.update(ok=bool(adds or saved and choice != 'Skip'), receipt=found['receipt'], saved=saved, choice=choice,
+                          summary=', '.join(p for p in parts if p) + '.' if any(parts) else 'Nothing to add.')
         elif kind == 'classlist':
             groups = _class_groups(data, path, item, only)
             if not groups:
@@ -627,8 +669,17 @@ def preview(server, store, record):
     only = _only(record)
     with closing(store.connect()) as conn:
         registers = _registers(conn)
-    return {'items': [preview_one(server, store, path, data, item, only, registers)
+    choices = _choices(record)
+    return {'items': [preview_one(server, store, path, data, item, only, registers, choices.get(path))
                       for path, data, item in _chosen(archive, record.get('items'))]}
+
+
+def _choices(record):
+    """What to do with rows the teacher already has, per file: Skip (the default), Merge or Overwrite."""
+    choices = record.get('choices') or {}
+    if not isinstance(choices, dict) or len(choices) > MAX_FILES:
+        raise ValueError('Preview the school pack again.')
+    return {k: v for k, v in choices.items() if isinstance(k, str) and v in ('Skip', 'Merge', 'Overwrite')}
 
 
 def _only(record):
@@ -647,19 +698,21 @@ def apply(server, store, record):
     receipts = record.get('receipts')
     if not isinstance(receipts, dict):
         raise ValueError('Preview the school pack before adding it.')
-    done, only = [], _only(record)
+    done, only, choices = [], _only(record), _choices(record)
     for path, data, item in _chosen(archive, list(receipts)):
         result = {'path': path, 'title': item['title'], 'type': item['type'], 'ok': False, 'summary': ''}
         try:
-            check = preview_one(server, store, path, data, item, only)
+            check = preview_one(server, store, path, data, item, only, None, choices.get(path))
             if not check['ok'] or check['receipt'] != receipts[path]:
                 raise ValueError(check['summary'] if not check['ok'] else 'This file or your planner changed. Preview again.')
             kind = item['type']
             if kind in DATASET:
                 found = import_dataset(store, DATASET[kind], data)
-                decisions = {str(r['row']): r['default'] for r in found['changes']}
+                choice = check['choice']
+                decisions = {str(r['row']): r['default'] if r['default'] == 'Add' or choice not in r['choices'] else choice
+                             for r in found['changes']}
                 done_rows = import_dataset(store, DATASET[kind], data, found['receipt'], decisions)
-                result['summary'] = f"Added or merged {done_rows['applied']} rows."
+                result['summary'] = f"{done_rows['applied']} rows added or changed."
             elif kind == 'classlist':
                 groups = _class_groups(data, path, item, only)
                 done_groups = []

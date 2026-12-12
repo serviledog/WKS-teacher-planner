@@ -132,6 +132,46 @@ app.addEventListener("click", event => {
   if (event.target.id === "remove-badge") saveSchool(event.target.closest("form"), true);
 });
 
+// Pick your name from the school timetable: your classes, subjects and timetables are set up from it, and the school
+// pack shows your files.
+function profileSchool() {
+  const file = state.school_timetable;
+  if (!file?.educators?.length) return "";
+  const me = file.educators.find(e => e.name.trim().toLowerCase() === String(state.teacher || "").trim().toLowerCase());
+  return panel("You on the school timetable", `<label class="field">Choose your name<select class="input" id="profile-educator"><option value="">Choose…</option>${file.educators.map(e =>
+      `<option value="${safe(e.code)}" data-name="${safe(e.name)}"${e === me ? " selected" : ""}>${safe(e.name)}${e.classes.length ? ` (${safe(e.classes.join(", "))})` : ""}</option>`).join("")}</select></label>
+    <div class="actions">${state.classes.length ? "" : `<button type="button" class="button primary" data-profile-school="setup">Set up my classes and timetable</button>`}
+      <button type="button" class="button" data-profile-school="pack">Choose my files from the school pack</button></div>
+    <p class="hint">${state.classes.length ? "Your classes are already set up, so your timetable is not changed. The school pack shows the files for your classes." :
+      "Adds your classes in Grades 1 to 9 with their subjects, names each subject's educator and fills in the class timetables and your own timetable. A copy of your planner is saved first."}</p>`, "users");
+}
+
+document.addEventListener("change", event => {
+  if (event.target.id !== "profile-educator") return;
+  const option = event.target.selectedOptions[0], field = document.querySelector('#staffProfile [name="teacher"]');
+  if (option?.dataset.name && field) { field.value = option.dataset.name; notify("Choose Save to use this name on your plans."); }
+});
+
+document.addEventListener("click", async event => {
+  const button = event.target.closest("[data-profile-school]");
+  if (!button) return;
+  const educator = document.querySelector("#profile-educator")?.value;
+  if (!educator) { notify("Choose your name first."); return; }
+  if (button.dataset.profileSchool === "pack") {
+    sessionStorage.setItem("staff-pack", JSON.stringify({educator}));
+    schoolPack = null;
+    location.hash = "#settings/pack";
+    return;
+  }
+  button.disabled = true;
+  try {
+    const result = await api("/api/change/school-setup", {educator});
+    state = await api("/api/state");
+    location.hash = "#timetable";
+    notify(`Set up ${result.classes.length} class${result.classes.length === 1 ? "" : "es"} from the school timetable.`);
+  } catch (error) { notify(error.message); } finally { button.disabled = false; }
+});
+
 function profilePage() {
   const links = [["settings/activities", "Subjects and classes", "What you teach in each class"], ["timetable", "Timetable", "Your lessons in Week A and Week B"],
     ["settings/weeks", "School weeks", "Week A and Week B for each term"], ["learners", "Learner information", "Your class registers"]];
@@ -141,7 +181,7 @@ function profilePage() {
       <div class="actions"><button class="button primary">Save</button></div></form>`)}
       <section><h2 class="settings-group-title">Your teaching</h2><div class="panel settings-list">${links.map(([url, name, info]) =>
         `<a href="#${url}"><span><strong>${name}</strong><small>${info}</small></span>${icon("right")}</a>`).join("")}</div>
-      <h2 class="settings-group-title">From your school</h2><div class="panel settings-list"><a href="#settings/pack"><span><strong>Add from a school pack</strong>
+      <h2 class="settings-group-title">From your school</h2>${profileSchool()}<div class="panel settings-list"><a href="#settings/pack"><span><strong>Add from a school pack</strong>
         <small>The timetable, ATPs, POAs, calendar, class lists and libraries your school gave you in one ZIP</small></span>${icon("right")}</a></div></section></div>`;
 }
 
