@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import lesson_library, library_browser, library_store, converter, data_admin, lesson_fill, timetable_change, checklist, weeks_change
-import catalogue, workspace, secrets, hmac, time, threading, integration, updates, branding, excel_folder, school_pack
+import catalogue, curriculum, school, workspace, secrets, hmac, time, threading, integration, updates, branding, excel_folder, school_pack
 from version import VERSION
 from http.cookies import SimpleCookie, CookieError
 import os
@@ -215,7 +215,11 @@ class Handler(BaseHTTPRequestHandler):
                 data, filename = lesson_template(self.active_store().snapshot(), day)
                 self.reply(200, data, XLSX_MIME, attachment=filename)
             elif url.path == '/api/frameworks/offer':
-                self.reply(200, framework_import.offer(self.active_store().snapshot(), query.get('group', [''])[0]))
+                group = query.get('group', [''])[0]
+                fetched = curriculum.ensure(school.grade_of(group)) if school.grade_of(group) else []
+                self.reply(200, {**framework_import.offer(self.active_store().snapshot(), group), 'downloaded': fetched})
+            elif url.path == '/api/curriculum':
+                self.reply(200, curriculum.offer())
             elif url.path == '/exports/atp-frameworks.zip':
                 data, filename = frameworks.atp_versions_zip()
                 self.reply(200, data, 'application/zip', attachment=filename)
@@ -293,6 +297,8 @@ class Handler(BaseHTTPRequestHandler):
                 store=self.active_store()
                 from datetime import date as _date
                 self.reply(200,school_pack.make(self.server,store,store.snapshot(),record,_date.today().isoformat()));return
+            if route=='/api/change/curriculum-download':
+                self.reply(200,curriculum.download(record.get('ids')));return
             if route=='/api/change/library-import-preview':
                 self.reply(200,library_store.review(library_store.read_upload(record),[self.server.previous.snapshot(),self.server.store.snapshot()]));return
             if route=='/api/change/library-import-apply':
@@ -461,6 +467,7 @@ def main():
     options.db.parent.mkdir(parents=True, exist_ok=True)
     library_store.configure(options.db.parent)
     converter.configure(options.db.parent)
+    curriculum.configure(options.db.parent)
     seed = json.loads((ROOT / 'seed.json').read_text(encoding='utf-8'))
     store = Store(options.db, seed)
     store.initialize()

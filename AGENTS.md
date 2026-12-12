@@ -304,3 +304,18 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   and the libraries are saved as `Before-import-<time>.wks.json` in the data folder (newest 10 kept); the reply carries
   `safety_backup` and the toast says so. Settings → Data on this computer lists the copies with "Go back to this copy"
   (`restore-workspace` {saved: name}, which itself saves a Before-restore copy).
+
+## Curriculum library (12 December 2026)
+
+- CAPS ATP and POA units live in the separate public repository `version.CURRICULUM` (serviledog/WKS-planner-curriculum):
+  `index.json` (id, grade, phase, subject, codes, revision, sha256 per unit) and `units/<grade>-<subject>.json` in the
+  `frameworks/caps.json` unit shape plus `revision`; `tools/build_index.py` there rebuilds the index. Grades 10-12 are
+  in it too but the planner offers only the phases in `frameworks.PHASES`.
+- `planner/curriculum.py` reads `https://raw.githubusercontent.com/<CURRICULUM>/main/`, checks each unit's SHA-256 and
+  keeps units in `<data folder>/curriculum/units/` (the index in `curriculum/index.json` for offline use).
+  `frameworks.data()` uses downloaded units over the bundled `caps.json` (same or higher revision). The bundled file
+  stays until the library is public and checked; then it can go (tests use `frameworks.unit`, so give them a fixture).
+- Opening a class's framework offer (`/api/frameworks/offer`) first downloads that grade's missing units
+  (`curriculum.ensure`; index at most hourly, no retry for ten minutes after a failure). Import/Export → CAPS starter
+  frameworks → Curriculum library lists every unit (`GET /api/curriculum`) for download or newer revisions
+  (`/api/change/curriculum-download` {ids}).

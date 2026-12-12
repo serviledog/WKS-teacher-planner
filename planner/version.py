@@ -3,3 +3,5 @@ release with the "Publish a release" workflow; the release is named v<VERSION>."
 VERSION = '2026.12.11.3'
 # Releases are published on this repository's Releases page, which the planner reads without signing in.
 REPOSITORY = 'serviledog/WKS-teacher-planner'
+# CAPS ATP and POA units are downloaded from this public repository (planner/curriculum.py).
+CURRICULUM = 'serviledog/WKS-planner-curriculum'

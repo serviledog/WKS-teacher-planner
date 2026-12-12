@@ -2487,6 +2487,10 @@ function frameworkPanel() {
         <label for="framework-class">Add every subject’s frameworks to a class</label>
         <select class="input compact" id="framework-class" name="group">${options(state.classes, state.classes[0])}</select>
         <button class="button primary">Choose subjects</button></form>` : ""}
+      <div class="curriculum-library"><h3>Curriculum library</h3>
+        <p>New and corrected ATPs and POAs are published online. Adding a class downloads its grade’s subjects by itself; here you can download any grade or get newer versions.</p>
+        <div class="actions"><button type="button" class="button" data-curriculum="check">Check the curriculum library</button></div>
+        <div id="curriculum-list" aria-live="polite"></div></div>
       <div class="dataset-help">
         <p>Adding a class under Settings → Subjects and classes also offers its frameworks. To import a single workbook instead, add the class first: codes such as G7-MAT are given to your Grade 7 classes, and you preview every row before anything is saved.</p>
         <p>These are starting points. Check them against the ATP, then add your own resources, dates and marks. The About this framework tab in each workbook lists the sources and anything the ATP did not make clear.</p>
@@ -2500,6 +2504,46 @@ const ATP_VERSIONS = [
   ["atp-structure", "Structure only", "Terms, strands (modules) and topics in teaching order, with pacing and teaching time. The content columns are left empty."],
   ["atp", "Full ATP", "The starter ATP with content, prerequisites, resources and informal assessment."],
 ];
+
+function curriculumList(units) {
+  const phases = {FP: "Foundation Phase", IP: "Intermediate Phase", SP: "Senior Phase", FET: "Further Education and Training"};
+  const wanted = units.filter(u => u.phase !== "FET");
+  const label = {new: "", update: " · newer version", installed: " · downloaded"};
+  return `<form id="curriculum-form">${[...new Set(wanted.map(u => u.grade))].map(grade => {
+      const items = wanted.filter(u => u.grade === grade);
+      return `<fieldset class="pack-group"><legend>Grade ${grade} · ${phases[items[0].phase] || ""}</legend>${items.map(u =>
+        `<label class="check-field"><input type="checkbox" name="unit" value="${safe(u.id)}"${u.status === "update" ? " checked" : ""}${u.status === "installed" ? " disabled" : ""}>
+          ${safe(u.subject)}<small>${label[u.status]}</small></label>`).join("")}</fieldset>`;
+    }).join("")}<div class="actions"><button class="button primary">Download ticked subjects</button></div></form>`;
+}
+
+document.addEventListener("click", async event => {
+  const check = event.target.closest('[data-curriculum="check"]');
+  if (!check) return;
+  const box = document.querySelector("#curriculum-list");
+  check.disabled = true;
+  box.innerHTML = '<p class="hint">Checking…</p>';
+  try { box.innerHTML = curriculumList((await api("/api/curriculum")).units); }
+  catch (error) { box.innerHTML = `<p class="form-error" role="alert">${safe(error.message)}</p>`; }
+  finally { check.disabled = false; }
+});
+
+document.addEventListener("submit", async event => {
+  if (event.target.id !== "curriculum-form") return;
+  event.preventDefault();
+  const ids = [...event.target.querySelectorAll('[name="unit"]:checked')].map(box => box.value);
+  if (!ids.length) { notify("Tick the subjects to download."); return; }
+  const button = event.target.querySelector("button.primary");
+  button.disabled = true;
+  try {
+    const result = await api("/api/change/curriculum-download", {ids});
+    state = await api("/api/state");
+    document.querySelector("#curriculum-list").innerHTML = curriculumList((await api("/api/curriculum")).units);
+    const choice = document.querySelector("#framework-choice");
+    if (choice) choice.innerHTML = frameworkOptions(choice.value);
+    notify(`Downloaded ${result.downloaded.length} subject${result.downloaded.length === 1 ? "" : "s"}.`);
+  } catch (error) { notify(error.message); button.disabled = false; }
+});
 
 function frameworkOptions(chosen = "") {
   const phases = {FP: "Foundation Phase", IP: "Intermediate Phase", SP: "Senior Phase"};

@@ -47,7 +47,16 @@ UNIT_NOTES = {
 
 @lru_cache(maxsize=1)
 def data():
-    return json.loads(DATA.read_text(encoding='utf-8'))
+    """The frameworks this planner can offer: units downloaded from the curriculum library (curriculum.py), and the
+    ones that came with the planner where nothing newer was downloaded. Only the phases the planner supports."""
+    import curriculum
+    base = json.loads(DATA.read_text(encoding='utf-8')) if DATA.is_file() else {'title': 'CAPS frameworks', 'units': []}
+    units = {unit['id']: unit for unit in base['units'] if unit.get('phase') in PHASES}
+    for unit in curriculum.installed().values():
+        if unit.get('phase') in PHASES and unit.get('revision', 1) >= units.get(unit['id'], {}).get('revision', 1):
+            units[unit['id']] = unit
+    order = lambda unit: (int(unit['grade']), unit['id'])
+    return {**base, 'units': sorted(units.values(), key=order)}
 
 
 def catalogue():
