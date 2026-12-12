@@ -125,5 +125,24 @@ class SchoolTimetableFile(unittest.TestCase):
         self.assertEqual(mine, [('7A-FAL', '7A/6A')])
 
 
+    def test_timetable_import_refuses_codes_this_planner_does_not_have(self):
+        import dataset_io
+        from excel import DETAIL, HEADER, Sheet, workbook_bytes
+        self.store.change('school-timetable', {'file': made_up_school()})
+        self.store.change('school-setup', {'educator': 'AAA'})
+        before = self.store.snapshot().timetable
+        sheet = Sheet('Timetable Slots', [12] * 7)
+        for col, label in enumerate(['Week', 'Day', 'Slot', 'Bell time', 'Fixed activity', 'Class activity code',
+                                     'Other activity code'], 1):
+            sheet.put(4, col, label, HEADER)
+        for col, value in enumerate(['A', 'Monday', '1', '', '', 'SP-MAT', ''], 1):
+            sheet.put(5, col, value, DETAIL)
+        blob = workbook_bytes([sheet])
+        seen = dataset_io.import_dataset(self.store, 'timetable', blob)
+        self.assertIn('SP-MAT', seen['errors'][0])
+        with self.assertRaises(ValueError):
+            dataset_io.import_dataset(self.store, 'timetable', blob, seen['receipt'], {'5': 'Overwrite'})
+        self.assertEqual(self.store.snapshot().timetable, before)
+
 if __name__ == '__main__':
     unittest.main()

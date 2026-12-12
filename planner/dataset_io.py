@@ -223,6 +223,7 @@ def timetable_changes(planner, rows, review):
     seen = {}
     errors = []
     columns = (('class_code', 'Class activity'), ('other_code', 'Other activity'))
+    unknown = {}
     for number, row in rows.items():
         if not any(row[key] != '' for key in ('class_code', 'other_code')):
             continue
@@ -249,6 +250,10 @@ def timetable_changes(planner, rows, review):
                 if not row[key]:
                     continue
                 code = row[key].upper()
+                if row[key].casefold() != CLEAR and code not in planner.subjects:
+                    # Unknown codes would quietly empty the period, so they are refused.
+                    unknown.setdefault(code, number)
+                    continue
                 incoming[key] = '' if row[key].casefold() == CLEAR else code
             overwrite = {**block, **{key: value or None for key, value in incoming.items()}}
             merge = {**block, **supplied_values(block, incoming, 'Merge')}
@@ -257,6 +262,11 @@ def timetable_changes(planner, rows, review):
                 block.update(merge if action == 'Merge' else overwrite)
         except ValueError as exc:
             errors.append(f'Row {number}: {exc}')
+    if unknown:
+        codes = sorted(unknown, key=unknown.get)
+        errors.append(f'Row {unknown[codes[0]]}: this planner has no subject with the code{"s" if len(codes) > 1 else ""} '
+                      f'{", ".join(codes[:12])}{" …" if len(codes) > 12 else ""}. Use the codes on the Activity Reference tab '
+                      'of a timetable workbook exported from this planner, or add the subjects first.')
     records = []
     if schedule != planner.timetable['schedule'] and not errors:
         try:
