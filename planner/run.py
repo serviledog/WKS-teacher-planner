@@ -22,7 +22,7 @@ import webbrowser
 
 from planner import Store
 from dataset_io import DATASETS, data_catalog, dataset_workbook, import_dataset
-import frameworks, framework_import
+import frameworks, framework_import, library_templates
 from excel import XLSX_MIME, timetable_workbook, weekly_workbook, term_weekly_workbook, range_weekly_workbook
 from forms import timetable_headers, weekly_form
 from plan_io import MAX_UPLOAD_BYTES, lesson_template
@@ -177,6 +177,9 @@ class Handler(BaseHTTPRequestHandler):
                              for kind in ('atp', 'assessments')}
                 data = converter.download(query.get('id', []), converter.subject(planner, code), templates)
                 self.reply(200, data, 'application/zip', attachment='For an AI chat.zip')
+            elif url.path == '/exports/library-templates.zip':
+                self.reply(200, library_templates.download(query.get('id', [])), 'application/zip',
+                           attachment='Lesson library templates.zip')
             elif url.path == '/api/libraries':
                 self.reply(200,{'libraries':library_store.listing(),'folder':library_store.resource_folder()})
             elif url.path == '/library/source':

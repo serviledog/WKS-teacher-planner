@@ -52,3 +52,18 @@ class CurriculumLibrary(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class LibraryTemplates(unittest.TestCase):
+    def test_template_follows_the_atp(self):
+        import io, zipfile, library_templates
+        unit = frameworks.unit('7-MAT')
+        doc = library_templates.skeleton(unit)
+        self.assertEqual((doc['subject_template'], doc['grade'], doc['lessons']), ('MAT', '7', []))
+        self.assertEqual([m['title'] for m in doc['modules']], [t['title'][:140] for t in sorted(unit['topics'], key=lambda t: t['term'])])
+        self.assertTrue(all(r['module_id'] in {m['id'] for m in doc['modules']} for r in doc['requirements']))
+        names = zipfile.ZipFile(io.BytesIO(library_templates.download(['7-MAT']))).namelist()
+        self.assertIn('Lesson library templates/Grade 7 Mathematics/Lesson library template.json', names)
+        self.assertIn('Lesson library templates/Library checker/check_library.py', names)
+        with self.assertRaises(ValueError):
+            library_templates.download([])

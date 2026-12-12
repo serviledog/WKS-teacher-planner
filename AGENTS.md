@@ -319,3 +319,7 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   (`curriculum.ensure`; index at most hourly, no retry for ten minutes after a failure). Import/Export → CAPS starter
   frameworks → Curriculum library lists every unit (`GET /api/curriculum`) for download or newer revisions
   (`/api/change/curriculum-download` {ids}).
+- Lesson library templates (`planner/library_templates.py`; Lesson Library → "Download templates", `/exports/library-templates.zip?id=7-MAT&id=…`):
+  per subject a library skeleton made from the ATP unit (a module and section per topic, a requirement per topic with its
+  content and ATP pages, no lessons; not importable until lessons are added), the ATP and POA workbooks and a prompt;
+  plus the format rules, example and checker. Built from the curriculum units, so a corrected unit updates its template.
