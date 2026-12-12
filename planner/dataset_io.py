@@ -347,7 +347,10 @@ def prepare_records(planner, spec, rows, file_id, review):
                     review.skip(number, changes.get('title', 'Repeated entry'),
                                 'Several saved records match. Enter the intended Record ID in Excel to update one.', matches)
                     continue
-                key = key or (matches[0] if matches else uuid5(NAMESPACE_URL, f'{file_id}:{number}').hex)
+                # A Record ID from another planner (a re-import after starting again) is kept, so lesson plans
+                # and assessments exported with it still find their topic.
+                kept = id_from_sheet if re.fullmatch(r'[0-9a-f]{32}', id_from_sheet or '') else None
+                key = key or (matches[0] if matches else kept or uuid5(NAMESPACE_URL, f'{file_id}:{number}').hex)
                 before = planner.data[collection].get(key)
             else:
                 key = changes.get('code' if collection == 'activities' else 'id', '').upper()
@@ -363,7 +366,8 @@ def prepare_records(planner, spec, rows, file_id, review):
                 old = planner.topic_details(before)
             if before and collection == 'events':
                 old = planner.event_details(before)
-            values = {key: str(value) if value is not None else '' for key, value in old.items()}
+            values = {key: value if key == 'educators' else str(value) if value is not None else ''
+                      for key, value in old.items()}
             if collection == 'assessments':
                 if old:
                     old = {'planning': 'Assessment only', 'lesson': '', **old}
@@ -412,7 +416,7 @@ def prepare_records(planner, spec, rows, file_id, review):
     if collection == 'activities' and records and not errors:
         try:
             overrides = {record['code']: record for _, _, record in records}
-            planner.validate_timetable(planner.timetable['schedule'], {**planner.data['activities'], **overrides})
+            planner.validate_timetable(None, {**planner.data['activities'], **overrides})
         except ValueError as exc:
             errors.append(f'Activities: {exc}')
     return records, errors

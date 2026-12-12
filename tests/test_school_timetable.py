@@ -144,5 +144,43 @@ class SchoolTimetableFile(unittest.TestCase):
             dataset_io.import_dataset(self.store, 'timetable', blob, seen['receipt'], {'5': 'Overwrite'})
         self.assertEqual(self.store.snapshot().timetable, before)
 
+    def sheet(self, kind, values):
+        import dataset_io
+        from excel import DETAIL, HEADER, Sheet, workbook_bytes
+        spec = dataset_io.get_dataset(kind)
+        headings = [label for _, label in spec.columns]
+        rows = [[values.get(label, '') for label in headings]]
+        sheet = Sheet(spec.sheet, [12] * len(headings))
+        for col, label in enumerate(headings, 1):
+            sheet.put(4, col, label, HEADER)
+        for r, values in enumerate(rows, 5):
+            for col, value in enumerate(values, 1):
+                sheet.put(r, col, value, DETAIL)
+        return workbook_bytes([sheet])
+
+    def test_subjects_with_educators_can_be_updated_from_excel(self):
+        import dataset_io
+        self.store.change('school-timetable', {'file': made_up_school()})
+        self.store.change('school-setup', {'educator': 'AAA'})
+        code = next(k for k, v in self.store.snapshot().subjects.items() if v.get('educators'))
+        blob = self.sheet('activities', {'Activity code': code, 'Activity name': 'Renamed subject'})
+        seen = dataset_io.import_dataset(self.store, 'activities', blob)
+        self.assertEqual(seen['errors'], [])
+        dataset_io.import_dataset(self.store, 'activities', blob, seen['receipt'], {'5': 'Overwrite'})
+        subject = self.store.snapshot().subjects[code]
+        self.assertEqual(subject['name'], 'Renamed subject')
+        self.assertTrue(subject['educators'])
+
+    def test_a_record_id_from_another_planner_is_kept(self):
+        import dataset_io
+        self.store.change('school-timetable', {'file': made_up_school()})
+        self.store.change('school-setup', {'educator': 'AAA'})
+        code = next(k for k, v in self.store.snapshot().subjects.items() if v.get('teaches') and v.get('grid') == 'Class')
+        blob = self.sheet('atp', {'Record ID': '0123456789abcdef0123456789abcdef', 'Subject code': code, 'Term': '1',
+                                  'Topic title': 'Kept topic', 'Week or pacing': 'Week 1'})
+        seen = dataset_io.import_dataset(self.store, 'atp', blob)
+        dataset_io.import_dataset(self.store, 'atp', blob, seen['receipt'], {'5': 'Add'})
+        self.assertIn('0123456789abcdef0123456789abcdef', self.store.snapshot().data['topics'])
+
 if __name__ == '__main__':
     unittest.main()
