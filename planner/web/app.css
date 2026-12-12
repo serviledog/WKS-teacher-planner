@@ -42,7 +42,7 @@ svg { display: block; width: 1.18rem; height: 1.18rem; flex: none; }
 #nav { display: grid; gap: 5px; }
 .nav-link { color: #d8e5e0; display: flex; align-items: center; gap: 11px; min-height: 43px; padding: 9px 11px; border-radius: 8px; font-weight: 570; font-size: .91rem; text-decoration: none; }
 .nav-link:hover { background: #234a45; }
-.nav-link[aria-current] { background: #d4edce; color: #17382f; font-weight: 700; }
+.nav-link[aria-current] { background: var(--accent); color: #fff; font-weight: 700; }
 .sidebar-bottom { margin-top: auto; padding-top: 16px; border-top: 1px solid #38554f; }
 .profile { display: flex; align-items: center; padding: 0 4px; gap: 10px; overflow-wrap: anywhere; }
 .profile strong { font-size: .89rem; font-weight: 650; }
