@@ -42,6 +42,30 @@ document.addEventListener("change", event => {
   savedSubject(code, {educators: value ? [value] : []});
 });
 
+/* Settings → Educators and moderators: one table for every class subject. */
+function staffSubjects() {
+  return (state.subjects || []).filter(s => s.grid === "Class" && s.group)
+    .sort((a, b) => a.group.localeCompare(b.group, undefined, {numeric: true}) || String(a.name).localeCompare(String(b.name)));
+}
+
+function subjectStaffPanel() {
+  const rows = staffSubjects();
+  if (!rows.length) return panel("Subject educators and moderators", `<p class="hint">Add your classes under <a href="#settings/activities">Subjects and classes</a> first.</p>`);
+  const cell = (item, field, value, label) => `<td><input class="input compact" list="staff-names" maxlength="${field === "educators" ? 300 : 80}"
+    data-staff="${safe(item.code)}" data-staff-field="${field}" value="${safe(value)}" aria-label="${label} for ${safe(item.name)} (${safe(item.group)})"></td>`;
+  const body = rows.map(item => `<tr${item.teaches ? "" : ' class="is-muted"'}><th scope="row">${safe(item.group)}</th><td>${safe(item.name)}</td>
+    ${cell(item, "educators", subjectEducators(item).join(", "), "Educator")}${cell(item, "moderator", item.moderator || "", "Moderator")}
+    ${cell(item, "dh_moderator", item.dh_moderator || "", "DH moderator")}</tr>`).join("");
+  return panel("Subject educators and moderators", `<form id="subject-staff-form">
+    <datalist id="staff-names">${educatorNames().map(n => `<option value="${safe(n)}"></option>`).join("")}</datalist>
+    <div class="sheet-scroll"><table class="paper-grid staff-table"><thead><tr><th>Class</th><th>Subject</th><th>Educator</th><th>Moderator</th><th>DH moderator</th></tr></thead>
+    <tbody>${body}</tbody></table></div>
+    <p class="hint">Choose from the educator list or type a name. Separate two educators with a comma. Every assessment of the subject on Marks and moderation uses these names, unless you type other names for one task.</p>
+    <div class="actions"><button class="button primary">Save educators and moderators</button>
+      <a class="button" href="${yearUrl("/exports/educators-and-moderators.xlsx")}" download>Download as Excel</a></div>
+    <p class="hint">The school can hand these out at the start of the year: tick “Educators and moderators” under Make a school pack, or fill in the downloaded workbook and add it to the pack.</p></form>`, "users");
+}
+
 /* Settings → Educators */
 function educatorRow(name = "") {
   return `<li class="educator-row"><input class="input" name="educator-name" maxlength="80" value="${safe(name)}" data-original="${safe(name)}" aria-label="Educator name">
@@ -53,8 +77,9 @@ function educatorsPage() {
   const fileText = file
     ? `<p>The school timetable <strong>${safe(file.title || "")}</strong> is added, with ${file.educators.length} educators.</p>`
     : `<p class="hint">No school timetable file yet. A colleague who has the file can share it with you.</p>`;
-  return title("Educators", "The educators at your school. Choose one for each subject under Subjects and classes; class timetables show the name under the subject.",
+  return title("Educators and moderators", "The educators at your school, and who teaches and moderates each of your subjects. Class timetables show the educator under the subject; Marks and moderation uses all three names.",
       `<a class="button" href="#settings/activities">Subjects and classes</a>`)
+    + subjectStaffPanel()
     + panel("School timetable", `${fileText}
       <form id="school-timetable-form" class="actions"><label class="field">${file ? "Replace with a newer file" : "Add the school timetable file"}
         <input class="input" type="file" name="file" accept=".json,application/json"></label><button class="button primary">Add file</button></form>
@@ -130,6 +155,25 @@ async function readSchoolFile(file) {
 
 document.addEventListener("submit", async event => {
   const form = event.target;
+  if (form.id === "subject-staff-form") {
+    event.preventDefault();
+    const subjects = {};
+    for (const input of form.querySelectorAll("[data-staff]")) {
+      const item = activityBy(input.dataset.staff), field = input.dataset.staffField, value = input.value.trim().replace(/\s+/g, " ");
+      const saved = field === "educators" ? subjectEducators(item).join(", ") : (item?.[field] || "");
+      if (value === saved) continue;
+      subjects[input.dataset.staff] ||= {};
+      subjects[input.dataset.staff][field] = field === "educators" ? value.split(",").map(n => n.trim()).filter(Boolean) : value;
+    }
+    if (!Object.keys(subjects).length) { notify("Nothing has changed."); return; }
+    try {
+      const result = await api("/api/change/subject-staff", {subjects});
+      state = await api("/api/state");
+      await redrawEditor();
+      notify(`Saved for ${result.changed} subject${result.changed === 1 ? "" : "s"}.`);
+    } catch (error) { notify(error.message); }
+    return;
+  }
   if (form.id === "educator-form") {
     event.preventDefault();
     const rows = [...form.querySelectorAll('[name="educator-name"]')];

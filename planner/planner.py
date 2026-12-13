@@ -17,7 +17,8 @@ COLLECTIONS = ('plans', 'assessments', 'events', 'topics', 'moves', 'rotation',
 NAVIGATION_TABS = ('subject-planner','library','checklist','week','daily','weekly','timetable','calendar','report-year','curriculum','assessments','marks','start','learners','reports','data','admin','settings')
 REPORT_TABS = ()
 SCHOOL_LABELS = {'school-timetable': 'Add the school timetable', 'school-setup': 'Set up from the school timetable',
-                 'educators': 'Update the educator list', 'fill-educators': "Fill in subjects' educators"}
+                 'educators': 'Update the educator list', 'fill-educators': "Fill in subjects' educators",
+                 'subject-staff': 'Update subject educators and moderators'}
 HIDDEN_TABS = ('start', 'admin')  # Reached from the sidebar's help links; a teacher can add it to the sidebar.
 LESSON_FIELDS = ('objectives', 'activities', 'resources', 'assessment', 'differentiation',
                  'homework', 'reflection', 'exercises')
@@ -281,9 +282,12 @@ class Store:
             changed = 0
             for item in planner.subjects.values():
                 chosen = item.get('educators') or []
-                updated = list(dict.fromkeys(' '.join(renamed.get(n, n).split()) for n in chosen))
-                if updated != chosen and item['code'] in planner.data['activities']:
-                    self.put(conn, 'activities', {**item, 'id': item['code'], 'educators': updated})
+                updated = {'educators': list(dict.fromkeys(' '.join(renamed.get(n, n).split()) for n in chosen))}
+                for field in ('moderator', 'dh_moderator'):
+                    if item.get(field):
+                        updated[field] = ' '.join(renamed.get(item[field], item[field]).split())
+                if any(updated[k] != item.get(k, []) for k in updated) and item['code'] in planner.data['activities']:
+                    self.put(conn, 'activities', {**item, 'id': item['code'], **updated})
                     changed += 1
             return {'names': len(names), 'subjects': changed}
         if collection == 'fill-educators':
@@ -292,6 +296,21 @@ class Store:
             records = st.fill_educators(planner, doc, replace=data.get('replace') is True)
             for record in records:
                 self.put(conn, 'activities', record)
+            return {'changed': len(records)}
+        if collection == 'subject-staff':
+            import subject_staff
+            records, names = subject_staff.records(planner, subject_staff.check(data.get('subjects')))
+            for record in records:
+                self.put(conn, 'activities', record)
+            if names:
+                base = saved if saved is not None else [e['name'] for e in (doc or {}).get('educators', [])]
+                merged, known = list(base), {n.casefold() for n in base}
+                for person in names:
+                    if person.casefold() not in known:
+                        merged.append(person)
+                        known.add(person.casefold())
+                if merged != saved:
+                    self.put(conn, 'educators', {'id': 'list', 'names': st.check_names(merged)})
             return {'changed': len(records)}
         raise ValueError('Unknown change.')
 
@@ -1232,6 +1251,11 @@ class Planner:
             chosen = school_timetable.check_subject_educators(value.get('educators', previous.get('educators')))
             if chosen:
                 record['educators'] = chosen
+            import subject_staff
+            for field in subject_staff.FIELDS:
+                person = subject_staff.name(value.get(field, previous.get(field, '')))
+                if person:
+                    record[field] = person
             if grid == 'Other' and existing and existing.get('duty'):
                 record['duty'] = True
             if validate_dependencies:

@@ -85,10 +85,11 @@ function marksDetails(){
  return panel('Sections and maxima',`<table class="paper-grid marks-sections"><thead><tr><th>No.</th><th>Section name (optional)</th><th>Maximum</th><th></th></tr></thead><tbody>${sectionRows()}</tbody>
    <tfoot><tr><th></th><th>Total</th><th>${total}</th><th>${d.sections.length<10?'<button type="button" class="button text" data-mk="add-section">Add section</button>':''}</th></tr></tfoot></table>${warn}`)+
   panel('People and minimum',`<div class="form-grid marks-people">
-   <label>Educator<input class="input" maxlength="100" data-mk-f="educator" value="${safe(d.educator)}"></label>
+   <label>Educator<input class="input" maxlength="500" data-mk-f="educator" value="${safe(d.educator)}"></label>
    <label>Moderator<input class="input" maxlength="100" data-mk-f="moderator" value="${safe(d.moderator)}"></label>
    <label>DH moderator<input class="input" maxlength="100" data-mk-f="dh_moderator" value="${safe(d.dh_moderator)}"></label>
    <label>Subject minimum (%)<input class="input compact" inputmode="decimal" data-mk-f="minimum" value="${safe(d.minimum)}"></label></div>
+   <p class="hint">The names come from <a href="#settings/educators">Settings → Educators and moderators</a> for every ${safe(r.subject)} task. Type other names here to change them for this task only; clear a box to use the subject's name again.</p>
    <label class="check"><input type="checkbox" id="mk-min-all"> Use this minimum for every ${safe(r.subject)} task of ${safe(r.group)}</label>
    <p class="hint">CAPS promotion levels: Home Language 50%, First Additional Language 40%, Mathematics 40%, other subjects 40%.</p>`)+
   panel('Learners who do not take this subject',`<p class="hint">Tick learners to leave off this mark sheet, for example learners who take the other First Additional Language.</p><div class="marks-learners">${learners}</div>`)+

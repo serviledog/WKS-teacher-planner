@@ -181,6 +181,10 @@ class Handler(BaseHTTPRequestHandler):
                         document=marks_export.html(data,parts,marks_export.badge_data_uri(info),css=marks_export.CSS.read_text(encoding='utf-8'),learner=learner)
                         try:self.reply(200,marks_export.pdf(document),'application/pdf',attachment=marks_export.file_name(data,'pdf',parts))
                         except RuntimeError as exc:self.reply(503,{'error':str(exc)})
+            elif url.path == '/exports/educators-and-moderators.xlsx':
+                import subject_staff
+                self.reply(200,subject_staff.workbook(self.active_store().snapshot(),self.server.store.seed.get('school','')),
+                           XLSX_MIME,attachment='Educators and moderators.xlsx')
             elif url.path == '/api/checklist':
                 self.reply(200,checklist.overview(self.active_store(),query.get('code',[''])[0],int(query.get('term',['0'])[0] or 0)))
             elif url.path == '/api/library-lessons':

@@ -2,7 +2,7 @@
 const settingsMenu = () => [
   ["Teaching", [
     ["activities", "Subjects and classes", "What you teach in each class, weekly hours and colours", "school"],
-    ["educators", "Educators", "The educators at your school and the school timetable file", "users"],
+    ["educators", "Educators and moderators", "The educators at your school, who teaches and moderates each subject, and the school timetable file", "users"],
     ["weeks", "School weeks", "Week A and Week B for each term", "calendar"],
     ["libraries", "Lesson libraries", "Prepared lessons that fill the Subject Planner", "book"],
     ["convert", "File converter", "Turn PDF and Word files into text for an AI chat", "move"],

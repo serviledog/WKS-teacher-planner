@@ -1623,3 +1623,9 @@ tr.mark-below td { color: #b3261e; }
 .poa-marks .button.text { padding: 0; min-height: 0; font-size: .85em; }
 .marks-list td small { display: block; }
 .marks-check thead th:not(:first-child):not(:last-child), .marks-radio { width: 3.6em; }
+.staff-table{width:100%;min-width:40rem;table-layout:fixed}
+.staff-table th:first-child{width:3.5rem}
+.staff-table thead th:nth-child(2){width:24%}
+.staff-table td .input{width:100%;min-width:0}
+#subject-staff-form .actions{margin:.5rem 0}
+.staff-table tr.is-muted th,.staff-table tr.is-muted td:nth-child(2){color:var(--muted)}

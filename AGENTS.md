@@ -363,3 +363,12 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   PDF test without it); if none is found the page says to use Print → Save as PDF. The POA table links each task's
   Marks page and its printable pre-moderation form.
 - No user guide chapter yet: the page's Help opens the Programme of Assessment section. E-mailing letters is not built.
+- Educators and moderators (13 Dec, later): each class subject (activity) may name `moderator` and `dh_moderator` besides
+  `educators`; all three are edited in one table on Settings → Educators and moderators (`#settings/educators`,
+  `subjectStaffPanel` in educators.js; change `subject-staff` {subjects: {code: {educators, moderator, dh_moderator}}},
+  `planner/subject_staff.py`), and renaming an educator renames them too. A marks record stores a name only when the task
+  overrides the subject (`marks.staff_defaults`; a saved name equal to the subject's is stored empty), so tasks follow later
+  changes. School pack type `staff`: an "Educators and moderators" workbook (sheet of that name; Class or "Grade 7", Subject
+  code, Subject, Educator, Moderator, DH moderator), made by Make a school pack (this planner's subjects plus every class on the
+  school timetable file) or downloaded from `/exports/educators-and-moderators.xlsx` to fill in. Adding it fills empty names
+  only (a class row beats a grade row, name by name); Overwrite replaces.
