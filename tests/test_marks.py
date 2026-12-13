@@ -107,10 +107,7 @@ class Marks(unittest.TestCase):
         self.assertNotIn('style="', page)  # the planner's security policy blocks inline styles
         one = marks_export.html(v, ['letters'], learner='n:101')
         self.assertEqual(one.count('mp-letter'), 1)
-        book = zipfile.ZipFile(io.BytesIO(marks_export.workbook(v, ['sheet', 'letters'])))
-        self.assertIn('xl/worksheets/sheet2.xml', book.namelist())
-        sheet = book.read('xl/worksheets/sheet1.xml').decode()
-        self.assertIn('BOTHA', sheet)
+        self.assertIn('BOTHA', marks_export.html(v, ['sheet']))
         self.assertEqual(marks_export.file_name(v, 'pdf', ['pre']), '7A Mathematics - Whole numbers - Pre-moderation.pdf')
 
     @unittest.skipUnless(os.environ.get('WKS_PDF_BROWSER'), 'Set WKS_PDF_BROWSER to a Chrome to test PDF making.')

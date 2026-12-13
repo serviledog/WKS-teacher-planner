@@ -358,10 +358,14 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   rank with shared ties, bands, section averages, diagnostic text), Post-moderation (4-script sample spread over the
   rank order) and Letters (one per learner below the minimum; letter date is today unless one is typed).
   Minimums: Home Language 50%, every other subject 40% (CAPS), changeable per task or per subject.
-- Exports (`planner/marks_export.py`): `/exports/marks.html|.pdf|.xlsx?task=&part=details|pre|sheet|rank|diagnostic|post|letters&learner=`.
+- Exports (`planner/marks_export.py`): `/exports/marks.html|.pdf?task=&part=details|pre|sheet|rank|diagnostic|post|letters&learner=`.
   The PDF is printed by the computer's Chrome or Edge in headless mode (`WKS_PDF_BROWSER` overrides it; tests skip the
   PDF test without it); if none is found the page says to use Print → Save as PDF. The POA table links each task's
-  Marks page and its printable pre-moderation form.
+  Marks page and its printable pre-moderation form. There is deliberately NO Excel export of the marks workbook (James, 13 Dec:
+  unless it can reproduce his formatted workbook exactly, only the pages are printed or saved as PDF). Every tab has a toolbar
+  under the tab buttons (`marksToolbar`): print or save as PDF the tab's own page(s), or tick other pages. Pages show the school
+  name and badge from Settings → School name and badge; adding a school pack sets the name from its manifest when the planner
+  still has the built-in default name (`school_pack._adopt_school_name`), and its badge file sets the badge.
 - No user guide chapter yet: the page's Help opens the Programme of Assessment section. E-mailing letters is not built.
 - Educators and moderators (13 Dec, later): each class subject (activity) may name `moderator` and `dh_moderator` besides
   `educators`; all three are edited in one table on Settings → Educators and moderators (`#settings/educators`,
