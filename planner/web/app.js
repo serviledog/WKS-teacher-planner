@@ -29,7 +29,7 @@ const paths = {
 const pages = {
   "subject-planner": ["Subject Planner", "sequence"], library: ["Lesson Library", "book"], checklist: ["ATP Checklists", "tasks"],
   week: ["My Week", "week"], weekly: ["Weekly Plan", "table"], daily: ["Daily Planner", "clock"], timetable: ["Timetable", "table"], calendar: ["Calendar", "calendar"],
-  curriculum: ["Annual Teaching Plan", "book"], assessments: ["Programme of Assessment", "tasks"],
+  curriculum: ["Annual Teaching Plan", "book"], assessments: ["Programme of Assessment", "tasks"], marks: ["Marks and moderation", "tasks"],
   "report-year": ["Year at a Glance","calendar"], start: ["Quick start", "start"], learners: ["Learner information","school"], reports: ["Print Centre", "print"], data: ["Import/Export", "move"], admin: ["School admin", "users"], settings: ["Settings", "settings"],
 };
 const reportTypes = {
@@ -124,7 +124,7 @@ let guidePages = {};
 const GUIDE_SECTIONS = {
   week: "My Week", daily: "Daily Planner", weekly: "Weekly Plan", timetable: "Setting up your timetable",
   calendar: "Calendar", "report-year": "Year at a Glance", curriculum: "Annual Teaching Plan (ATP)",
-  assessments: "Programme of Assessment", "subject-planner": "Subject Planner: one class for the whole term",
+  assessments: "Programme of Assessment", marks: "Programme of Assessment", "subject-planner": "Subject Planner: one class for the whole term",
   library: "The Lesson Library page", checklist: "ATP Checklists: when each section was completed", start: "Quick start",
   learners: "7. Learner information", reports: "8. Printing", data: "9. Import/Export and the import files",
   "data/frameworks": "CAPS starter frameworks", admin: "Making a school pack", settings: "11. Settings", "settings/activities": "Subjects and classes",
@@ -505,9 +505,11 @@ function programmeTable(term = "", interactive = false) {
       const closedDate = interactive && [task.start, task.end, task.pre, task.post].filter(Boolean).some(day =>
         !termOn(day) || [0, 6].includes(dayObject(day).getUTCDay()) || state.events.some(event => eventOn(event, day) && eventCloses(event)));
       const heading = interactive ? `<button type="button" class="table-link" data-action="assessment" data-value="${safe(task.id)}">${safe(task.title)}</button>` : `<strong>${safe(task.title)}</strong>`;
+      const markLinks = interactive ? `<span class="poa-marks no-print"><a class="button text" href="#marks/${encodeURIComponent(task.id)}/sheet">Marks</a>
+        <a class="button text" target="_blank" rel="noopener" href="${yearUrl('/exports/marks.html?part=pre&task=' + encodeURIComponent(task.id))}">Pre-moderation form</a></span>` : "";
       return `<tr>
         <td>${safe(subjectLabel(task.code))}<small>${safe(subjectGroup(task.code))}</small></td>
-        <td>${heading}<small>${safe(task.kind)} · ${safe(task.status)}</small>
+        <td>${heading}<small>${safe(task.kind)} · ${safe(task.status)}</small>${markLinks}
           ${task.source ? `<small>${safe(task.source)}</small>` : ""}</td>
         <td>${task.content ? safe(task.content) : "—"}${task.notes ? `<small>${safe(task.notes)}</small>` : ""}</td>
         <td><strong>${assessmentMarks(task)}</strong>${task.mark_allocation ? `<small>${safe(task.mark_allocation)}</small>` : ""}</td>
@@ -1127,7 +1129,7 @@ function reportsPage() {
 Object.assign(paths,{learn:'<circle cx="10" cy="7" r="3"/><path d="M3 20v-3a7 7 0 0 1 14 0v3M18 6l3 2-3 2"/>',spread:'<path d="M2 4h9v16H2zM13 4h9v16h-9zM4 8h5m6 0h5"/>',yeargrid:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18m-18 5h18M9 4v16m6-16v16"/>'});
 pages.learners[1]="learn";pages.weekly[1]="spread";pages["report-year"][1]="yeargrid";
 const tabLabels = pages;
-const navSections={'subject-planner':'Plan your day',library:'Plan your day',checklist:'Plan your day',week:'Plan your day',daily:'Plan your day',weekly:'Plan your day',timetable:'Plan your day',calendar:'School year','report-year':'School year',curriculum:'School year',assessments:'School year',start:'Workspace',learners:'Workspace',reports:'Workspace',data:'Workspace',admin:'Workspace',settings:'Workspace'};
+const navSections={'subject-planner':'Plan your day',library:'Plan your day',checklist:'Plan your day',week:'Plan your day',daily:'Plan your day',weekly:'Plan your day',timetable:'Plan your day',calendar:'School year','report-year':'School year',curriculum:'School year',assessments:'School year',marks:'School year',start:'Workspace',learners:'Workspace',reports:'Workspace',data:'Workspace',admin:'Workspace',settings:'Workspace'};
 const tabHref = key => key === "report-year" ? "#report-year" : key.startsWith("report-") ? `#reports/${key.slice(7)}` : `#${key}`;
 
 function defaultTabs() {
@@ -2059,7 +2061,7 @@ function showReattach(id) {
 const builders = {
   "subject-planner": () => subjectPlannerPage(), library: () => lessonLibraryPage(), checklist: () => checklistPage(),
   "report-year": yearPage, learners: registerPage, week: weekPage, weekly: weeklyPage, daily: dailyPage, timetable: timetablePage, calendar: calendarPage, curriculum: curriculumPage,
-  assessments: assessmentPage, start: () => quickStartPage(), reports: reportsPage, data: dataPage, admin: () => adminPage(), settings: () => settingsPage(),
+  assessments: assessmentPage, marks: () => marksPage(), start: () => quickStartPage(), reports: reportsPage, data: dataPage, admin: () => adminPage(), settings: () => settingsPage(),
 };
 
 // The school's badge replaces the planner icon at the top of the sidebar once one is added.
@@ -2104,6 +2106,7 @@ async function draw(invalidate = false) {
     if(["curriculum","assessments","timetable","daily","weekly"].includes(page)&&!state.subjects.length&&!timetableDraft){const h=app.querySelector(".page-title,.weekly-screen-header,.weekly-screen-title");if(h){h.insertAdjacentHTML("afterend",prerequisites());for(const b of h.querySelectorAll('[data-action="topic"],[data-action="assessment"]'))b.disabled=true}}
     if(page==="subject-planner")await loadSubjectPlanner();
     if(page==="checklist")await loadChecklist();
+    if(page==="marks")await loadMarks();
     if(page==="library")await loadLessonLibrary();
     paintSubjects();updateWeeklyZoom();
   } catch (error) {

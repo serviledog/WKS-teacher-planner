@@ -13,8 +13,8 @@ from uuid import uuid4
 
 COLLECTIONS = ('plans', 'assessments', 'events', 'topics', 'moves', 'rotation',
                'daily', 'activities', 'timetables', 'navigation', 'catalogue', 'reference', 'lesson_sequences', 'checklist', 'library_edits', 'swaps',
-               'school_timetable', 'educators')
-NAVIGATION_TABS = ('subject-planner','library','checklist','week','daily','weekly','timetable','calendar','report-year','curriculum','assessments','start','learners','reports','data','admin','settings')
+               'school_timetable', 'educators', 'marks')
+NAVIGATION_TABS = ('subject-planner','library','checklist','week','daily','weekly','timetable','calendar','report-year','curriculum','assessments','marks','start','learners','reports','data','admin','settings')
 REPORT_TABS = ()
 SCHOOL_LABELS = {'school-timetable': 'Add the school timetable', 'school-setup': 'Set up from the school timetable',
                  'educators': 'Update the educator list', 'fill-educators': "Fill in subjects' educators"}
@@ -795,7 +795,7 @@ class Planner:
         )}
         info.update({name: list(self.data[name].values()) for name in COLLECTIONS
                      if name not in ('activities','timetables','navigation','catalogue','reference','checklist','library_edits',
-                                     'school_timetable','educators')})
+                                     'school_timetable','educators','marks')})
         import school_timetable
         school_file = self.data['school_timetable'].get('current')
         info['school_timetable'] = school_timetable.summary(school_file)
@@ -1093,6 +1093,7 @@ class Planner:
         if collection == 'catalogue':raise ValueError('Use My teaching subjects to update the catalogue.')
         if collection == 'checklist':raise ValueError('Change sections on the ATP Checklists page.')
         if collection == 'library_edits':raise ValueError('Edit library lessons on the Lesson Library page.')
+        if collection == 'marks':raise ValueError('Change marks on the Marks and moderation page.')
         if collection == 'swaps':raise ValueError('Change a lesson\'s subject in the lesson editor.')
         if collection in ('school_timetable', 'educators'):raise ValueError('Change educators in Settings → Educators.')
         if collection == 'navigation':

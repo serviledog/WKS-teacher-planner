@@ -1,0 +1,55 @@
+/* Printable marks and moderation pages: A4 portrait, one part per page. */
+@page { size: A4 portrait; margin: 12mm 12mm 14mm; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 10pt/1.35 Arial, "Liberation Sans", Helvetica, sans-serif; color: #20332b; background: #e9ecea; }
+.mp-toolbar { position: sticky; top: 0; z-index: 2; display: flex; gap: 14px; align-items: center; padding: 10px 16px; background: #1f3a5f; color: #fff; }
+.mp-toolbar button { font: inherit; font-weight: 700; padding: 8px 16px; border: 0; border-radius: 6px; background: #fff; color: #1f3a5f; cursor: pointer; }
+.mp-page { background: #fff; width: 210mm; min-height: 297mm; margin: 12px auto; padding: 12mm; break-after: page; }
+.mp-page:last-child { break-after: auto; }
+.mp-head { display: flex; gap: 12px; align-items: flex-start; border-bottom: 1.5px solid #20332b; padding-bottom: 6px; margin-bottom: 10px; }
+.mp-badge { width: 22mm; height: 22mm; object-fit: contain; }
+.mp-title { flex: 1; }
+.mp-title p, .mp-meta p { margin: 0; font-size: 9pt; }
+.mp-school { font-size: 15pt !important; letter-spacing: .02em; }
+.mp-title h1 { font-size: 11.5pt; margin: 3px 0; text-transform: uppercase; }
+.mp-meta { text-align: right; }
+h2 { font-size: 10pt; text-transform: uppercase; margin: 12px 0 4px; background: #eef2f0; padding: 3px 6px; border-bottom: 1px solid #a3b6ac; }
+table { border-collapse: collapse; width: 100%; }
+.mp-grid th, .mp-grid td { border: 1px solid #a3b6ac; padding: 3px 5px; vertical-align: top; }
+.mp-grid thead th, .mp-grid tr > th { background: #eef2f0; font-size: 9pt; text-align: left; }
+.mp-grid thead { display: table-header-group; }
+.mp-grid tr { break-inside: avoid; }
+.num { text-align: right; white-space: nowrap; }
+.mp-marks td, .mp-marks th { font-size: 8.5pt; padding: 2px 4px; }
+.mp-marks .mp-max th { text-align: right; }
+.mp-low { background: #f8d7d4; }
+.mp-below td { color: #b3261e; }
+.mp-weak td { background: #f8d7d4; }
+.mp-group th { background: #dfe8e3 !important; }
+.mp-box { width: 11mm; text-align: center !important; font-weight: 700; }
+.mp-check td:first-child { width: 55%; }
+.mp-summary td { text-align: center; font-size: 13pt; font-weight: 700; }
+.mp-summary th { text-align: center !important; }
+.mp-details th, .mp-details td { border-bottom: 1px solid #d4ddd8; padding: 4px 6px; text-align: left; vertical-align: top; }
+.mp-details th { width: 38%; color: #465d53; font-weight: 400; }
+.mp-two { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; }
+.mp-chart { width: 100%; height: 40mm; display: block; }
+.mp-levels th, .mp-levels td { text-align: center !important; font-size: 8pt; }
+.mp-box-text { border: 1px solid #a3b6ac; padding: 4px 8px; min-height: 18mm; }
+.mp-box-text p { margin: 4px 0; }
+.mp-lines { min-height: 22mm; }
+.mp-key { columns: 2; margin: 4px 0; padding-left: 18px; font-size: 9pt; }
+.mp-signs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 22px; break-inside: avoid; }
+.mp-two-signs { grid-template-columns: 1fr 1fr; }
+.mp-signs div { display: flex; flex-direction: column; font-size: 9pt; }
+.mp-line { border-bottom: 1px solid #20332b; height: 22px; margin-bottom: 3px; }
+.mp-letter { font-size: 10.5pt; }
+.mp-letter .mp-head { border: 0; }
+.mp-letter .mp-details { width: 80%; margin: 8px 0 10px; }
+.mp-slip { border-top: 1.5px dashed #20332b; margin-top: 18px; padding-top: 4px; }
+@media print {
+  body { background: #fff; }
+  .mp-toolbar { display: none; }
+  .mp-page { width: auto; min-height: 0; margin: 0; padding: 0; }
+  .mp-grid th, .mp-grid tr > th, h2, .mp-low, .mp-weak td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
