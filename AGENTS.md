@@ -380,3 +380,16 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
 ## Resizable sidebar (13 December 2026)
 
 - `#sidebar-resizer` (index.html, handler in app.js before `lastClassKey`) is a separator on the sidebar's edge: drag, arrow keys (Shift = bigger steps), double-click or Home to reset. Width 180-420 px, saved in localStorage `planner-sidebar-width`, applied as `--sidebar-width` on `<html>` (CSSOM, so the CSP is fine) and used by `.shell` only on screens 961 px and wider with the side navigation and not folded; dragging divides by the interface zoom.
+
+## Data management (13 December 2026)
+
+- Settings → Data management (`#settings/data`; `#settings/backup` opens the same page) replaces Backups and Data on this
+  computer: save/restore a backup, automatic backups, copies in the data folder, the Information tree, folder, Excel copies, Start again.
+- Automatic backups (`workspace.auto_backup`): `Auto-<time>.wks.json` is written when the planner stops (after `serve_forever`
+  in run.py); how many to keep (default 5, 0 = off) and for how many days (0 = no limit) are in `<data folder>/backup-settings.json`
+  (`/api/change/backup-settings`); only `Auto-` files are pruned.
+- Information tree (`planner/data_manage.py`, GET `/api/data-tree`, `/api/change/data-manage` {add, show, hide, delete} of keys
+  `<subject code>:atp|poa|plans` or `events|daily|classes|history`; in `BACKUP_FIRST`). Green tick: show (hidden → shown) or add from the
+  CAPS starter data when none is saved (`framework_import.records`). Untick: hide, kept in `navigation` record `hidden` and left out of
+  `public_state` topics and assessments only (lesson plans and the week views are not hidden). Red cross: delete saved records via
+  `data_admin.remove`; the starter data can be added again. Marks records are not deleted by it. Front end: `dataPage` in staff.js (`dmSync`, `dmChanges`).

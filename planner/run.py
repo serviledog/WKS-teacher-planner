@@ -32,7 +32,7 @@ from plan_io import MAX_UPLOAD_BYTES, lesson_template
 ROOT = Path(__file__).resolve().parent
 # Changes that bring in outside data: a full copy of the workspace is saved first (workspace.safety_backup).
 BACKUP_FIRST = {'pack-apply', 'library-import-apply', 'library-apply', 'library-fill-apply', 'library-add-apply',
-                'add-frameworks', 'school-setup', 'fill-educators'}
+                'add-frameworks', 'school-setup', 'fill-educators', 'data-manage'}
 STATIC = {
     '/': ('index.html', 'text/html; charset=utf-8'),
     '/Start-here.html': ('Start-here.html','text/html; charset=utf-8'),
@@ -186,6 +186,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,checklist.overview(self.active_store(),query.get('code',[''])[0],int(query.get('term',['0'])[0] or 0)))
             elif url.path == '/api/library-lessons':
                 self.reply(200,lesson_library.library_lessons(self.active_store(),query.get('code',[''])[0],int(query.get('term',['1'])[0]),query.get('library',[''])[0]))
+            elif url.path == '/api/data-tree':
+                import data_manage
+                self.reply(200,data_manage.tree(self.active_store()))
             elif url.path == '/api/data':
                 self.reply(200,{**data_admin.overview(self.server,self.active_store()),'excel':self.server.excel.status()})
             elif url.path == '/api/conversions':
@@ -299,6 +302,11 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,data_admin.open_folder(self.server,excel_folder.folder(self.server) if record.get('excel') is True else None));return
             if route=='/api/change/data-preview':
                 self.reply(200,data_admin.preview(self.active_store(),record));return
+            if route=='/api/change/data-manage':
+                import data_manage
+                self.reply(200,data_manage.apply(self.active_store(),record));return
+            if route=='/api/change/backup-settings':
+                self.reply(200,workspace.save_auto_settings(self.server,record));return
             if route=='/api/change/data-remove':
                 self.reply(200,data_admin.remove(self.active_store(),record));return
             if route=='/api/change/data-delete-backup':
@@ -540,6 +548,7 @@ def main():
             server.serve_forever()
         except KeyboardInterrupt:
             print('\nTeacher Planner stopped.')
+        workspace.auto_backup(server)
     return 0
 
 

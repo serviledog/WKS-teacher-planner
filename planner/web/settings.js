@@ -17,15 +17,15 @@ const settingsMenu = () => [
     ["admin", "Make a school pack", "For the school's administrator: put the school's files into one ZIP for its educators", "users"],
   ]],
   ["Your data", [
-    ["backup", "Backups", "Save a copy of your planner or restore one", "tasks"],
-    ["data", "Data on this computer", "Where your planner is saved, and removing what you no longer need", "settings"],
+    ["data", "Data management", "Backups, and the information on this computer by grade and subject", "tasks"],
     ...(state.windows ? [] : [["install", "Applications menu", "Open the planner from your applications menu", "plus"]]),
   ]],
 ];
 const settingsParent = {catalogue: "activities", profile: ""};
 
 function settingsKey() {
-  return location.hash.split("/")[1] || "";
+  const key = location.hash.split("/")[1] || "";
+  return key === "backup" ? "data" : key;
 }
 
 function settingsFrame(key, html) {

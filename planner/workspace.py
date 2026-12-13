@@ -96,3 +96,42 @@ def safety_backup(server,label='import'):
         try:old.unlink()
         except OSError:pass
     return name
+AUTO_DEFAULT={'keep':5,'days':0}
+def auto_settings(server):
+    """How many automatic backups to keep and for how many days (0 = no time limit)."""
+    path=Path(server.store.path).parent/'backup-settings.json'
+    try:doc=json.loads(path.read_text(encoding='utf-8'))
+    except (OSError,ValueError):doc={}
+    keep,days=doc.get('keep'),doc.get('days')
+    return {'keep':keep if type(keep) is int and 0<=keep<=60 else AUTO_DEFAULT['keep'],
+            'days':days if type(days) is int and 0<=days<=3650 else AUTO_DEFAULT['days']}
+def save_auto_settings(server,value):
+    keep,days=value.get('keep'),value.get('days')
+    if type(keep) is not int or not 0<=keep<=60:raise ValueError('Choose how many backups to keep, from 0 to 60.')
+    if type(days) is not int or not 0<=days<=3650:raise ValueError('Choose how many days to keep them, or 0 for no limit.')
+    (Path(server.store.path).parent/'backup-settings.json').write_text(json.dumps({'keep':keep,'days':days}),encoding='utf-8')
+    prune_auto(server)
+    return {'keep':keep,'days':days}
+def prune_auto(server):
+    s=auto_settings(server);folder=Path(server.store.path).parent
+    files=sorted(folder.glob('Auto-*.wks.json'))
+    old=files[:-s['keep']] if s['keep'] else files
+    if s['days']:
+        limit=datetime.now().timestamp()-s['days']*86400
+        old=list(dict.fromkeys(old+[f for f in files if f.stat().st_mtime<limit]))
+    for f in old:
+        try:f.unlink()
+        except OSError:pass
+def auto_backup(server):
+    """A full copy made when the planner closes, kept as the settings allow. Nothing is made for an empty workspace."""
+    if auto_settings(server)['keep']==0:return ''
+    try:
+        with closing(connection(server)) as c:
+            if not profile(c):return ''
+            doc=pack(c)
+        folder=Path(server.store.path).parent
+        name='Auto-'+datetime.now().strftime('%Y%m%d-%H%M%S')+'.wks.json'
+        with open(folder/name,'x',encoding='utf-8') as f:json.dump(doc,f);f.flush();os.fsync(f.fileno())
+    except (OSError,sqlite3.Error):return ''
+    prune_auto(server)
+    return name

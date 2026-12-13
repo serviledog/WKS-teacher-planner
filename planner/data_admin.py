@@ -44,7 +44,10 @@ def overview(server, store):
            for (k, v), n in zip(PERMANENT.items(), (classes, history))],
         subjects=[dict(code=code, name=f'{a.get("group", "")} · {a.get("name", code)}')
                   for code, a in planner.subjects.items() if a.get('teaches')],
-        backups=[dict(name=p.name, size=p.stat().st_size) for p in _backups(server)])
+        backups=[dict(name=p.name, size=p.stat().st_size, made=p.stat().st_mtime,
+                      kind='auto' if p.name.startswith('Auto-') else 'before' if p.name.startswith('Before-') else 'saved')
+                 for p in sorted(_backups(server), key=lambda p: p.stat().st_mtime, reverse=True)],
+        auto=workspace.auto_settings(server))
 
 
 def open_folder(server, path=None):

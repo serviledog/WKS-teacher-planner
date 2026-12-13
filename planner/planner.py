@@ -838,7 +838,10 @@ class Planner:
         info['weekly_fields'] = WEEKLY_FIELDS
         info['day_commitment_fields'] = [(key, label, COMMITMENT_LIMIT) for key, label, _ in DAY_COMMITMENTS]
         info['topic_fields'] = TOPIC_FIELDS
-        info['topics'] = self.ordered_topics()
+        import data_manage
+        off_topics, off_tasks = data_manage.hidden_codes(self, 'atp'), data_manage.hidden_codes(self, 'poa')
+        info['topics'] = [t for t in self.ordered_topics() if t.get('code') not in off_topics]
+        info['assessments'] = [t for t in info['assessments'] if t.get('code') not in off_tasks]
         info['events'] = [self.event_details(event) for event in info['events']]
         info['event_kinds'] = EVENT_KINDS
         info['badge'] = self.seed.get('badge', '')
