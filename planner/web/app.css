@@ -1271,7 +1271,7 @@ summary{cursor:pointer}.welcome-card details[open] summary,.subject-panel detail
   .sidebar-bottom { border-top-color: color-mix(in srgb, var(--sidebar), #fff 18%); }
 
   .theme-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-  .theme-card { display: grid; gap: 4px; text-align: left; padding: 8px; background: var(--paper); border: 2px solid var(--line); border-radius: 10px; }
+  .theme-card { display: grid; align-content: start; gap: 4px; text-align: left; padding: 8px; background: var(--paper); border: 2px solid var(--line); border-radius: 10px; }
   .theme-card[aria-pressed="true"] { border-color: var(--accent); }
   .theme-card small { color: var(--muted); }
   .theme-preview { display: grid; grid-template-columns: 26% 1fr; gap: 6px; height: 58px; border-radius: 6px; overflow: hidden; }

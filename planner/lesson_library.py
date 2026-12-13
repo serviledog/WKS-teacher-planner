@@ -70,8 +70,9 @@ def overview(store,code='',term=1):
  number={k:n+1 for n,k in enumerate(order)}
  first=date.fromisoformat(info['start']);first-=timedelta(days=first.weekday())
  from library_browser import _empty,effective
- titles={}
+ titles={};known={}
  if library:
+  known={m['id']:{x['id'] for x in m['sections']} for m in library['modules'] if m['term']==term}
   inside={m['id'] for m in library['modules'] if m['term']==term}
   titles={' '.join(effective(p,l['id'])['title'].casefold().split()):(l['module_id'],l['section_id']) for l in library['lessons'] if l['module_id'] in inside}
  for s in term_slots(p,code,term):
@@ -80,7 +81,8 @@ def overview(store,code='',term=1):
   linked=[dict(number=number.get(k),title=libs.LESSONS[k][1]['title']) for k in ids]
   module=(plan or {}).get('library_module') or (libs.LESSONS[ids[0]][1]['module_id'] if ids else '')
   section=(plan or {}).get('library_section') or (libs.LESSONS[ids[0]][1]['section_id'] if ids else '')
-  if plan and not module and not _empty(plan):module,section=placed_in(p,code,library,term,plan,titles)
+  if plan and not _empty(plan) and (module not in known or section and section not in known.get(module,set())):
+   module,section=placed_in(p,code,library,term,plan,titles)
   result['periods'].append(dict(id=s['id'],date=s['date'],start=s['start'],end=s['end'],week=(day-first).days//7+1,rotation=p.rotation_for(day),
    held=s['held'],buffer=s['buffer'],assessments=[a['title'] for a in s['assessments']],
    plan=dict(title=plan.get('title',''),status=plan.get('status','Planned'),moved_to=(plan.get('rescheduled_to') or '')[:10],library=linked,
