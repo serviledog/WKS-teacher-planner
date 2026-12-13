@@ -393,3 +393,8 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   CAPS starter data when none is saved (`framework_import.records`). Untick: hide, kept in `navigation` record `hidden` and left out of
   `public_state` topics and assessments only (lesson plans and the week views are not hidden). Red cross: delete saved records via
   `data_admin.remove`; the starter data can be added again. Marks records are not deleted by it. Front end: `dataPage` in staff.js (`dmSync`, `dmChanges`).
+- Backup labels (13 Dec, later): copies in the data folder are shown as Automatic (`Auto-`), Update (`Before-update-`, made before
+  an update installs), Import (`Before-import-`) or Manual (`Manual-` from "Save a copy in the planner folder", `Before-manage-`,
+  `Before-restore-`, `Before-reset-`), with a note of what caused them in `<data folder>/backup-notes.json` (`workspace.note`,
+  `data_admin.backup_kind`). "Go back to this copy" first shows what it holds and what would come back or be lost compared with now
+  (`data_admin.compare`, `/api/change/backup-compare`). Tree rows show > and V arrows and subjects are indented under grades.

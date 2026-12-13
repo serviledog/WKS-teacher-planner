@@ -62,6 +62,15 @@ class DataManagement(unittest.TestCase):
         with self.assertRaises(ValueError):
             workspace.save_auto_settings(server, {'keep': 99, 'days': 0})
 
+    def test_backup_kinds_and_notes(self):
+        import data_admin
+        self.assertEqual([data_admin.backup_kind(n) for n in ('Auto-1.wks.json', 'Before-update-1.wks.json',
+                          'Before-import-1.wks.json', 'Before-manage-1.wks.json', 'Manual-1.wks.json', 'Before-reset-1.wks.json')],
+                         ['auto', 'update', 'import', 'manual', 'manual', 'manual'])
+        workspace.note(self.folder, 'Before-import-1.wks.json', 'Importing a workbook')
+        self.assertEqual(workspace.notes(self.folder)['Before-import-1.wks.json'], 'Importing a workbook')
+        self.assertEqual(data_manage.describe({'delete': ['a:atp'], 'hide': []}), 'Data management: delete 1')
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -27,6 +27,12 @@ def folder(server):
     return Path(server.store.path).resolve().parent
 
 
+def backup_kind(name):
+    """Automatic, Update, Import or Manual (anything done by hand: saved copies, deleting, restoring, starting again)."""
+    return ('auto' if name.startswith('Auto-') else 'update' if name.startswith('Before-update-')
+            else 'import' if name.startswith('Before-import-') else 'manual')
+
+
 def _backups(server):
     return sorted(folder(server).glob('*.wks.json'))
 
@@ -45,7 +51,7 @@ def overview(server, store):
         subjects=[dict(code=code, name=f'{a.get("group", "")} · {a.get("name", code)}')
                   for code, a in planner.subjects.items() if a.get('teaches')],
         backups=[dict(name=p.name, size=p.stat().st_size, made=p.stat().st_mtime,
-                      kind='auto' if p.name.startswith('Auto-') else 'before' if p.name.startswith('Before-') else 'saved')
+                      kind=backup_kind(p.name), what=workspace.notes(folder(server)).get(p.name, ''))
                  for p in sorted(_backups(server), key=lambda p: p.stat().st_mtime, reverse=True)],
         auto=workspace.auto_settings(server))
 
@@ -169,6 +175,9 @@ def delete_backup(server, name):
     if path is None:
         raise ValueError('That backup file is no longer in the planner folder.')
     path.unlink()
+    found = workspace.notes(folder(server))
+    if found.pop(name, None) is not None:
+        (folder(server) / 'backup-notes.json').write_text(json.dumps(found), encoding='utf-8')
     return dict(deleted=name)
 
 
@@ -199,6 +208,7 @@ def reset(server, value):
                     json.dump(workspace.pack(conn), handle)
                     handle.flush()
                     os.fsync(handle.fileno())
+                workspace.note(folder(server), saved, 'Before starting again')
             for schema in ('main', 'prior'):
                 for table in ('records', 'registers', 'history'):
                     conn.execute(f'DELETE FROM {schema}.{table}')
@@ -212,3 +222,34 @@ def reset(server, value):
     if value.get('libraries') is True:
         library_store.forget_imported()
     return dict(ok=True, backup=saved)
+
+
+COUNTED = (('plans', 'lesson plans'), ('topics', 'Annual Teaching Plan topics'), ('assessments', 'Programme of Assessment tasks'),
+           ('events', 'calendar events'), ('daily', 'daily and weekly notes'), ('marks', 'marks records'))
+
+
+def compare(server, name):
+    """What going back to a saved copy would bring back and what it would take away, compared with now."""
+    old = saved_backup(server, name)
+    with closing(workspace.connection(server)) as conn:
+        now = workspace.pack(conn)
+    def ids(doc, year):
+        found = {}
+        for collection, key, _ in doc['years'][year]['records']:
+            found.setdefault(collection, set()).add(key)
+        return found
+    lines = []
+    for year in sorted(old['years']):
+        before, after = ids(old, year), ids(now, year)
+        for key, label in COUNTED:
+            back, lost = len(before.get(key, set()) - after.get(key, set())), len(after.get(key, set()) - before.get(key, set()))
+            if back:
+                lines.append(f'{year}: {back} {label} would come back')
+            if lost:
+                lines.append(f'{year}: {lost} {label} saved since this copy would be lost')
+        def learners(doc):
+            return sum(len(json.loads(r)) for _, r in doc['years'][year]['registers'])
+        gone, kept = learners(old), learners(now)
+        if gone != kept:
+            lines.append(f'{year}: learners {kept} now, {gone} in this copy')
+    return dict(lines=lines or ['Nothing in the planning would change.'])

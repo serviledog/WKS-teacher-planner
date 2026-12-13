@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import lesson_library, library_browser, library_store, converter, data_admin, lesson_fill, timetable_change, checklist, weeks_change
-import marks, marks_export
+import marks, marks_export, data_manage
 import catalogue, curriculum, school, workspace, secrets, hmac, time, threading, integration, updates, branding, excel_folder, school_pack
 from version import VERSION
 from http.cookies import SimpleCookie, CookieError
@@ -33,6 +33,10 @@ ROOT = Path(__file__).resolve().parent
 # Changes that bring in outside data: a full copy of the workspace is saved first (workspace.safety_backup).
 BACKUP_FIRST = {'pack-apply', 'library-import-apply', 'library-apply', 'library-fill-apply', 'library-add-apply',
                 'add-frameworks', 'school-setup', 'fill-educators', 'data-manage'}
+BACKUP_WHAT = {'pack-apply': 'Adding from the school pack', 'library-import-apply': 'Importing a lesson library',
+               'library-apply': 'Importing a lesson library', 'library-fill-apply': 'Filling plans from a lesson library',
+               'library-add-apply': 'Adding lesson library lessons', 'add-frameworks': 'Adding CAPS starter frameworks',
+               'school-setup': 'Setting up from the school timetable', 'fill-educators': "Filling in subjects' educators"}
 STATIC = {
     '/': ('index.html', 'text/html; charset=utf-8'),
     '/Start-here.html': ('Start-here.html','text/html; charset=utf-8'),
@@ -294,8 +298,14 @@ class Handler(BaseHTTPRequestHandler):
             record = json.loads(self.rfile.read(length))
             if not isinstance(record,dict):raise ValueError('Invalid request.')
             self.safety=''
-            if import_apply or route.removeprefix('/api/change/') in BACKUP_FIRST:
-                self.safety=workspace.safety_backup(self.server)
+            step = route.removeprefix('/api/change/')
+            if import_apply or step in BACKUP_FIRST or step == 'update-install':
+                if step == 'update-install':
+                    self.safety = workspace.safety_backup(self.server, 'update', 'Before installing an update')
+                elif step == 'data-manage':
+                    self.safety = workspace.safety_backup(self.server, 'manage', data_manage.describe(record))
+                else:
+                    self.safety = workspace.safety_backup(self.server, 'import', BACKUP_WHAT.get(step) or 'Importing ' + (DATASETS[parts[3]].label if import_apply else 'a file'))
             if route=='/api/change/open-folder':
                 if record.get('excel') is True:
                     excel_folder.folder(self.server).mkdir(parents=True,exist_ok=True)
@@ -305,6 +315,10 @@ class Handler(BaseHTTPRequestHandler):
             if route=='/api/change/data-manage':
                 import data_manage
                 self.reply(200,data_manage.apply(self.active_store(),record));return
+            if route=='/api/change/backup-now':
+                self.reply(200,{'saved':workspace.manual_backup(self.server,str(record.get('note',''))[:200])});return
+            if route=='/api/change/backup-compare':
+                self.reply(200,data_admin.compare(self.server,record.get('name')));return
             if route=='/api/change/backup-settings':
                 self.reply(200,workspace.save_auto_settings(self.server,record));return
             if route=='/api/change/data-remove':

@@ -116,3 +116,10 @@ def apply(store, value):
                     store.put(conn, collection, record)
                     done['added'] += 1
     return done
+
+
+def describe(value):
+    """A short note for the copy saved before a data management change."""
+    parts = [f'{label} {len(value.get(name, []))}' for name, label in
+             (('add', 'add'), ('show', 'show'), ('hide', 'hide'), ('delete', 'delete')) if isinstance(value.get(name), list) and value.get(name)]
+    return 'Data management: ' + (', '.join(parts) or 'no changes')

@@ -1654,8 +1654,14 @@ tr.mark-below td { color: #b3261e; }
 #dm-tree details{margin:.15rem 0}
 #dm-tree summary,.dm-node{display:flex;align-items:center;gap:.6rem;padding:.35rem .5rem;border-radius:6px}
 #dm-tree summary{cursor:pointer;font-weight:600;background:color-mix(in srgb,var(--ink) 5%,transparent)}
-.dm-group>.dm-subject,.dm-group>.dm-node{margin-left:1.4rem}
-.dm-subject>.dm-node{margin-left:1.4rem}
+#dm-tree .dm-group>.dm-subject,#dm-tree .dm-group>.dm-node{margin-left:1.8rem}
+#dm-tree .dm-subject>.dm-node{margin-left:1.8rem}
+#dm-tree summary{list-style:none}
+#dm-tree summary::-webkit-details-marker{display:none}
+#dm-tree summary::before{content:">";font-weight:700;width:1rem;text-align:center;flex:none}
+#dm-tree details[open]>summary::before{content:"V";font-size:.8em}
+.dm-kind{font-weight:700;padding:0 .4rem;border-radius:4px;border:1px solid currentColor}
+.dm-auto{color:#2b6cb0}.dm-update{color:#7b3fa0}.dm-import{color:#b86e00}.dm-manual{color:#1f8a3b}
 .dm-label{flex:1}
 .dm-node small{color:var(--muted,#667);min-width:9rem;text-align:right}
 .dm-gap{display:inline-block;width:1.1rem}
