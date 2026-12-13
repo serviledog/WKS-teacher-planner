@@ -94,6 +94,16 @@ class LessonLibraryPage(unittest.TestCase):
         lesson_library.set_topic(self.store, dict(code=self.code, term=1, id=slot['id'], module='', section='', topic=''))
         self.assertNotIn(slot['id'], self.store.snapshot().data['plans'])
 
+    def test_a_saved_plan_without_a_library_link_still_shows_its_topic(self):
+        term = lesson_library.overview(self.store, self.code, 1)
+        slot = next(s for s in lesson_library.term_slots(self.store.snapshot(), self.code, 1) if s['date'] >= '2027-02-01')
+        lesson = next(l for m in term['modules'] for x in m['sections'] for l in x['lessons'])
+        self.store.change('plans', {'id': slot['id'], 'title': lesson['title'].upper(), 'topic': '', 'status': 'Planned'})
+        period = next(x for x in lesson_library.overview(self.store, self.code, 1)['periods'] if x['id'] == slot['id'])
+        module = next(m for m in term['modules'] if any(l['id'] == lesson['id'] for x in m['sections'] for l in x['lessons']))
+        self.assertEqual(period['plan']['module'], module['id'])
+        self.assertTrue(period['plan']['section'])
+
 
 if __name__ == '__main__':
     unittest.main()

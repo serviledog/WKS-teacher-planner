@@ -37,6 +37,24 @@ def taught_codes(p):
         and not {k,s.get('short_code'),s.get('template')}&extra and p.on_timetable(k)]
  return sorted(codes,key=lambda k:(p.subjects[k]['group'],p.subjects[k]['name']))
 
+def placed_in(p,code,library,term,plan,titles):
+ """The library topic and sub-topic a saved plan without a library link belongs to: a library lesson of the same name,
+ else the library topic that goes with the plan's ATP topic. Empty when nothing fits."""
+ if not library:return '',''
+ found=titles.get(' '.join(str(plan.get('title','')).casefold().split()))
+ if found:return found
+ topic=p.data['topics'].get(plan.get('topic',''))
+ if not topic:return '',''
+ modules=[m for m in library['modules'] if m['term']==term]
+ for m in modules:
+  if topic.get('library_module')==m['id']:return m['id'],''
+ words=_words(topic.get('title'));best,score=None,0
+ for m in modules:
+  main=_words(m.get('title'));shared=len(words&main)
+  if not shared or shared/len(main)<.5 and shared/len(words)<.5:continue
+  if shared>score:best,score=m['id'],shared
+ return best or '',''
+
 def overview(store,code='',term=1):
  """One class's periods for a term: what is taught, planned, empty or held, and how the library fits."""
  import lesson_fill
@@ -52,12 +70,17 @@ def overview(store,code='',term=1):
  number={k:n+1 for n,k in enumerate(order)}
  first=date.fromisoformat(info['start']);first-=timedelta(days=first.weekday())
  from library_browser import _empty,effective
+ titles={}
+ if library:
+  inside={m['id'] for m in library['modules'] if m['term']==term}
+  titles={' '.join(effective(p,l['id'])['title'].casefold().split()):(l['module_id'],l['section_id']) for l in library['lessons'] if l['module_id'] in inside}
  for s in term_slots(p,code,term):
   plan=s['plan'] or None;day=date.fromisoformat(s['date'])
   ids=[k for k in (plan or {}).get('library_ids',[]) if k in libs.LESSONS]
   linked=[dict(number=number.get(k),title=libs.LESSONS[k][1]['title']) for k in ids]
   module=(plan or {}).get('library_module') or (libs.LESSONS[ids[0]][1]['module_id'] if ids else '')
   section=(plan or {}).get('library_section') or (libs.LESSONS[ids[0]][1]['section_id'] if ids else '')
+  if plan and not module and not _empty(plan):module,section=placed_in(p,code,library,term,plan,titles)
   result['periods'].append(dict(id=s['id'],date=s['date'],start=s['start'],end=s['end'],week=(day-first).days//7+1,rotation=p.rotation_for(day),
    held=s['held'],buffer=s['buffer'],assessments=[a['title'] for a in s['assessments']],
    plan=dict(title=plan.get('title',''),status=plan.get('status','Planned'),moved_to=(plan.get('rescheduled_to') or '')[:10],library=linked,

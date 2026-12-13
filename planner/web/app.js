@@ -1424,18 +1424,34 @@ function currentPreset() {
     Object.entries(values).every(([key, value]) => colours[mode][key].toLowerCase() === value.toLowerCase()))) || "";
 }
 
+// The saved palette whose colours the planner is using now, and the wording for a palette that is not saved.
+function currentSavedPalette() {
+  const colours = JSON.stringify(completePalette(theme));
+  return savedPalettes.find(item => JSON.stringify(completePalette(item)) === colours)?.name || "";
+}
+const paletteIsUnsaved = () => !currentSavedPalette() && !currentPreset();
+function paletteChoices() {
+  return [["", paletteIsUnsaved() ? "Unsaved" : "Choose a saved palette"], ...savedPalettes.map(({name}) => name)];
+}
+function syncPaletteNames(form) {
+  const name = currentSavedPalette();
+  form.elements.savedPalette.innerHTML = options(paletteChoices(), name);
+  form.elements.paletteName.value = name;
+  form.elements.paletteName.placeholder = name ? "" : paletteIsUnsaved() ? "Unsaved" : "Name your palette";
+  form.elements.paletteName.classList.toggle("is-unsaved", !name && paletteIsUnsaved());
+}
+
 function applyPalette(form, palette, name = "") {
   const colours = completePalette(palette);
   theme = {...theme, ...colours};
   for (const [mode, values] of Object.entries(colours)) {
     for (const [key, value] of Object.entries(values)) form.elements.namedItem(`${mode}-${key}`).value = value;
   }
-  form.elements.paletteName.value = name;
-  form.elements.savedPalette.value = name;
   for (const card of form.querySelectorAll("[data-theme-card]")) {
     card.setAttribute("aria-pressed", String(card.dataset.themeCard === currentPreset()));
   }
   storeTheme();
+  syncPaletteNames(form);
 }
 
 function paletteLibrary() {
@@ -1461,8 +1477,8 @@ function paletteLibrary() {
   <fieldset><legend>Choose a style</legend><div class="theme-cards">${styles}</div></fieldset>
   <fieldset><legend>Your own palettes</legend>
     <div class="theme-fields palette-library">
-      ${field("Saved palettes", "savedPalette", "", {choices: [["", "Choose a saved palette"], ...savedPalettes.map(({name}) => name)]})}
-      ${field("Palette name", "paletteName", "", {limit: 60})}
+      ${field("Saved palettes", "savedPalette", currentSavedPalette(), {choices: paletteChoices()})}
+      ${field("Palette name", "paletteName", currentSavedPalette(), {limit: 60, placeholder: currentSavedPalette() ? "" : paletteIsUnsaved() ? "Unsaved" : "Name your palette"})}
       <button type="submit" class="button" id="palette-save">Save palette</button>
     </div>
     <p class="hint">Adjust the colours below, then save them under a name. Saving under an existing name updates that palette.</p>
@@ -1516,6 +1532,7 @@ app.addEventListener("change", event => {
     }
   }
   storeTheme();
+  syncPaletteNames(event.target.form);
 });
 app.addEventListener("click", event => {
   if (event.target.id !== "theme-reset") return;
@@ -1541,7 +1558,7 @@ function field(label, name, value, config = {}) {
     const type = config.type || "text";
     const bounds = type === "date" ? ` min="${config.min && config.min > `${state.year}-01-01` ? config.min : `${state.year}-01-01`}" max="${state.year}-12-31"`
       : type === "number" ? ' min="0" max="999"' : ` maxlength="${config.limit || 140}"`;
-    control = `<input class="input" id="${id}" name="${name}" type="${type}" value="${safe(value)}"${bounds}${required}${countReference}${config.readonly ? " readonly" : ""}>`;
+    control = `<input class="input" id="${id}" name="${name}" type="${type}" value="${safe(value)}"${config.placeholder ? ` placeholder="${safe(config.placeholder)}"` : ""}${bounds}${required}${countReference}${config.readonly ? " readonly" : ""}>`;
   }
   return `<div class="field"><label for="${id}">${label}</label>${control}${count}${hint}</div>`;
 }
@@ -2431,8 +2448,7 @@ app.addEventListener("submit", event => {
       return;
     }
     savedPalettes = next;
-    const menu = form.elements.savedPalette;
-    menu.innerHTML = options([["", "Choose a saved palette"], ...savedPalettes.map(item => item.name)], name);
+    syncPaletteNames(form);
     notify(`Saved ${name}.`);
     return;
   }
