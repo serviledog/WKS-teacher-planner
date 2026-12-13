@@ -683,7 +683,8 @@ function timetableForm(week, view) {
   return `<table class="form-timetable"><colgroup><col class="day-col"><col span="14"></colgroup>
     <thead>${bellRow(state.form_bells[0], "Mon–Thu")}</thead><tbody>${pattern.map((day, index) => {
       const headers = state.form_bells[index === 4 ? 1 : 0];
-      const cells = day.map(item => {
+      // A half-hour activity (Assembly, Library) gets its own cell and colour, beside the rest of the lesson.
+      const cells = ttSplitOverlays(day, index).map(item => {
         const irregular = !headers.some(bell => bell.slot === item.slot && bell.span === item.blocks);
         const className = item.kind === "fixed" ? "fixed-band" : "";
         const group = view === "teacher" && item.group ? `<small>${safe(item.group)}</small>`
@@ -1283,7 +1284,7 @@ async function saveNavigation(form) {
 const themeKey = "teacher-planner-theme";
 const themeOptions = {
   look: ["Look", {school: "School timetable", flat: "Flat"}],
-  halves: ["Two half-hour lessons in one period", {side: "Side by side", stacked: "Stacked"}],
+  halves: ["Half-hour lessons", {side: "Side by side", stacked: "Stacked"}],
   mode: ["Appearance", {system: "Follow system", light: "Light", dark: "Dark"}],
   font: ["Font family", {default: "Default", sans: "System sans-serif", serif: "Serif", mono: "Monospace"}],
   size: ["Font size", {14: "14 px", 16: "16 px", 18: "18 px", 20: "20 px", 22: "22 px"}],
