@@ -1591,3 +1591,35 @@ select option { background-color: var(--paper); color: var(--ink); }
 .time-grid .period strong { overflow-wrap: anywhere; }
 .time-grid .period small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip-label { color: var(--muted); font-size: .85rem; margin-left: 6px; }
+
+/* Marks and moderation (marks.js) */
+.marks-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.marks-grid th small { display: block; font-weight: 400; opacity: .75; }
+.marks-grid td { padding: 2px 4px; }
+.marks-grid .mark-cell { width: 4.2em; text-align: right; padding: 3px 5px; }
+.mark-cell.mark-low { background: color-mix(in srgb, #e0675c 22%, var(--paper, #fff)); }
+.mark-cell.mark-bad { outline: 2px solid #c0392b; }
+tr.mark-below td { color: #b3261e; }
+.marks-sections .input { width: 100%; }
+.marks-sections .input.compact { width: 6em; }
+.marks-people { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 16px; margin-bottom: 8px; }
+.marks-people label, .marks-wide { display: flex; flex-direction: column; gap: 4px; }
+.marks-wide { margin-top: 10px; }
+.marks-learners, .marks-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 12px; }
+.marks-learners label, .marks-parts label, .marks-details-check { display: flex; gap: 6px; align-items: center; }
+.marks-check td:first-child { width: 50%; }
+.marks-check .input { width: 100%; }
+.marks-radio { text-align: center; }
+.mp-grouprow th { text-transform: uppercase; font-size: .85em; }
+.marks-stats { display: flex; flex-wrap: wrap; gap: 10px; }
+.marks-stats div { flex: 1 1 110px; display: flex; flex-direction: column; padding: 8px 10px; border: 1px solid var(--line, #c9d5cf); border-radius: 8px; }
+.marks-stats span { font-size: .85em; opacity: .8; }
+.marks-stats strong { font-size: 1.35em; }
+.marks-two { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; }
+@media (max-width: 1000px) { .marks-two { grid-template-columns: 1fr; } }
+.marks-export summary { cursor: pointer; list-style: none; }
+.marks-export .actions { margin-top: 10px; }
+.poa-marks { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 3px; }
+.poa-marks .button.text { padding: 0; min-height: 0; font-size: .85em; }
+.marks-list td small { display: block; }
+.marks-check thead th:not(:first-child):not(:last-child), .marks-radio { width: 3.6em; }

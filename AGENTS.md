@@ -346,3 +346,20 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   ("Part of another subject": PE → LO); `grids.counts` and `placedHours` add its time to that subject too.
 - The app window fills the screen once per start (`fillScreenOnce`, app mode only), because Chrome/Edge ignore
   `--start-maximized` when already running or when they remember the window size.
+
+## Marks and moderation (13 December 2026)
+
+- Marks and moderation tab (`#marks`, `planner/web/marks.js`; `planner/marks.py`): one record per Programme of Assessment
+  task in collection `marks` (id `task:<assessment id>`) plus `settings` (school phone, e-mail, principal, minimums by
+  class subject code). Changed only through `/api/change/marks` (`marks.save`, journalled, undoable); the generic change
+  route refuses it. Learners come from the class list (key `n:<student no>`, else `p:surname|names`); marks are numbers
+  per section (up to 10 sections) or `AB` (absent).
+- Tabs: Details, Pre-moderation (16 questions), Mark sheet (arrow keys, paste from Excel), Results (CAPS 7 levels,
+  rank with shared ties, bands, section averages, diagnostic text), Post-moderation (4-script sample spread over the
+  rank order) and Letters (one per learner below the minimum; letter date is today unless one is typed).
+  Minimums: Home Language 50%, every other subject 40% (CAPS), changeable per task or per subject.
+- Exports (`planner/marks_export.py`): `/exports/marks.html|.pdf|.xlsx?task=&part=details|pre|sheet|rank|diagnostic|post|letters&learner=`.
+  The PDF is printed by the computer's Chrome or Edge in headless mode (`WKS_PDF_BROWSER` overrides it; tests skip the
+  PDF test without it); if none is found the page says to use Print → Save as PDF. The POA table links each task's
+  Marks page and its printable pre-moderation form.
+- No user guide chapter yet: the page's Help opens the Programme of Assessment section. E-mailing letters is not built.

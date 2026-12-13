@@ -9,6 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import lesson_library, library_browser, library_store, converter, data_admin, lesson_fill, timetable_change, checklist, weeks_change
+import marks, marks_export
 import catalogue, curriculum, school, workspace, secrets, hmac, time, threading, integration, updates, branding, excel_folder, school_pack
 from version import VERSION
 from http.cookies import SimpleCookie, CookieError
@@ -53,6 +54,9 @@ STATIC = {
     '/educators.js': ('educators.js','text/javascript; charset=utf-8'),
     '/schoolpack.js': ('schoolpack.js','text/javascript; charset=utf-8'),
     '/look.css': ('look.css','text/css; charset=utf-8'),
+    '/marks.js': ('marks.js','text/javascript; charset=utf-8'),
+    '/marks-print.css': ('marks-print.css','text/css; charset=utf-8'),
+    '/marks-print.js': ('marks-print.js','text/javascript; charset=utf-8'),
     '/app-icon.svg': ('app-icon.svg','image/svg+xml'),
     '/app-icon.png': ('app-icon.png','image/png'),
     '/app.css': ('app.css', 'text/css; charset=utf-8'),
@@ -159,6 +163,24 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200, updates.check())
             elif url.path == '/api/weeks':
                 self.reply(200,weeks_change.overview(self.active_store().snapshot()))
+            elif url.path == '/api/marks':
+                task=query.get('task',[''])[0]
+                self.reply(200,marks.view(self.active_store(),task) if task else marks.overview(self.active_store()))
+            elif url.path in ('/exports/marks.html','/exports/marks.xlsx','/exports/marks.pdf'):
+                data=marks.view(self.active_store(),query.get('task',[''])[0])
+                parts=marks_export.parts_from(query.get('part',[]))
+                learner=query.get('learner',[''])[0]
+                if url.path.endswith('.xlsx'):
+                    self.reply(200,marks_export.workbook(data,parts),XLSX_MIME,attachment=marks_export.file_name(data,'xlsx',parts))
+                else:
+                    with closing(self.server.store.connect()) as c:info=branding.read(c)
+                    if url.path.endswith('.html'):
+                        badge=f"/school-badge?v={self.server.store.seed.get('badge','')}" if info['badge'] else ''
+                        self.reply(200,marks_export.html(data,parts,badge,toolbar=True,learner=learner).encode(),'text/html; charset=utf-8')
+                    else:
+                        document=marks_export.html(data,parts,marks_export.badge_data_uri(info),css=marks_export.CSS.read_text(encoding='utf-8'),learner=learner)
+                        try:self.reply(200,marks_export.pdf(document),'application/pdf',attachment=marks_export.file_name(data,'pdf',parts))
+                        except RuntimeError as exc:self.reply(503,{'error':str(exc)})
             elif url.path == '/api/checklist':
                 self.reply(200,checklist.overview(self.active_store(),query.get('code',[''])[0],int(query.get('term',['0'])[0] or 0)))
             elif url.path == '/api/library-lessons':
@@ -336,6 +358,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,library_browser.add_preview(self.active_store(),record));return
             if route=='/api/change/library-add-apply':
                 self.reply(200,library_browser.add_apply(self.active_store(),record));return
+            if route=='/api/change/marks':
+                self.reply(200,marks.save(self.active_store(),record));return
             if route=='/api/change/checklist':
                 self.reply(200,checklist.save(self.active_store(),record));return
             if route=='/api/change/subject-topic':
