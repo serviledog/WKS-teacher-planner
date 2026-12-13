@@ -72,6 +72,13 @@ const curriculumSubjects = () => myActivities().filter(item => !item.duty).map(i
 const subjectsForForms = () => curriculumSubjects().filter(([code]) =>
   !["HW", "CLUB"].includes(code) && (state.subjects.find(item => item.code === code)?.teaches
     || state.assessments.some(task => task.code === code)));
+// Subjects offered on the Annual Teaching Plan page: the ones you teach, or that already hold ATP topics (or the one open now).
+const atpSubjects = (keep = "") => {
+  const all = curriculumSubjects();
+  const taught = all.filter(([code]) => ["HW", "CLUB"].includes(code) ? false : code === keep
+    || state.subjects.find(item => item.code === code)?.teaches || state.topics.some(topic => topic.code === code));
+  return taught.length ? taught : all;
+};
 const termOptions = () => state.terms.map(term => [term.number, `Term ${term.number}`]);
 const isSchoolYear = day => day && day.startsWith(String(state.year) + "-");
 const termOn = day => state.terms.find(term => term.start <= day && day <= term.end);
@@ -440,7 +447,7 @@ function topicSource(topic) {
 }
 
 function selectedTopicSubject() {
-  const subjects = curriculumSubjects();
+  const subjects = atpSubjects(ui.topicSubject);
   if (!subjects.some(([code]) => code === ui.topicSubject)) {
     ui.topicSubject = subjects.find(([code]) => state.topics.some(topic => topic.code === code))?.[0] || subjects[0]?.[0] || "";
   }
@@ -449,7 +456,7 @@ function selectedTopicSubject() {
 
 function curriculumControls() {
   const code = selectedTopicSubject();
-  return selector("Subject", "topicSubject", curriculumSubjects(), code)
+  return selector("Subject", "topicSubject", atpSubjects(code), code)
     + selector("ATP view", "topicTerm", [["", "Full year summary"], ...termOptions()], ui.topicTerm)
     + (state.topics.some(t=>t.code===code&&t.library_module)?selector("Teaching plan source","atpSource",[["library","Library teaching plan"],["all","All saved topics"]],ui.atpSource||"library"):"");
 }
@@ -1862,7 +1869,7 @@ function showTopic(id) {
     return structured ? `<details class="weekly-overview-edit topic-editor-section"><summary>${label}</summary>
       <div class="topic-fields">${structured}</div></details>` : "";
   };
-  const body = formPair(field("Subject", "code", topic.code || ui.topicSubject, {choices: curriculumSubjects()}),
+  const body = formPair(field("Subject", "code", topic.code || ui.topicSubject, {choices: atpSubjects(topic.code || ui.topicSubject)}),
     field("Term", "term", topic.term || ui.topicTerm || String(week.term || 1), {choices: termOptions()}))
     + field("Topic title", "title", topic.title, {required: true})
     + field("Week or pacing", "pacing", topic.pacing, {limit: 80, hint: "Enter a week, week range or duration."})
