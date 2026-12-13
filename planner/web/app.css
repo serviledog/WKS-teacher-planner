@@ -1649,3 +1649,17 @@ tr.mark-below td { color: #b3261e; }
   .sidebar-resizer:hover,.sidebar-resizer:focus-visible,.sidebar-resizer.dragging{background:color-mix(in srgb,var(--accent),transparent 55%);outline:none}
   body.resizing-sidebar{cursor:col-resize;user-select:none}
 }
+
+/* Data management tree */
+#dm-tree details{margin:.15rem 0}
+#dm-tree summary,.dm-node{display:flex;align-items:center;gap:.6rem;padding:.35rem .5rem;border-radius:6px}
+#dm-tree summary{cursor:pointer;font-weight:600;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.dm-group>.dm-subject,.dm-group>.dm-node{margin-left:1.4rem}
+.dm-subject>.dm-node{margin-left:1.4rem}
+.dm-label{flex:1}
+.dm-node small{color:var(--muted,#667);min-width:9rem;text-align:right}
+.dm-gap{display:inline-block;width:1.1rem}
+.dm-tick{accent-color:#1f8a3b;width:1.1rem;height:1.1rem}
+.dm-cross{accent-color:#c62828;width:1.1rem;height:1.1rem}
+.dm-key{font-weight:700}.dm-green{color:#1f8a3b}.dm-red{color:#c62828}
+#dm-tree summary>.dm-tick,#dm-tree summary>.dm-cross{order:2}
