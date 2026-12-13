@@ -2218,14 +2218,18 @@ async function save(form, remove = false) {
       if (ui.topicTerm) ui.topicTerm = values.term;
       ui.topicSubject = values.code;
     }
-    dialog.close();
+    // Clear plan keeps the lesson editor open, showing the now empty lesson, so planning can carry on.
+    const reopen = collection === "plans" && remove;
+    if (!reopen) dialog.close();
     await draw(true);
-    if (collection === "plans" && (ui.page === "weekly" || ui.page === "reports" && ui.report === "weekly")) {
+    if (reopen) {
+      if (findLesson(id)) showLesson(id); else dialog.close();
+    } else if (collection === "plans" && (ui.page === "weekly" || ui.page === "reports" && ui.report === "weekly")) {
       const lesson = [...app.querySelectorAll(".weekly-lesson-button")].find(item => item.dataset.value === id);
       lesson?.focus({preventScroll: true});
     }
     if (transfer && values.mode === "merge") showLesson(result.id);
-    notify(outcome ? "Teaching outcome saved." : transfer ? "Lesson plans updated." : collection === "moves" ? (remove ? "Original lesson time restored." : "Lesson time saved.") : (remove ? "Removed." : "Saved."));
+    notify(outcome ? "Teaching outcome saved." : transfer ? "Lesson plans updated." : collection === "moves" ? (remove ? "Original lesson time restored." : "Lesson time saved.") : (remove ? (collection === "plans" ? "Plan cleared." : "Removed.") : "Saved."));
   } catch (error) {
     errorBox.textContent = committed ? "Your edit was saved. Reload the page to see it." : error.message;
     errorBox.hidden = false;
