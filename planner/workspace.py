@@ -71,6 +71,7 @@ def restore(server,doc,name):
         if profile(c):
             target=Path(server.store.path).parent/('Before-restore-'+datetime.now().strftime('%Y%m%d-%H%M%S-%f')+'.wks.json')
             with open(target,'x',encoding='utf-8') as f:json.dump(pack(c),f);f.flush();os.fsync(f.fileno())
+            note(target.parent,target.name,'Before going back to another copy')
         for y,schema in [('2026','prior'),('2027','main')]:
             d=doc['years'][y]
             for table,n in [('records',3),('registers',2),('history',4)]:
@@ -81,7 +82,18 @@ def restore(server,doc,name):
     library_store.restore(doc.get('libraries',[]))
     return {'ok':True}
 KEEP_SAFETY=10
-def safety_backup(server,label='import'):
+def notes(folder):
+    try:doc=json.loads((Path(folder)/'backup-notes.json').read_text(encoding='utf-8'))
+    except (OSError,ValueError):return {}
+    return doc if isinstance(doc,dict) else {}
+def note(folder,name,what):
+    """Remember what a copy was made for, shown beside it on Settings → Data management."""
+    if not what:return
+    found=notes(folder);found[name]=what[:200]
+    found={k:v for k,v in found.items() if (Path(folder)/k).exists() or k==name}
+    try:(Path(folder)/'backup-notes.json').write_text(json.dumps(found),encoding='utf-8')
+    except OSError:pass
+def safety_backup(server,label='import',what=''):
     """A full copy of both years (and the imported libraries) taken just before an import is applied, so the teacher
     can go back to it from Settings → Backups even after History has moved on. The newest ten are kept."""
     with closing(connection(server)) as c:
@@ -92,6 +104,7 @@ def safety_backup(server,label='import'):
     folder=Path(server.store.path).parent
     name=f'Before-{label}-'+datetime.now().strftime('%Y%m%d-%H%M%S-%f')+'.wks.json'
     with open(folder/name,'x',encoding='utf-8') as f:json.dump(doc,f);f.flush();os.fsync(f.fileno())
+    note(folder,name,what)
     for old in sorted(folder.glob(f'Before-{label}-*.wks.json'))[:-KEEP_SAFETY]:
         try:old.unlink()
         except OSError:pass
@@ -132,6 +145,18 @@ def auto_backup(server):
         folder=Path(server.store.path).parent
         name='Auto-'+datetime.now().strftime('%Y%m%d-%H%M%S')+'.wks.json'
         with open(folder/name,'x',encoding='utf-8') as f:json.dump(doc,f);f.flush();os.fsync(f.fileno())
+        note(folder,name,'Made when the planner closed')
     except (OSError,sqlite3.Error):return ''
     prune_auto(server)
+    return name
+
+def manual_backup(server,what=''):
+    """A copy the teacher asked for, kept until they delete it."""
+    with closing(connection(server)) as c:
+        if not profile(c):raise ValueError('Set up the planner before saving a copy.')
+        doc=pack(c)
+    folder=Path(server.store.path).parent
+    name='Manual-'+datetime.now().strftime('%Y%m%d-%H%M%S-%f')+'.wks.json'
+    with open(folder/name,'x',encoding='utf-8') as f:json.dump(doc,f);f.flush();os.fsync(f.fileno())
+    note(folder,name,(what or '').strip() or 'Saved by you')
     return name
