@@ -2877,6 +2877,24 @@ foldButton.onclick=()=>{
   foldButton.setAttribute('aria-pressed',String(compact));
   localStorage.setItem('planner-fold',compact?'1':'0');
 };
+(()=>{const handle=document.querySelector('#sidebar-resizer'),root=document.documentElement,KEY='planner-sidebar-width',MIN=180,MAX=420,DEFAULT=232;
+  if(!handle)return;
+  const clamp=n=>Math.min(MAX,Math.max(MIN,Math.round(n)));
+  const apply=n=>{handle.setAttribute('aria-valuenow',String(n));handle.setAttribute('aria-valuemin',String(MIN));handle.setAttribute('aria-valuemax',String(MAX));
+    if(n===DEFAULT)root.style.removeProperty('--sidebar-width');else root.style.setProperty('--sidebar-width',n+'px')};
+  const current=()=>clamp(parseFloat(root.style.getPropertyValue('--sidebar-width'))||DEFAULT);
+  const save=n=>{try{n===DEFAULT?localStorage.removeItem(KEY):localStorage.setItem(KEY,String(n))}catch{}};
+  apply(clamp(Number(localStorage.getItem(KEY))||DEFAULT));
+  const scale=()=>Number(getComputedStyle(root).zoom)||1;
+  handle.addEventListener('pointerdown',event=>{event.preventDefault();handle.setPointerCapture(event.pointerId);handle.classList.add('dragging');document.body.classList.add('resizing-sidebar')});
+  handle.addEventListener('pointermove',event=>{if(handle.hasPointerCapture(event.pointerId))apply(clamp(event.clientX/scale()))});
+  const stop=event=>{if(!handle.hasPointerCapture(event.pointerId))return;handle.releasePointerCapture(event.pointerId);handle.classList.remove('dragging');document.body.classList.remove('resizing-sidebar');save(current())};
+  handle.addEventListener('pointerup',stop);handle.addEventListener('pointercancel',stop);
+  handle.addEventListener('dblclick',()=>{apply(DEFAULT);save(DEFAULT)});
+  handle.addEventListener('keydown',event=>{const step=event.shiftKey?40:12;let n=current();
+    if(event.key==='ArrowLeft')n-=step;else if(event.key==='ArrowRight')n+=step;else if(event.key==='Home')n=DEFAULT;else return;
+    event.preventDefault();n=clamp(n);apply(n);save(n)});
+})();
 const lastClassKey='planner-class-'+activeYear;
 function registerPage(){const groups=Object.keys(classes).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
 if(!groups.includes(group)&&!bulk){const last=localStorage.getItem(lastClassKey);group=groups.includes(last)?last:groups[0]||''}
