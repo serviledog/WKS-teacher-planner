@@ -17,7 +17,7 @@ from planner import Planner, iso_date
 MAX_SECTIONS = 10
 TEXT_LIMIT = 3000
 NOTE_LIMIT = 300
-NAME_LIMIT = 100
+NAME_LIMIT = 500
 ABSENT = 'AB'
 
 # CAPS seven-point scale (National Protocol for Assessment).
@@ -142,7 +142,7 @@ def _blank(p, task):
     marks = task.get('marks')
     sections = [{'name': '', 'max': _number(marks)}] if isinstance(marks, (int, float)) and marks > 0 else []
     return {'id': f"task:{task['id']}", 'task': task['id'], 'code': task.get('code', ''), 'sections': sections,
-            'minimum': minimum, 'educator': p.seed.get('teacher', ''), 'moderator': '', 'dh_moderator': '',
+            'minimum': minimum, 'educator': '', 'moderator': '', 'dh_moderator': '',
             'excluded': [], 'marks': {}, 'pre': {'answers': [''] * len(PRE_QUESTIONS), 'comments': [''] * len(PRE_QUESTIONS),
                                                   'overall': ''},
             'post': {'moderated': {}, 'notes': {}, 'answers': [''] * len(POST_QUESTIONS),
@@ -150,15 +150,25 @@ def _blank(p, task):
             'letter_date': '', 'saved': ''}
 
 
+STAFF = ('educator', 'moderator', 'dh_moderator')
+
+
+def staff_defaults(p, task):
+    """The subject's educators and moderators (Settings → Educators and moderators); a task may name others."""
+    subject = p.subjects.get(task.get('code'), {})
+    return {'educator': ', '.join(subject.get('educators') or []) or p.seed.get('teacher', ''),
+            'moderator': subject.get('moderator', ''), 'dh_moderator': subject.get('dh_moderator', '')}
+
+
 def record_for(p, task):
     saved = p.data['marks'].get(f"task:{task['id']}")
     blank = _blank(p, task)
-    if not saved:
-        return blank, False
-    merged = {**blank, **saved}
-    merged['pre'] = {**blank['pre'], **(saved.get('pre') or {})}
-    merged['post'] = {**blank['post'], **(saved.get('post') or {})}
-    return merged, True
+    merged = {**blank, **(saved or {})}
+    merged['pre'] = {**blank['pre'], **((saved or {}).get('pre') or {})}
+    merged['post'] = {**blank['post'], **((saved or {}).get('post') or {})}
+    for field, name in staff_defaults(p, task).items():
+        merged[field] = merged.get(field) or name
+    return merged, bool(saved)
 
 
 def compute(p, registers, task, record):
@@ -355,6 +365,7 @@ def view(store, task_id, today=None):
     letter_day = record.get('letter_date') or (today or date.today()).isoformat()
     when = task.get('start') or ''
     data = {'task': task, 'record': record, 'saved': saved, 'settings': settings, 'result': result,
+            'staff': staff_defaults(p, task),
             'school': p.seed.get('school', ''), 'letter_date': long_date(letter_day),
             'assessment_date': long_date(when) if when else '',
             'pre_groups': [[g, list(q)] for g, q in PRE_MODERATION], 'post_questions': list(POST_QUESTIONS)}
@@ -527,6 +538,9 @@ def save(store, value):
                               'learner_support': _text(post.get('learner_support', ''), TEXT_LIMIT, 'the recommendations'),
                               'educator': _text(post.get('educator', ''), TEXT_LIMIT, 'the recommendations')}
         record['saved'] = date.today().isoformat()
+        for field, name in staff_defaults(p, task).items():
+            if record.get(field) == name:
+                record[field] = ''  # Follows the subject's names, also when they change later.
         with store.journal(conn, 'Update marks: ' + (task.get('title') or 'assessment')):
             store.put(conn, 'marks', record)
     return {'id': record['id']}

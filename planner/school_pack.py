@@ -25,6 +25,7 @@ import branding
 import library_store
 import school
 import school_timetable as st
+import subject_staff
 from dataset_io import dataset_workbook, import_dataset
 from excel import DETAIL, HEADER, Sheet, workbook_bytes
 from plan_io import MAX_UPLOAD_BYTES, Q, worksheet_records
@@ -38,6 +39,7 @@ MAX_BADGE = 2_000_000
 SAFE_ID = re.compile(r'[0-9a-f]{20}')
 TYPES = {
     'timetable': 'School timetable',
+    'staff': 'Educators and moderators',
     'calendar': 'School calendar',
     'atp': 'Annual Teaching Plans',
     'poa': 'Programmes of Assessment',
@@ -512,6 +514,15 @@ def detect(path, data, meta=None):
             return item
     if lower.endswith('.xlsx') and len(data) <= MAX_UPLOAD_BYTES:
         sheets = sheet_names(data)
+        if subject_staff.SHEET in sheets:
+            try:
+                rows = subject_staff.read(data)
+                item['note'] = f"{len(rows)} class subject{'' if len(rows) == 1 else 's'}"
+            except ValueError as exc:
+                item['note'] = str(exc)
+                return item
+            item.update(type='staff', title=item['title'] or posixpath.splitext(name)[0])
+            return item
         for sheet, kind in SHEETS.items():
             if sheet in sheets:
                 codes = _codes(data, sheet) if kind != 'calendar' else []
@@ -666,6 +677,21 @@ def preview_one(server, store, path, data, item, only=None, registers=None, choi
                       'same': 'Already installed'}[found['status']]
             result.update(ok=found['status'] != 'same', receipt=found['receipt'],
                           summary=f"{status}: {sum(found['terms'])} lessons.", warnings=found['warnings'][:3])
+        elif kind == 'staff':
+            rows = subject_staff.read(data)
+            snapshot = store.snapshot()
+            fill = subject_staff.plan(snapshot, rows)
+            full = subject_staff.plan(snapshot, rows, replace=True)
+            choice = choice if choice in ('Merge', 'Overwrite') else 'Skip'
+            changes = full if choice == 'Overwrite' else fill
+            differ = sum(code not in fill or fill[code] != entry for code, entry in full.items())
+            result.update(ok=bool(changes), receipt=_receipt(path, changes) if changes else '', saved=differ, choice=choice,
+                          changes=changes,
+                          summary=' '.join(p for p in (
+                              f"Fills in names for {len(changes)} of your subjects." if changes else '',
+                              f"{differ} of your subjects name someone else: "
+                              + ('replaced with the school’s.' if choice == 'Overwrite' else 'kept as they are.') if differ else '')
+                              if p) or 'Your subjects already have these names, or are not in this file.')
         elif kind == 'timetable':
             doc = st.check(json.loads(data.decode('utf-8')))
             result.update(ok=True, receipt=_receipt(path, doc),
@@ -762,6 +788,9 @@ def apply(server, store, record):
             elif kind == 'library':
                 found = library_store.install(_library_doc(data), check['receipt'])
                 result['summary'] = 'Library installed.' if found['status'] != 'same' else 'Already installed.'
+            elif kind == 'staff':
+                found = store.change('subject-staff', {'subjects': check['changes']})
+                result['summary'] = f"Educators and moderators filled in for {found['changed']} subject{'' if found['changed'] == 1 else 's'}."
             elif kind == 'timetable':
                 found = store.change('school-timetable', {'file': json.loads(data.decode('utf-8'))})
                 result['summary'] = f"Added the school timetable ({found['educators']} educators)."
@@ -830,6 +859,8 @@ def make(server, store, planner, record, day):
             raise ValueError('This planner has no school timetable file. Add it under Settings → Educators first.')
         add(TYPES['timetable'], f"{doc['title'] or 'School timetable'}.json",
             json.dumps(doc, ensure_ascii=False, indent=1).encode('utf-8'))
+    if 'staff' in include:
+        add(TYPES['staff'], 'Educators and moderators.xlsx', subject_staff.workbook(planner, store.seed.get('school', '')))
     for kind in ('calendar', 'atp', 'poa'):
         if kind in include:
             blob, _ = dataset_workbook(planner, DATASET[kind], True, day)
