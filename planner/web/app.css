@@ -1271,7 +1271,7 @@ summary{cursor:pointer}.welcome-card details[open] summary,.subject-panel detail
   .sidebar-bottom { border-top-color: color-mix(in srgb, var(--sidebar), #fff 18%); }
 
   .theme-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-  .theme-card { display: grid; gap: 4px; text-align: left; padding: 8px; background: var(--paper); border: 2px solid var(--line); border-radius: 10px; }
+  .theme-card { display: grid; align-content: start; gap: 4px; text-align: left; padding: 8px; background: var(--paper); border: 2px solid var(--line); border-radius: 10px; }
   .theme-card[aria-pressed="true"] { border-color: var(--accent); }
   .theme-card small { color: var(--muted); }
   .theme-preview { display: grid; grid-template-columns: 26% 1fr; gap: 6px; height: 58px; border-radius: 6px; overflow: hidden; }
@@ -1663,3 +1663,5 @@ tr.mark-below td { color: #b3261e; }
 .dm-cross{accent-color:#c62828;width:1.1rem;height:1.1rem}
 .dm-key{font-weight:700}.dm-green{color:#1f8a3b}.dm-red{color:#c62828}
 #dm-tree summary>.dm-tick,#dm-tree summary>.dm-cross{order:2}
+
+.input.is-unsaved::placeholder{color:var(--ink);opacity:.85;font-style:italic}

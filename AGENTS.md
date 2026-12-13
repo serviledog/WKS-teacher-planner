@@ -393,3 +393,10 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   CAPS starter data when none is saved (`framework_import.records`). Untick: hide, kept in `navigation` record `hidden` and left out of
   `public_state` topics and assessments only (lesson plans and the week views are not hidden). Red cross: delete saved records via
   `data_admin.remove`; the starter data can be added again. Marks records are not deleted by it. Front end: `dataPage` in staff.js (`dmSync`, `dmChanges`).
+
+## Subject Planner topics for unlinked plans, palette names (13 December 2026)
+
+- `lesson_library.overview` fills a planned period's Topic and Sub-topic even when the plan has no library link: `placed_in` uses a
+  library lesson with the same title, else the library topic matching the plan's ATP topic (topic only, no sub-topic).
+- Theme → Your own palettes: the select and name box show the saved palette whose colours are in use (`currentSavedPalette`,
+  `syncPaletteNames` in app.js); a customised, unsaved palette shows "Unsaved".

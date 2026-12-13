@@ -100,7 +100,7 @@
 
 /* ---------- Theme page: look cards ---------- */
 .look-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-.look-card { text-align: left; border: 2px solid var(--line); border-radius: 14px; padding: 12px; background: var(--paper); display: grid; gap: 6px; }
+.look-card { text-align: left; border: 2px solid var(--line); border-radius: 14px; padding: 12px; background: var(--paper); display: grid; align-content: start; gap: 6px; }
 .look-card[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 .look-card small { color: var(--muted); }
 .look-preview { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; height: 110px; padding: 8px; border-radius: 10px; background: color-mix(in srgb, var(--muted) 6%, var(--paper)); }
