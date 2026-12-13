@@ -1,6 +1,6 @@
 // Marks and moderation for Programme of Assessment tasks: the school's moderation workbook inside the planner.
 // #marks lists the tasks; #marks/<task id> opens one task with its details, pre-moderation, mark sheet, results,
-// post-moderation and letters. Printing and PDF/Excel exports are made by the server (/exports/marks.*).
+// post-moderation and letters. Printing and PDF are made by the server (/exports/marks.*).
 let marksList=null,marksData=null,marksDraft=null,marksDirty=false;
 const marksIntro='Record marks for each formal task, moderate them and prepare letters for learners below the subject minimum.';
 const MARK_TABS=[['details','Details'],['pre','Pre-moderation'],['sheet','Mark sheet'],['results','Results'],['post','Post-moderation'],['letters','Letters']];
@@ -55,20 +55,24 @@ function marksHeader(){
   `<nav class="chips marks-tabs no-print" aria-label="Marks pages">${tabs}</nav>`;
 }
 
-function marksExportPanel(){
- const boxes=MARK_PARTS.map(([k,l])=>`<label class="check"><input type="checkbox" name="mk-part" value="${k}" checked> ${l}</label>`).join('');
- return `<details class="panel marks-export no-print"><summary class="panel-title"><h2>${icon('print')}Print or export</h2></summary><div class="panel-body">
-  <p class="hint">Choose the parts, then print them, save a PDF or download an Excel workbook. Each part starts on a new page.</p>
-  <div class="marks-parts">${boxes}</div>
-  <div class="actions"><button type="button" class="button" data-mk="export" data-kind="html">${icon('print')}Print</button>
-  <button type="button" class="button" data-mk="export" data-kind="pdf">Save as PDF</button>
-  <button type="button" class="button" data-mk="export" data-kind="xlsx">Excel workbook</button></div></div></details>`;
+const MARK_TAB_PARTS={details:['details'],pre:['pre'],sheet:['sheet'],results:['rank','diagnostic'],post:['post'],letters:['letters']};
+const MARK_TAB_WORDS={details:'assessment details',pre:'pre-moderation form',sheet:'mark sheet',results:'rank order and diagnostic analysis',post:'post-moderation form',letters:'letters'};
+function marksToolbar(){
+ const parts=MARK_TAB_PARTS[ui.marksTab]||['details'],word=MARK_TAB_WORDS[ui.marksTab]||'page';
+ const boxes=MARK_PARTS.map(([k,l])=>`<label class="check"><input type="checkbox" name="mk-part" value="${k}"${parts.includes(k)?' checked':''}> ${l}</label>`).join('');
+ return `<div class="marks-toolbar no-print"><div class="actions">
+  <button type="button" class="button primary" data-mk="export" data-kind="html" data-this="1">${icon('print')}Print the ${word}</button>
+  <button type="button" class="button" data-mk="export" data-kind="pdf" data-this="1">Save the ${word} as PDF</button></div>
+  <details class="marks-more"><summary>Print or save other pages, or several at once</summary>
+   <p class="hint">Tick the pages you want. Each starts on a new page.</p><div class="marks-parts">${boxes}</div>
+   <div class="actions"><button type="button" class="button" data-mk="export" data-kind="html">${icon('print')}Print the ticked pages</button>
+   <button type="button" class="button" data-mk="export" data-kind="pdf">Save the ticked pages as PDF</button></div></details></div>`;
 }
 
 function renderMarks(){
  if(ui.page!=='marks'||!marksData)return;
  const body={details:marksDetails,pre:marksPre,sheet:marksSheet,results:marksResults,post:marksPost,letters:marksLetters}[ui.marksTab]||marksDetails;
- app.innerHTML=marksHeader()+body()+marksExportPanel();
+ app.innerHTML=marksHeader()+marksToolbar()+'<div class="marks-body">'+body()+'</div>';
  if(ui.marksTab==='sheet')marksRecalc();
 }
 
@@ -93,7 +97,7 @@ function marksDetails(){
    <label class="check"><input type="checkbox" id="mk-min-all"> Use this minimum for every ${safe(r.subject)} task of ${safe(r.group)}</label>
    <p class="hint">CAPS promotion levels: Home Language 50%, First Additional Language 40%, Mathematics 40%, other subjects 40%.</p>`)+
   panel('Learners who do not take this subject',`<p class="hint">Tick learners to leave off this mark sheet, for example learners who take the other First Additional Language.</p><div class="marks-learners">${learners}</div>`)+
-  `<div class="actions no-print"><button type="button" class="button primary" data-mk="save-details">Save details</button><span class="hint" id="mk-status"></span></div>`;
+  `<div class="actions marks-save no-print"><button type="button" class="button primary" data-mk="save-details">Save details</button><span class="hint" id="mk-status"></span></div>`;
 }
 
 function marksPre(){
@@ -101,10 +105,9 @@ function marksPre(){
  const rows=marksData.pre_groups.map(([g,qs])=>`<tr class="mp-grouprow"><th colspan="5">${safe(g)}</th></tr>`+qs.map(q=>{const i=n++;
   const radios=['yes','no','na'].map(v=>`<td class="marks-radio"><input type="radio" name="pre-${i}" value="${v}" aria-label="${v==='na'?'Not applicable':v}"${pre.answers[i]===v?' checked':''}></td>`).join('');
   return `<tr><td>${safe(q)}</td>${radios}<td><input class="input" maxlength="300" data-mk-pre-c="${i}" value="${safe(pre.comments[i])}"></td></tr>`}).join('')).join('');
- return `<div class="actions no-print"><a class="button primary" target="_blank" rel="noopener" href="${marksExport('html',['pre'])}">${icon('print')}Print pre-moderation form</a></div>`+
-  panel('Pre-moderation tool',`<table class="paper-grid marks-check"><thead><tr><th>Criterion</th><th>Yes</th><th>No</th><th>N/A</th><th>Comment</th></tr></thead><tbody>${rows}</tbody></table>
+ return panel('Pre-moderation tool',`<table class="paper-grid marks-check"><thead><tr><th>Criterion</th><th>Yes</th><th>No</th><th>N/A</th><th>Comment</th></tr></thead><tbody>${rows}</tbody></table>
    <label class="marks-wide">Overall comments / required amendments<textarea class="input" rows="5" maxlength="3000" id="mk-pre-overall">${safe(pre.overall)}</textarea></label>`)+
-  `<div class="actions no-print"><button type="button" class="button primary" data-mk="save-pre">Save pre-moderation</button><span class="hint" id="mk-status"></span></div>`;
+  `<div class="actions marks-save no-print"><button type="button" class="button primary" data-mk="save-pre">Save pre-moderation</button><span class="hint" id="mk-status"></span></div>`;
 }
 
 function marksSheet(){
@@ -117,8 +120,7 @@ function marksSheet(){
    `<td class="num mk-total"></td><td class="num mk-pct"></td><td class="mk-note"></td></tr>`}).join('');
  return panel('Mark sheet',`<p class="hint">Type or paste marks (from Excel too). Use the arrow keys to move. Type <strong>AB</strong> for a learner who was absent with a valid reason; enter 0 for a genuine zero. Marks below the subject minimum for a section are shaded.</p>
   <div class="sheet-scroll"><table class="paper-grid marks-grid" id="marks-grid"><thead><tr><th>No.</th><th>Surname</th><th>Preferred name</th>${head}<th>Total<small>${secs.reduce((a,s)=>a+Number(s.max),0)}</small></th><th>%</th><th>Notes</th></tr></thead><tbody>${rows}</tbody></table></div>`)+
-  `<div class="actions no-print"><button type="button" class="button primary" data-mk="save-marks">Save marks</button><span class="hint" id="mk-status">${marksDirty?'Unsaved changes':''}</span>
-  <a class="button" target="_blank" rel="noopener" href="${marksExport('html',['sheet'])}">${icon('print')}Print mark sheet</a></div>`;
+  `<div class="actions marks-save no-print"><button type="button" class="button primary" data-mk="save-marks">Save marks</button><span class="hint" id="mk-status">${marksDirty?'Unsaved changes':''}</span></div>`;
 }
 
 function markValue(raw,max){
@@ -152,12 +154,11 @@ function marksResults(){
  const levels=s.bands.map((c,i)=>`<tr><td>${7-i}</td><td>${['Outstanding','Meritorious','Substantial','Adequate','Moderate','Elementary','Not achieved'][i]}</td><td>${['80-100','70-79','60-69','50-59','40-49','30-39','0-29'][i]}%</td><td class="num">${c}</td></tr>`).join('');
  const stat=(l,v)=>`<div><span>${l}</span><strong>${v}</strong></div>`;
  return `<section class="panel"><div class="panel-body marks-stats">${stat('Completed',s.completed+' of '+s.learners)}${stat('Met minimum',s.met??'—')}${stat('Below minimum',s.below)}${stat('Absent',s.absent)}${stat('Mean',pct(s.mean))}${stat('Median',pct(s.median))}${stat('Pass rate',pct(s.pass_rate,0))}</div></section>
-  <div class="marks-two">${panel('Rank order',ranks?`<table class="paper-grid"><thead><tr><th>No.</th><th>Surname</th><th>Preferred name</th><th>Mark</th><th>%</th><th>CAPS level</th></tr></thead><tbody>${ranks}</tbody></table>`:'<p>No completed results yet.</p>')}
-  <div>${panel('Section performance',`<table class="paper-grid"><thead><tr><th>Section</th><th>Maximum</th><th>Average</th></tr></thead><tbody>${secs}</tbody></table>`)}
-  ${panel('CAPS levels',`<table class="paper-grid"><thead><tr><th>Level</th><th>Descriptor</th><th>Range</th><th>Learners</th></tr></thead><tbody>${levels}</tbody></table>`)}</div></div>
+  ${panel('Rank order',ranks?`<table class="paper-grid"><thead><tr><th>No.</th><th>Surname</th><th>Preferred name</th><th>Mark</th><th>%</th><th>CAPS level</th></tr></thead><tbody>${ranks}</tbody></table>`:'<p>No completed results yet.</p>')}
+  <div class="marks-two">${panel('Section performance',`<table class="paper-grid"><thead><tr><th>Section</th><th>Maximum</th><th>Average</th></tr></thead><tbody>${secs}</tbody></table>`)}
+  ${panel('CAPS levels',`<table class="paper-grid"><thead><tr><th>Level</th><th>Descriptor</th><th>Range</th><th>Learners</th></tr></thead><tbody>${levels}</tbody></table>`)}</div>
   ${panel('Diagnostic comment',r.diagnostic.split('\n\n').map(p=>'<p>'+safe(p)+'</p>').join(''))}
-  ${r.remediation?panel('Remediation and extension',r.remediation.split('\n\n').map(p=>'<p>'+safe(p)+'</p>').join('')):''}
-  <div class="actions no-print"><a class="button" target="_blank" rel="noopener" href="${marksExport('html',['rank','diagnostic'])}">${icon('print')}Print rank order and diagnostic analysis</a></div>`;
+  ${r.remediation?panel('Remediation and extension',r.remediation.split('\n\n').map(p=>'<p>'+safe(p)+'</p>').join('')):''}`;
 }
 
 function marksPost(){
@@ -172,8 +173,7 @@ function marksPost(){
   panel('Moderation criteria',`<table class="paper-grid marks-check"><thead><tr><th>Criterion</th><th>Yes</th><th>No</th><th>Comment</th></tr></thead><tbody>${crit}</tbody></table>`)+
   panel('Recommendations',`<label class="marks-wide">For learner support<textarea class="input" rows="4" maxlength="3000" id="mk-post-support">${safe(post.learner_support)}</textarea></label>
    <label class="marks-wide">For the educator / department<textarea class="input" rows="4" maxlength="3000" id="mk-post-educator">${safe(post.educator)}</textarea></label>`)+
-  `<div class="actions no-print"><button type="button" class="button primary" data-mk="save-post">Save post-moderation</button><span class="hint" id="mk-status"></span>
-  <a class="button" target="_blank" rel="noopener" href="${marksExport('html',['post'])}">${icon('print')}Print post-moderation</a></div>`;
+  `<div class="actions marks-save no-print"><button type="button" class="button primary" data-mk="save-post">Save post-moderation</button><span class="hint" id="mk-status"></span></div>`;
 }
 
 function marksLetters(){
@@ -182,9 +182,7 @@ function marksLetters(){
   <td class="no-print"><a class="button" target="_blank" rel="noopener" href="${marksExport('html',['letters'],x.key)}">${icon('print')}Print</a>
   <button type="button" class="button" data-mk="letter-pdf" data-key="${safe(x.key)}">PDF</button></td></tr>`).join('');
  return panel('Learners below the subject minimum',list?`<table class="paper-grid"><thead><tr><th>Learner</th><th>Result</th><th class="no-print"></th></tr></thead><tbody>${list}</tbody></table>
-   <div class="actions"><a class="button primary" target="_blank" rel="noopener" href="${marksExport('html',['letters'])}">${icon('print')}Print all letters</a>
-   <button type="button" class="button" data-mk="export-one" data-kind="pdf" data-part="letters">All letters as PDF</button>
-   <button type="button" class="button" data-mk="export-one" data-kind="xlsx" data-part="letters">All letters in Excel</button></div>`
+   <p class="hint no-print">Print all the letters, or save them as one PDF, with the buttons at the top of this page.</p>`
    :(marksDirty?'<p>Save the marks first.</p>':'<p>No learner is below the subject minimum, so no letters are needed.</p>'))+
   panel('Letter details',`<div class="form-grid marks-people">
    <label>Letter date<input class="input compact" type="date" data-mk-f="letter_date" value="${safe(d.letter_date)}"></label>
@@ -192,7 +190,7 @@ function marksLetters(){
    <label>School phone<input class="input" maxlength="40" id="mk-phone" value="${safe(set.phone)}"></label>
    <label>School e-mail<input class="input" maxlength="120" id="mk-email" value="${safe(set.email)}"></label></div>
    <p class="hint">Leave the letter date empty to use the day the letters are printed. The principal, phone and e-mail are used on every letter.</p>`)+
-  `<div class="actions no-print"><button type="button" class="button primary" data-mk="save-letters">Save letter details</button><span class="hint" id="mk-status"></span></div>`;
+  `<div class="actions marks-save no-print"><button type="button" class="button primary" data-mk="save-letters">Save letter details</button><span class="hint" id="mk-status"></span></div>`;
 }
 
 function readDraftFields(){
@@ -212,7 +210,7 @@ async function saveMarks(change,message){
 }
 async function marksDownload(kind,parts,learner){
  if(kind==='html'){window.open(marksExport('html',parts,learner),'_blank','noopener');return}
- notify(kind==='pdf'?'Making the PDF…':'Making the workbook…');
+ notify('Making the PDF…');
  try{const response=await fetch(marksExport(kind,parts,learner));
   if(!response.ok){let msg='The file could not be made.';try{msg=(await response.json()).error||msg}catch{}throw new Error(msg)}
   const name=(response.headers.get('Content-Disposition')||'').match(/filename="([^"]+)"/)?.[1]||'Marks.'+kind;
@@ -247,11 +245,10 @@ app.addEventListener('click',async e=>{
  if(a==='save-letters'){readDraftFields();
   try{await api('/api/change/marks',{settings:true,principal:app.querySelector('#mk-principal').value,phone:app.querySelector('#mk-phone').value,email:app.querySelector('#mk-email').value})}catch(err){notify(err.message);return}
   return saveMarks({letter_date:marksDraft.letter_date},'Letter details saved.')}
- if(a==='export'){const parts=[...app.querySelectorAll('[name="mk-part"]:checked')].map(x=>x.value);
+ if(a==='export'){const parts=b.dataset.this?MARK_TAB_PARTS[ui.marksTab]:[...app.querySelectorAll('[name="mk-part"]:checked')].map(x=>x.value);
   if(!parts.length){notify('Tick at least one part.');return}
   if(marksDirty&&!confirm('You have unsaved marks. Export what is saved?'))return;
   return marksDownload(b.dataset.kind,parts)}
- if(a==='export-one')return marksDownload(b.dataset.kind,[b.dataset.part]);
  if(a==='letter-pdf')return marksDownload('pdf',['letters'],b.dataset.key);
 });
 app.addEventListener('input',e=>{

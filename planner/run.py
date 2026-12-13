@@ -166,21 +166,18 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == '/api/marks':
                 task=query.get('task',[''])[0]
                 self.reply(200,marks.view(self.active_store(),task) if task else marks.overview(self.active_store()))
-            elif url.path in ('/exports/marks.html','/exports/marks.xlsx','/exports/marks.pdf'):
+            elif url.path in ('/exports/marks.html','/exports/marks.pdf'):
                 data=marks.view(self.active_store(),query.get('task',[''])[0])
                 parts=marks_export.parts_from(query.get('part',[]))
                 learner=query.get('learner',[''])[0]
-                if url.path.endswith('.xlsx'):
-                    self.reply(200,marks_export.workbook(data,parts),XLSX_MIME,attachment=marks_export.file_name(data,'xlsx',parts))
+                with closing(self.server.store.connect()) as c:info=branding.read(c)
+                if url.path.endswith('.html'):
+                    badge=f"/school-badge?v={self.server.store.seed.get('badge','')}" if info['badge'] else ''
+                    self.reply(200,marks_export.html(data,parts,badge,toolbar=True,learner=learner).encode(),'text/html; charset=utf-8')
                 else:
-                    with closing(self.server.store.connect()) as c:info=branding.read(c)
-                    if url.path.endswith('.html'):
-                        badge=f"/school-badge?v={self.server.store.seed.get('badge','')}" if info['badge'] else ''
-                        self.reply(200,marks_export.html(data,parts,badge,toolbar=True,learner=learner).encode(),'text/html; charset=utf-8')
-                    else:
-                        document=marks_export.html(data,parts,marks_export.badge_data_uri(info),css=marks_export.CSS.read_text(encoding='utf-8'),learner=learner)
-                        try:self.reply(200,marks_export.pdf(document),'application/pdf',attachment=marks_export.file_name(data,'pdf',parts))
-                        except RuntimeError as exc:self.reply(503,{'error':str(exc)})
+                    document=marks_export.html(data,parts,marks_export.badge_data_uri(info),css=marks_export.CSS.read_text(encoding='utf-8'),learner=learner)
+                    try:self.reply(200,marks_export.pdf(document),'application/pdf',attachment=marks_export.file_name(data,'pdf',parts))
+                    except RuntimeError as exc:self.reply(503,{'error':str(exc)})
             elif url.path == '/exports/educators-and-moderators.xlsx':
                 import subject_staff
                 self.reply(200,subject_staff.workbook(self.active_store().snapshot(),self.server.store.seed.get('school','')),
