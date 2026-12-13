@@ -818,7 +818,24 @@ def apply(server, store, record):
         except ValueError as exc:
             result['summary'] = str(exc)
         done.append(result)
+    if any(r['ok'] for r in done):
+        _adopt_school_name(server, archive)
     return {'items': done}
+
+
+def _adopt_school_name(server, archive):
+    """The pack's school name replaces the planner's built-in default name, never a name the teacher chose."""
+    name = ' '.join(str(_manifest(archive).get('school') or '').split())[:100]
+    if not name:
+        return
+    import workspace
+    with closing(workspace.connection(server)) as conn, conn:
+        branding.create(conn)
+        if branding.read(conn)['name'] != branding.DEFAULT_SCHOOL or name == branding.DEFAULT_SCHOOL:
+            return
+        info = branding.save(conn, {'name': name})
+    for each in (server.store, server.previous):
+        each.seed['school'] = info['name']
 
 
 # ---- making a pack ------------------------------------------------------------------------------------------

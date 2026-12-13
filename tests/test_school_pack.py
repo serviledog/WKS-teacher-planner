@@ -127,6 +127,23 @@ class SchoolPack(unittest.TestCase):
         self.assertEqual(roster, [['5001', 'Example', 'Ann', 'Female', '2014-03-02', 'Mr P Example', 'p1@example.org',
                                    '0830000001', 'Mrs Q Example', 'p2@example.org', '0110000002']])
 
+    def test_the_pack_school_name_replaces_only_the_default(self):
+        import branding
+        def adopt(group):
+            pack = zip_of({'school-pack.json': json.dumps({'kind': 'wks-school-pack', 'version': 1, 'school': 'Example Primary'}),
+                           f'Classes/{group}.xlsx': class_list([['1', 'A', 'B']], ['Admission No', 'Surname', 'Names'])})
+            opened = school_pack.open_pack(self.server, pack)
+            path = next(i['path'] for i in opened['items'] if i['type'] == 'classlist')
+            seen = school_pack.preview(self.server, self.store, {'id': opened['id'], 'items': [path]})['items'][0]
+            school_pack.apply(self.server, self.store, {'id': opened['id'], 'receipts': {path: seen['receipt']}})
+            with closing(self.store.connect()) as conn:
+                return branding.read(conn)['name']
+        self.assertEqual(adopt('7A'), 'Example Primary')
+        self.assertEqual(self.store.seed['school'], 'Example Primary')
+        with closing(self.store.connect()) as conn, conn:
+            branding.save(conn, {'name': 'My Own School'})
+        self.assertEqual(adopt('7B'), 'My Own School')
+
     def test_my_files_are_added_and_nothing_is_overwritten(self):
         self.store.change('school-timetable', {'file': made_up_school()})
         self.store.change('school-setup', {'educator': 'AAA'})
