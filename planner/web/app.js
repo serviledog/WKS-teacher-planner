@@ -683,7 +683,8 @@ function timetableForm(week, view) {
   return `<table class="form-timetable"><colgroup><col class="day-col"><col span="14"></colgroup>
     <thead>${bellRow(state.form_bells[0], "Mon–Thu")}</thead><tbody>${pattern.map((day, index) => {
       const headers = state.form_bells[index === 4 ? 1 : 0];
-      const cells = day.map(item => {
+      // A half-hour activity (Assembly, Library) gets its own cell and colour, beside the rest of the lesson.
+      const cells = ttSplitOverlays(day, index).map(item => {
         const irregular = !headers.some(bell => bell.slot === item.slot && bell.span === item.blocks);
         const className = item.kind === "fixed" ? "fixed-band" : "";
         const group = view === "teacher" && item.group ? `<small>${safe(item.group)}</small>`
@@ -1283,7 +1284,7 @@ async function saveNavigation(form) {
 const themeKey = "teacher-planner-theme";
 const themeOptions = {
   look: ["Look", {school: "School timetable", flat: "Flat"}],
-  halves: ["Two half-hour lessons in one period", {side: "Side by side", stacked: "Stacked"}],
+  halves: ["Half-hour lessons", {side: "Side by side", stacked: "Stacked"}],
   mode: ["Appearance", {system: "Follow system", light: "Light", dark: "Dark"}],
   font: ["Font family", {default: "Default", sans: "System sans-serif", serif: "Serif", mono: "Monospace"}],
   size: ["Font size", {14: "14 px", 16: "16 px", 18: "18 px", 20: "20 px", 22: "22 px"}],
@@ -2218,14 +2219,18 @@ async function save(form, remove = false) {
       if (ui.topicTerm) ui.topicTerm = values.term;
       ui.topicSubject = values.code;
     }
-    dialog.close();
+    // Clear plan keeps the lesson editor open, showing the now empty lesson, so planning can carry on.
+    const reopen = collection === "plans" && remove;
+    if (!reopen) dialog.close();
     await draw(true);
-    if (collection === "plans" && (ui.page === "weekly" || ui.page === "reports" && ui.report === "weekly")) {
+    if (reopen) {
+      if (findLesson(id)) showLesson(id); else dialog.close();
+    } else if (collection === "plans" && (ui.page === "weekly" || ui.page === "reports" && ui.report === "weekly")) {
       const lesson = [...app.querySelectorAll(".weekly-lesson-button")].find(item => item.dataset.value === id);
       lesson?.focus({preventScroll: true});
     }
     if (transfer && values.mode === "merge") showLesson(result.id);
-    notify(outcome ? "Teaching outcome saved." : transfer ? "Lesson plans updated." : collection === "moves" ? (remove ? "Original lesson time restored." : "Lesson time saved.") : (remove ? "Removed." : "Saved."));
+    notify(outcome ? "Teaching outcome saved." : transfer ? "Lesson plans updated." : collection === "moves" ? (remove ? "Original lesson time restored." : "Lesson time saved.") : (remove ? (collection === "plans" ? "Plan cleared." : "Removed.") : "Saved."));
   } catch (error) {
     errorBox.textContent = committed ? "Your edit was saved. Reload the page to see it." : error.message;
     errorBox.hidden = false;
@@ -2877,6 +2882,24 @@ foldButton.onclick=()=>{
   foldButton.setAttribute('aria-pressed',String(compact));
   localStorage.setItem('planner-fold',compact?'1':'0');
 };
+(()=>{const handle=document.querySelector('#sidebar-resizer'),root=document.documentElement,KEY='planner-sidebar-width',MIN=180,MAX=420,DEFAULT=232;
+  if(!handle)return;
+  const clamp=n=>Math.min(MAX,Math.max(MIN,Math.round(n)));
+  const apply=n=>{handle.setAttribute('aria-valuenow',String(n));handle.setAttribute('aria-valuemin',String(MIN));handle.setAttribute('aria-valuemax',String(MAX));
+    if(n===DEFAULT)root.style.removeProperty('--sidebar-width');else root.style.setProperty('--sidebar-width',n+'px')};
+  const current=()=>clamp(parseFloat(root.style.getPropertyValue('--sidebar-width'))||DEFAULT);
+  const save=n=>{try{n===DEFAULT?localStorage.removeItem(KEY):localStorage.setItem(KEY,String(n))}catch{}};
+  apply(clamp(Number(localStorage.getItem(KEY))||DEFAULT));
+  const scale=()=>Number(getComputedStyle(root).zoom)||1;
+  handle.addEventListener('pointerdown',event=>{event.preventDefault();handle.setPointerCapture(event.pointerId);handle.classList.add('dragging');document.body.classList.add('resizing-sidebar')});
+  handle.addEventListener('pointermove',event=>{if(handle.hasPointerCapture(event.pointerId))apply(clamp(event.clientX/scale()))});
+  const stop=event=>{if(!handle.hasPointerCapture(event.pointerId))return;handle.releasePointerCapture(event.pointerId);handle.classList.remove('dragging');document.body.classList.remove('resizing-sidebar');save(current())};
+  handle.addEventListener('pointerup',stop);handle.addEventListener('pointercancel',stop);
+  handle.addEventListener('dblclick',()=>{apply(DEFAULT);save(DEFAULT)});
+  handle.addEventListener('keydown',event=>{const step=event.shiftKey?40:12;let n=current();
+    if(event.key==='ArrowLeft')n-=step;else if(event.key==='ArrowRight')n+=step;else if(event.key==='Home')n=DEFAULT;else return;
+    event.preventDefault();n=clamp(n);apply(n);save(n)});
+})();
 const lastClassKey='planner-class-'+activeYear;
 function registerPage(){const groups=Object.keys(classes).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
 if(!groups.includes(group)&&!bulk){const last=localStorage.getItem(lastClassKey);group=groups.includes(last)?last:groups[0]||''}

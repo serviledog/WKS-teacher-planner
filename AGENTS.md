@@ -376,3 +376,7 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   code, Subject, Educator, Moderator, DH moderator), made by Make a school pack (this planner's subjects plus every class on the
   school timetable file) or downloaded from `/exports/educators-and-moderators.xlsx` to fill in. Adding it fills empty names
   only (a class row beats a grade row, name by name); Overwrite replaces.
+
+## Resizable sidebar (13 December 2026)
+
+- `#sidebar-resizer` (index.html, handler in app.js before `lastClassKey`) is a separator on the sidebar's edge: drag, arrow keys (Shift = bigger steps), double-click or Home to reset. Width 180-420 px, saved in localStorage `planner-sidebar-width`, applied as `--sidebar-width` on `<html>` (CSSOM, so the CSP is fine) and used by `.shell` only on screens 961 px and wider with the side navigation and not folded; dragging divides by the interface zoom.
