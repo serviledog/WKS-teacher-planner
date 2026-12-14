@@ -42,6 +42,7 @@ class PhoneLink(unittest.TestCase):
             except urllib.error.HTTPError as error:
                 return error.code
         self.assertEqual(get('/api/state'), 403)              # not signed in
+        self.assertEqual(get('/'), 200)                       # friendly page, no data
         self.assertEqual(get('/open?key=wrong'), 403)
         self.assertEqual(get(status['link'][len(base):]), 200)  # signs in and lands on the page
         self.assertEqual(get('/api/state'), 200)

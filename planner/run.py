@@ -130,6 +130,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header('Set-Cookie','wks_staff_'+str(self.server.server_port)+'='+self.server.token+'; HttpOnly; SameSite=Strict; Path=/')
             self.end_headers();return
         if not self.authenticated():
+            if getattr(self.server, 'phone', False) and url.path in ('/', '/index.html'):
+                page = ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                        '<title>WKS Staff Planner</title><body>'
+                        '<h1>Connected to the planner</h1>'
+                        '<p>This phone has not been signed in yet. On the computer, open <strong>Settings, Use on your phone</strong> and scan the QR code with this phone\'s camera, or copy the link shown there and open it here.</p></body>')
+                self.reply(200, page.encode('utf-8'), 'text/html; charset=utf-8');return
             self.reply(403,{'error':'Launch WKS Staff Planner from your applications or downloaded file.'});return
         if getattr(self.server, 'phone', False) and url.path not in STATIC and url.path not in phone.PHONE_GET:
             self.reply(403, {'error': 'This is not available on a phone. Open it on your computer.'});return
