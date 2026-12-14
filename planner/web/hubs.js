@@ -170,7 +170,8 @@ function phonePage() {
         <li>Open the phone's camera, point it at the code and tap the link. The phone stays signed in.</li>
         <li>In Chrome, tap the menu (three dots), then <strong>Add to Home screen</strong>. The planner then opens like an app.</li></ol>`}
     </div></div>${rules}
-    <div class="phone-address"><p>Or type this into the phone's browser: <strong class="phone-url">${safe(d.address)}</strong></p>
+    <div class="phone-address"><p>If the phone cannot scan the code, copy this link and send it to the phone (for example by e-mail or a message to yourself), then open it there. Typing the address alone does not sign the phone in.</p>
+      <p><button type="button" class="button" data-phone-copy="${safe(d.link)}">Copy link</button> <small class="phone-url">${safe(d.address)}</small></p>
       ${(d.addresses || []).length > 1 ? `<label>This computer has more than one network address. Pick the one on your phone's Wi-Fi:
         <select data-phone-address>${d.addresses.map(a => `<option value="${safe(a)}"${a === d.chosen ? " selected" : ""}>${safe(a)}</option>`).join("")}</select></label>` : ""}</div>
     <details class="phone-help"><summary>The phone says "unreachable" or the page does not load</summary>
@@ -201,6 +202,12 @@ app.addEventListener("change", async event => {
   } catch (error) { notify(error.message); }
 });
 app.addEventListener("click", async event => {
+  const copy = event.target.closest("[data-phone-copy]");
+  if (copy) {
+    try { await navigator.clipboard.writeText(copy.dataset.phoneCopy); notify("Link copied. Send it to your phone and open it there."); }
+    catch { notify("Could not copy. Scan the QR code instead."); }
+    return;
+  }
   const b = event.target.closest("[data-phone]");
   if (!b) return;
   const action = b.dataset.phone;
