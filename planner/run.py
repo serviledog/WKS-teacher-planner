@@ -167,7 +167,7 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == '/api/library-browser':
                 self.reply(200,library_browser.overview(self.active_store(),query.get('id',[''])[0]))
             elif url.path == '/api/phone':
-                self.reply(200, self.server.phones.status())
+                self.reply(200, self.server.phones.status(query.get('address',[''])[0]))
             elif url.path == '/api/updates':
                 self.reply(200, {'current': VERSION, **updates.status()})
             elif url.path == '/api/updates/check':

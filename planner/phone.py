@@ -5,7 +5,7 @@ same network can open Today. The phone signs in once with its own key (in a QR c
 lesson plans and mark a lesson taught, nothing else: no learner information, no settings, no imports or exports.
 Switching it off stops that server; "Sign out all phones" makes a new key.
 """
-import ipaddress, json, secrets, socket, threading
+import ipaddress, json, re, secrets, socket, subprocess, threading
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
@@ -31,6 +31,38 @@ def local_address():
         except OSError:
             address = ''
     return address
+
+
+def local_addresses():
+    """Every address this computer has on a local network, the likeliest Wi-Fi one first.
+
+    Several can exist (Wi-Fi, cable, a VPN, Docker); the phone can reach only the one on its own network."""
+    found = []
+    first = local_address()
+    if first:
+        found.append(first)
+    candidates = []
+    try:
+        candidates += socket.gethostbyname_ex(socket.gethostname())[2]
+    except OSError:
+        pass
+    try:
+        candidates += [item[4][0] for item in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)]
+    except OSError:
+        pass
+    try:
+        out = subprocess.run(['ip', '-4', '-o', 'addr', 'show'], capture_output=True, text=True, timeout=3).stdout
+        candidates += re.findall(r'inet (\d+\.\d+\.\d+\.\d+)', out)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    for address in candidates:
+        try:
+            ip = ipaddress.ip_address(address)
+        except ValueError:
+            continue
+        if ip.version == 4 and ip.is_private and not ip.is_loopback and not ip.is_link_local and address not in found:
+            found.append(address)
+    return found
 
 
 def ip_host(host, port):
@@ -142,11 +174,14 @@ class Manager:
             self.start() if value['enabled'] else self.stop()
         return self.status()
 
-    def status(self):
+    def status(self, choice=''):
         running = bool(self.server)
-        address = local_address() if running else ''
-        link = f'http://{address}:{self.server.server_port}/open?key={self.key()}' if running and address else ''
+        addresses = local_addresses() if running else []
+        address = choice if choice in addresses else (addresses[0] if addresses else '')
+        port = self.server.server_port if running else 0
+        link = f'http://{address}:{port}/open?key={self.key()}' if running and address else ''
         return {'enabled': running, 'error': self.error if not running else ('' if address else
                 'This computer is not connected to a network, so a phone cannot reach it.'),
-                'address': f'http://{address}:{self.server.server_port}' if link else '',
+                'address': f'http://{address}:{port}' if link else '', 'port': port,
+                'addresses': addresses, 'chosen': address,
                 'link': link, 'qr': qr.svg(link, label='QR code for the phone link') if link else ''}
