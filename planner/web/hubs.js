@@ -170,7 +170,18 @@ function phonePage() {
         <li>Open the phone's camera, point it at the code and tap the link. The phone stays signed in.</li>
         <li>In Chrome, tap the menu (three dots), then <strong>Add to Home screen</strong>. The planner then opens like an app.</li></ol>`}
     </div></div>${rules}
-    <p class="hint">If the phone cannot open it, the network may keep devices apart (school Wi-Fi often does). Try your home Wi-Fi, or your phone's hotspot with this computer connected to it. On Windows, choose <strong>Allow</strong> if Windows asks whether WKS Staff Planner may use private networks.</p>
+    <div class="phone-address"><p>Or type this into the phone's browser: <strong class="phone-url">${safe(d.address)}</strong></p>
+      ${(d.addresses || []).length > 1 ? `<label>This computer has more than one network address. Pick the one on your phone's Wi-Fi:
+        <select data-phone-address>${d.addresses.map(a => `<option value="${safe(a)}"${a === d.chosen ? " selected" : ""}>${safe(a)}</option>`).join("")}</select></label>` : ""}</div>
+    <details class="phone-help"><summary>The phone says "unreachable" or the page does not load</summary>
+      <ul>
+        <li>The phone and this computer must be on the <strong>same Wi-Fi</strong>. Mobile data on the phone will not work.</li>
+        <li>Some routers keep devices apart ("guest network" or "client isolation"), and school Wi-Fi nearly always does. Try the main home network.</li>
+        <li><strong>Phone hotspot:</strong> connect this computer to the phone's hotspot, then press Stop sharing and Share again so the code is made for the hotspot's address. Pick the matching address above if there are several.</li>
+        <li><strong>Windows:</strong> if Windows asks, tick <strong>Private networks</strong> and choose <strong>Allow</strong> for WKS Staff Planner.</li>
+        <li><strong>Linux:</strong> the computer's firewall may block port ${safe(String(d.port || ""))}. In a terminal, run <code>sudo ufw allow ${safe(String(d.port || ""))}/tcp</code> (Ubuntu and Mint), or <code>sudo firewall-cmd --add-port=${safe(String(d.port || ""))}/tcp</code> (Fedora).</li>
+        <li>The planner must stay open on this computer, and the computer must not be asleep.</li>
+      </ul></details>
     <div class="actions"><button type="button" class="button" data-phone="off">Stop sharing</button>
       <button type="button" class="button" data-phone="key" title="Phones that scanned the code before must scan the new one">Sign out all phones</button></div></section>`;
 }
@@ -181,6 +192,14 @@ async function loadPhonePage() {
   phoneStatus = data;
   showSettings("phone", phonePage());
 }
+app.addEventListener("change", async event => {
+  const pick = event.target.closest("[data-phone-address]");
+  if (!pick) return;
+  try {
+    phoneStatus = await api("/api/phone?address=" + encodeURIComponent(pick.value));
+    showSettings("phone", phonePage());
+  } catch (error) { notify(error.message); }
+});
 app.addEventListener("click", async event => {
   const b = event.target.closest("[data-phone]");
   if (!b) return;
@@ -193,3 +212,76 @@ app.addEventListener("click", async event => {
     notify(action === "on" ? (phoneStatus.enabled ? "Sharing on this Wi-Fi." : "Could not share on the network.") : action === "off" ? "Sharing stopped." : "All phones signed out. Scan the new code.");
   } catch (error) { b.disabled = false; notify(error.message); }
 });
+
+/* Weekly Plan: a lesson opens as a large, read-only plan. Left/right (or the buttons) step through the lessons,
+   up/down (or the buttons) go to the same place on the previous or next day. Edit lesson opens the editor. */
+function viewerDays() {
+  return week.days.map(day => ({date: day.date, lessons: dayLessons(day)})).filter(day => day.lessons.length);
+}
+function viewerStep(id, kind, amount) {
+  const days = viewerDays();
+  const d = days.findIndex(day => day.lessons.some(item => item.id === id));
+  if (d < 0) return "";
+  const i = days[d].lessons.findIndex(item => item.id === id);
+  if (kind === "lesson") {
+    if (i + amount >= 0 && i + amount < days[d].lessons.length) return days[d].lessons[i + amount].id;
+    const other = days[d + amount];
+    return other ? other.lessons[amount > 0 ? 0 : other.lessons.length - 1].id : "";
+  }
+  const other = days[d + amount];
+  return other ? other.lessons[Math.min(i, other.lessons.length - 1)].id : "";
+}
+function planText(text) {
+  const steps = lessonSteps(text);
+  if (steps.some(step => step.minutes))
+    return `<ol class="view-steps">${steps.map(step => `<li${step.minutes ? "" : ' class="view-plain"'}>${step.minutes ? `<span class="view-min">${step.minutes} min</span>` : ""}<div>${step.name ? `<strong>${safe(step.name)}</strong> ` : ""}${safe(step.text)}</div></li>`).join("")}</ol>`;
+  return String(text).split(/\n+/).filter(line => line.trim()).map(line => `<p>${safe(line)}</p>`).join("");
+}
+function showLessonView(id) {
+  const item = findLesson(id);
+  if (!item) return;
+  const plan = item.plan || {};
+  let box = document.querySelector("#lesson-view");
+  if (!box) {
+    box = document.createElement("dialog");
+    box.id = "lesson-view";
+    box.className = "lesson-view";
+    box.setAttribute("aria-labelledby", "lesson-view-title");
+    document.body.append(box);
+    box.addEventListener("keydown", event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
+      const move = {ArrowRight: ["lesson", 1], ArrowLeft: ["lesson", -1], ArrowDown: ["day", 1], ArrowUp: ["day", -1]}[event.key];
+      if (!move || event.target.closest?.("input, textarea, select")) return;
+      event.preventDefault();
+      const next = viewerStep(box.dataset.id, ...move);
+      if (next) showLessonView(next);
+    });
+    box.addEventListener("click", event => {
+      const b = event.target.closest("[data-view]");
+      if (!b || b.disabled) return;
+      if (b.dataset.view === "close") box.close();
+      else if (b.dataset.view === "edit") { const target = box.dataset.id; box.close(); if (leaveLesson()) showLesson(target); }
+      else { const next = viewerStep(box.dataset.id, b.dataset.kind, Number(b.dataset.amount)); if (next) showLessonView(next); }
+    });
+  }
+  box.dataset.id = id;
+  const nav = (kind, amount, name, label) => `<button type="button" class="button view-nav" data-view="step" data-kind="${kind}" data-amount="${amount}" aria-label="${label}" title="${label}"${viewerStep(id, kind, amount) ? "" : " disabled"}>${icon(name)}<span>${label}</span></button>`;
+  const fields = lessonFields.filter(([key]) => plan[key]);
+  const status = plan.status && plan.status !== "Planned" ? `<span class="tag">${safe(plan.status)}</span>` : "";
+  const topic = state.topics.find(value => value.id === plan.topic);
+  box.innerHTML = `<div class="view-head"><div>
+      <p class="view-meta">${safe(subjectLabel(item.code))} · ${safe(item.group)} · ${dateFormat(item.date, {weekday: "long", day: "numeric", month: "long"})} · ${timeRange(item)} ${status}</p>
+      <h2 id="lesson-view-title">${safe(plan.title || (item.plan ? "Untitled lesson" : "No plan yet"))}</h2>
+      ${topic ? `<p class="view-topic">${safe(topic.title)}</p>` : ""}</div>
+    <div class="view-actions"><button type="button" class="button primary" data-view="edit">Edit lesson</button>
+      <button type="button" class="button" data-view="close">Close</button></div></div>
+    <div class="view-nav-row" role="group" aria-label="Move to another lesson">
+      ${nav("lesson", -1, "left", "Previous lesson")}${nav("day", -1, "up", "Day before")}${nav("day", 1, "down", "Day after")}${nav("lesson", 1, "right", "Next lesson")}
+      <span class="view-keys">Arrow keys: ← → lessons, ↑ ↓ days</span></div>
+    <div class="view-body">${linkedAssessments(item, false)}${fields.length ? fields.map(([key, label]) =>
+      `<section class="view-section"><h3>${label}</h3>${planText(plan[key])}</section>`).join("")
+      : '<p class="hint view-empty">This lesson has no plan yet. Choose Edit lesson to plan it.</p>'}</div>`;
+  if (!box.open) box.showModal();
+  box.querySelector(".view-body").scrollTop = 0;
+  box.querySelector('[data-view="edit"]').focus({preventScroll: true});
+}

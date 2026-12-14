@@ -720,9 +720,9 @@ function weeklyLesson(lesson, day) {
   const content = `<span class="weekly-lesson-heading" title="${safe(lesson.subject)}" data-swatch="${safe(wkCode)}"><strong>${subject}${lesson.merged ? mergedBadge : ""}${lesson.attention ? ' <span class="lesson-attention" title="Reflection or notes saved">⚠</span>' : ""}</strong>
     ${group ? `<small title="${safe(group)}">${safe(group)}</small>` : ""}</span>${details
     ? `<span class="weekly-details">${details}</span>` : ""}`;
-  const label = `Edit ${lesson.subject} on ${day.name}, ${day.date} at ${lesson.time || previousTime}${group ? ` · ${group}` : ""}`;
+  const label = `Open ${lesson.subject} on ${day.name}, ${day.date} at ${lesson.time || previousTime}${group ? ` · ${group}` : ""}`;
   return `<div class="weekly-lesson${lesson.pending ? " lesson-incomplete" : ""}">${lesson.id
-    ? `<button type="button" class="weekly-lesson-button" data-action="lesson" data-value="${safe(lesson.id)}" aria-label="${safe(label)}">${content}</button>`
+    ? `<button type="button" class="weekly-lesson-button" data-action="lesson-view" data-value="${safe(lesson.id)}" aria-label="${safe(label)}">${content}</button>`
     : content}</div>`;
 }
 
@@ -1315,7 +1315,7 @@ const themeColours = {accent: "Accent", canvas: "Page background", paper: "Panel
   ink: "Text", muted: "Secondary text", sidebar: "Navigation"};
 const themePalettes = {
   light: {accent: "#2f6b4e", canvas: "#f4f6f5", paper: "#ffffff", ink: "#1f2b3a", muted: "#4f5b6b", sidebar: "#1c2b4b"},
-  dark: {accent: "#7fd3a6", canvas: "#0f1522", paper: "#1a2233", ink: "#eef2f8", muted: "#aeb9cc", sidebar: "#0b101b"},
+  dark: {accent: "#7fd3a6", canvas: "#1b2638", paper: "#26324a", ink: "#f2f5fa", muted: "#bcc7da", sidebar: "#16223a"},
 };
 const themePresets = {
   "Wartburg": themePalettes,
@@ -1359,12 +1359,44 @@ const themePresets = {
     light: {accent: "#3a3f47", canvas: "#f4f4f5", paper: "#ffffff", ink: "#18191c", muted: "#5a5d64", sidebar: "#25272b"},
     dark: {accent: "#d6d9de", canvas: "#111214", paper: "#1c1d20", ink: "#f1f2f4", muted: "#b0b3ba", sidebar: "#09090a"},
   },
+  "Coral Reef": {
+    light: {accent: "#c4412b", canvas: "#fdeee8", paper: "#fff8f5", ink: "#2d1713", muted: "#6e4a42", sidebar: "#a8321f"},
+    dark: {accent: "#ff9d85", canvas: "#3a2a30", paper: "#47343a", ink: "#fff1ee", muted: "#e0bfb8", sidebar: "#7a2c2c"},
+  },
+  "Meadow": {
+    light: {accent: "#2a7d3f", canvas: "#eaf5e6", paper: "#f9fdf6", ink: "#14281a", muted: "#46604b", sidebar: "#2f7a3f"},
+    dark: {accent: "#8fe3a0", canvas: "#27402f", paper: "#314c39", ink: "#f0fbf2", muted: "#bfdcc6", sidebar: "#2e6b43"},
+  },
+  "Citrus": {
+    light: {accent: "#a85800", canvas: "#fdf2cf", paper: "#fffbea", ink: "#2b2208", muted: "#695a2a", sidebar: "#b35c00"},
+    dark: {accent: "#ffd25e", canvas: "#4a3a1d", paper: "#594727", ink: "#fff8e1", muted: "#e6d6a6", sidebar: "#8a5a12"},
+  },
+  "Lagoon": {
+    light: {accent: "#0b7f86", canvas: "#e3f4f3", paper: "#f6fcfb", ink: "#0f2a2c", muted: "#3f6366", sidebar: "#0e7c82"},
+    dark: {accent: "#6fe3e6", canvas: "#1f4447", paper: "#29555a", ink: "#effcfc", muted: "#b4dcdd", sidebar: "#146a70"},
+  },
+  "Bubblegum": {
+    light: {accent: "#b0319a", canvas: "#fbe9f6", paper: "#fff6fc", ink: "#2e1229", muted: "#6e4565", sidebar: "#9a2a85"},
+    dark: {accent: "#ff9ee8", canvas: "#43284a", paper: "#503358", ink: "#fff0fb", muted: "#e2bfdc", sidebar: "#7b2f8a"},
+  },
+  "Blueberry": {
+    light: {accent: "#2b5fd9", canvas: "#e6eefc", paper: "#f7faff", ink: "#12203d", muted: "#435682", sidebar: "#2a58c8"},
+    dark: {accent: "#9cbcff", canvas: "#25365f", paper: "#2f4272", ink: "#eff4ff", muted: "#bccbea", sidebar: "#2f4fa3"},
+  },
+  "Peach and Sage": {
+    light: {accent: "#3f7a5f", canvas: "#f6eadf", paper: "#fdf6ef", ink: "#2a2118", muted: "#665a4b", sidebar: "#4a7a62"},
+    dark: {accent: "#a6e0c4", canvas: "#3a3a30", paper: "#46463a", ink: "#f8f4ea", muted: "#d3cdb8", sidebar: "#4a6b57"},
+  },
+  "Grape Soda": {
+    light: {accent: "#6a3fd1", canvas: "#eee8fb", paper: "#faf7ff", ink: "#20163d", muted: "#57497f", sidebar: "#5b36c0"},
+    dark: {accent: "#cdb8ff", canvas: "#372c61", paper: "#43377a", ink: "#f6f1ff", muted: "#cbc0ea", sidebar: "#5a3fb0"},
+  },
   "High Contrast": {
     light: {accent: "#003d83", canvas: "#ffffff", paper: "#ffffff", ink: "#111111", muted: "#333333", sidebar: "#0a1e33"},
     dark: {accent: "#ffe066", canvas: "#000000", paper: "#141414", ink: "#ffffff", muted: "#e0e0e0", sidebar: "#000000"},
   },
 };
-const themeNotes = {"Wartburg": "School navy and green", "Slate": "Neutral grey with blue", "Ocean": "Clear blue and teal", "Forest": "Calm deep green", "Midnight": "Deep blue with indigo", "Sunrise": "Warm orange and clay", "Berry": "Raspberry and plum", "Lavender": "Soft violet", "Sandstone": "Earthy gold and brown", "Sky": "Bright sky blue", "Graphite": "Quiet greys, no colour", "High Contrast": "Strongest text contrast"};
+const themeNotes = {"Coral Reef": "Warm coral, soft blush", "Meadow": "Fresh green, light and airy", "Citrus": "Sunny yellow and amber", "Lagoon": "Bright teal, gentle aqua", "Bubblegum": "Playful pink and magenta", "Blueberry": "Cheerful blue, soft sky", "Peach and Sage": "Calm peach with sage green", "Grape Soda": "Lively violet, soft lilac", "Wartburg": "School navy and green", "Slate": "Neutral grey with blue", "Ocean": "Clear blue and teal", "Forest": "Calm deep green", "Midnight": "Deep blue with indigo", "Sunrise": "Warm orange and clay", "Berry": "Raspberry and plum", "Lavender": "Soft violet", "Sandstone": "Earthy gold and brown", "Sky": "Bright sky blue", "Graphite": "Quiet greys, no colour", "High Contrast": "Strongest text contrast"};
 /* Styles set the shape and feel of the planner; colours stay as chosen. */
 const themeStyles = {
   "Standard": ["The planner's usual look", {font: "default", size: "16", density: "normal", corners: "standard", width: "standard"}],
@@ -2310,6 +2342,7 @@ document.addEventListener("click", event => {
       if (key === "calendarAudience") app.querySelector('[data-key="calendarAudience"][aria-pressed="true"]')?.focus();
     },
     lesson: () => { if (leaveLesson()) showLesson(value); },
+    "lesson-view": () => showLessonView(value),
     "lesson-day": () => stepLessonDay(Number(value)),
     move: () => { if (leaveLesson()) showMove(value); },
     assessment: () => showAssessment(value),

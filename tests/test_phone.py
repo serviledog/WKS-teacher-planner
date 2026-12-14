@@ -64,3 +64,12 @@ class PhoneLink(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class AddressTests(unittest.TestCase):
+    def test_addresses_are_private_ipv4_without_duplicates(self):
+        found = phone.local_addresses()
+        self.assertEqual(len(found), len(set(found)))
+        for address in found:
+            self.assertTrue(phone.ipaddress.ip_address(address).is_private)
+            self.assertFalse(address.startswith('127.'))
