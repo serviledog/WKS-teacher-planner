@@ -45,22 +45,35 @@ function spRow(x,d){
   }
  }
  let lesson='';
- if(full)lesson=`<span class="sp-title">${safe(plan.title||'Untitled plan')}</span>${plan.library?.length?`<small>Library lesson ${plan.library.map(l=>l.number||'').filter(Boolean).join(', ')}</small>`:''}`;
+ if(full)lesson=`<button type="button" class="sp-open-title" data-sp="open" data-id="${safe(x.id)}"><span class="sp-title">${safe(plan.title||'Untitled plan')}</span>${plan.library?.length?`<small>Library lesson ${plan.library.map(l=>l.number||'').filter(Boolean).join(', ')}</small>`:''}</button>`;
  else if(open&&!x.assessments.length)lesson=spLessonChoice(x,d);
  lesson+=tasks;
+ // One status menu per lesson: it shows the status and offers what can be done next.
  const acts=[];
  if(!x.held){
-  if(full)acts.push(`<button class="button" data-sp="open" data-id="${safe(x.id)}">Open</button>`);
-  if(x.assessments.length&&!plan)acts.push(`<button class="button" data-sp="open" data-id="${safe(x.id)}">Plan</button>`);
+  if(full)acts.push(['open','Open the plan']);
+  if(x.assessments.length&&!plan)acts.push(['open','Plan this lesson']);
   if(full&&!plan.moved_to&&plan.status!=='Taught'){
-   if(x.date<=d.today)acts.push(`<button class="button" data-sp="taught" data-id="${safe(x.id)}">Taught</button>`);
-   acts.push(`<button class="button" data-sp="missed" data-id="${safe(x.id)}" title="This lesson did not happen: it and the planned lessons after it move on by one period">Not taught</button>`);
+   if(x.date<=d.today)acts.push(['taught','Mark as taught']);
+   acts.push(['missed','Not taught: move on one period']);
   }
-  if(!full&&!x.assessments.length)acts.push(`<button class="button text" data-sp="hold" data-id="${safe(x.id)}" title="No teaching in this period, for example an outing. Filling and moving lessons skip it.">Hold</button>`);
- } else acts.push(`<button class="button text" data-sp="release" data-id="${safe(x.id)}">Release</button>`);
+  if(!full&&!x.assessments.length)acts.push(['hold','Hold: no teaching in this period']);
+ } else acts.push(['release','Release this period']);
+ const menu=acts.length?`<select class="input compact sp-status-menu sp-state-${kind}" data-sp-status="${safe(x.id)}" aria-label="Status of ${safe(when)} ${safe(x.start)}"><option value="">${label}</option>${acts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>`:`<span class="sp-state sp-state-${kind}">${label}</span>`;
  return `<tr class="sp-${kind}${past?' sp-past':''}${x.date===d.today?' sp-today':''}"><td class="sp-when"><strong>${when}</strong><small>${x.start}–${x.end}</small></td>
   <td class="sp-cell">${topic}</td><td class="sp-cell">${sub}</td><td class="sp-lesson">${lesson}</td>
-  <td><span class="sp-state sp-state-${kind}">${label}</span></td><td class="sp-actions">${acts.join('')}</td></tr>`;
+  <td class="sp-actions">${menu}</td></tr>`;
+}
+// The term ribbon: every week of the term with one mark per period, so the whole term shows at a glance.
+function spRibbon(d,weeks){
+ const ps=d.periods;
+ const cells=weeks.map(w=>{const rows=ps.filter(x=>x.week===w),first=rows[0],last=rows.at(-1),now=d.today>=first.date&&d.today<=last.date;
+  const marks=rows.map(x=>{const [k]=spStatus(x);return `<span class="k-${x.assessments.length?'task':k}"></span>`}).join('');
+  const topic=rows.map(x=>spModule(d,x.plan?.module)?.title).find(Boolean)||'';
+  const note=now?'This week':rows.every(x=>x.buffer)?'Catch-up week':rows.some(x=>x.assessments.length)?rows.find(x=>x.assessments.length).assessments[0]:topic;
+  return `<li${now?' class="now"':''}><button type="button" data-sp="week" data-value="${w}" aria-label="Week ${w}: go to its lessons"><span class="rb-head"><strong>Week ${w}</strong><span>${safe(first.rotation)}</span></span><span class="rb-cells">${marks}</span><span class="rb-note">${safe(note)}</span></button></li>`}).join('');
+ const key=[['taught','Taught'],['planned','Planned'],['incomplete','Topic only'],['','Not planned'],['task','Assessment']].map(([k,t])=>`<span><i class="${k?'k-'+k:''}"></i>${t}</span>`).join('');
+ return `<section class="panel panel-body sp-ribbon-panel" aria-label="Term ${d.term} at a glance"><div class="rb-title"><h2>Term ${d.term} at a glance</h2><div class="rb-key">${key}</div></div><ol class="sp-ribbon">${cells}</ol></section>`;
 }
 function renderSubjectPlanner(){
  if(ui.page!=='subject-planner'||!subjectData)return;
@@ -75,15 +88,15 @@ function renderSubjectPlanner(){
    :`${lib.remaining} library lessons still to plan, but only ${lib.free} free period${lib.free===1?'':'s'} left before the catch-up week. ${lib.remaining-lib.free} will not fit: use the catch-up week, or skip or shorten lessons. Next: <strong>${safe(lib.next)}</strong>.`):'';
  const weeks=[...new Set(ps.map(x=>x.week))];
  const body=weeks.map(w=>{const rows=ps.filter(x=>x.week===w),first=rows[0],last=rows.at(-1),now=rows.some(x=>x.date===d.today)||(d.today>=first.date&&d.today<=last.date);
-  return `<tbody class="sp-week${now?' sp-now':''}"><tr class="sp-week-head"><th colspan="6">Week ${w} (Week ${first.rotation}) · ${dateFormat(first.date)}${last.date!==first.date?' – '+dateFormat(last.date):''}${now?' · this week':''}</th></tr>${rows.map(x=>spRow(x,d)).join('')}</tbody>`}).join('');
+  return `<tbody class="sp-week${now?' sp-now':''}" id="sp-w-${w}"><tr class="sp-week-head"><th colspan="5">Week ${w} (Week ${first.rotation}) · ${dateFormat(first.date)}${last.date!==first.date?' – '+dateFormat(last.date):''}${now?' · this week':''}</th></tr>${rows.map(x=>spRow(x,d)).join('')}</tbody>`}).join('');
  app.innerHTML=title('Subject Planner',subjectIntro,checklistLink()+'<a class="button" href="#library">Lesson Library</a>'+(lib?fillTermButton(d,term).replace('button primary','button'):''))+
  `<div class="panel panel-body sp-controls"><label>Class and subject<select class="input" id="sp-subject">${options(d.subjects.map(a=>[a.code,a.group+' · '+a.name]),d.code)}</select></label>
    <div class="chips" role="group" aria-label="Term">${[1,2,3,4].map(n=>`<button type="button" data-sp="term" data-value="${n}" aria-pressed="${n===term}">Term ${n}</button>`).join('')}</div></div>
   <section class="panel panel-body sp-summary"><p><strong>${ps.length} periods</strong> in Term ${term} (${dateFormat(d.start)} – ${dateFormat(d.end)}) · ${taught} taught · ${planned} planned · ${open} not yet planned${held?` · ${held} held`:''}</p>
    ${lib?`<p>${pace}</p>`:'<p class="hint">No lesson library matches this class, so plans are written in the lesson editor. A library can be added under Lesson libraries.</p>'}
-   <p class="hint">Choose a topic and sub-topic for each period, then a library lesson or <strong>Plan my own lesson</strong>. If a lesson does not happen, choose <strong>Not taught</strong>: it and the planned lessons after it move on by one period. Hold a period when there will be no teaching, for example an outing.</p></section>
-  <section class="panel sp-wrap"><table class="sp-table"><colgroup><col class="sp-c-when"><col class="sp-c-topic"><col class="sp-c-sub"><col><col class="sp-c-state"><col class="sp-c-acts"></colgroup>
-   <thead><tr class="sp-head"><th>Period</th><th>Topic</th><th>Sub-topic</th><th>Lesson</th><th>Status</th><th></th></tr></thead>${body||'<tbody><tr><td colspan="6">No lessons for this class in this term.</td></tr></tbody>'}</table></section>`;
+   <p class="hint">Choose a topic and sub-topic for each period, then a library lesson or <strong>Plan my own lesson</strong>. Use the status menu to mark a lesson taught, to move it on when it did not happen, or to hold a period with no teaching.</p></section>${spRibbon(d,weeks)}
+  <section class="panel sp-wrap"><table class="sp-table"><colgroup><col class="sp-c-when"><col class="sp-c-topic"><col class="sp-c-sub"><col><col class="sp-c-acts"></colgroup>
+   <thead><tr class="sp-head"><th>Period</th><th>Topic</th><th>Sub-topic</th><th>Lesson</th><th>Status</th></tr></thead>${body||'<tbody><tr><td colspan="5">No lessons for this class in this term.</td></tr></tbody>'}</table></section>`;
  paintSubjects();
  app.querySelector('.sp-now')?.scrollIntoView({block:'start'});
 }
@@ -118,8 +131,11 @@ app.addEventListener('change',async e=>{const t=e.target;if(ui.page!=='subject-p
   }
   await loadSubjectPlanner();window.scrollTo(0,y);
  }catch(error){t.disabled=false;notify(error.message)}});
+app.addEventListener('change',async e=>{const t=e.target;if(!t.dataset?.spStatus||ui.page!=='subject-planner')return;const a=t.value;t.value='';if(!a)return;
+ t.disabled=true;try{await subjectAction(a,t.dataset.spStatus)}catch(error){notify(error.message)}finally{t.disabled=false}});
 app.addEventListener('change',async e=>{if(e.target.id!=='sp-subject')return;subjectPrefs.code=e.target.value;rememberSubject();try{await loadSubjectPlanner()}catch(error){notify(error.message)}});
 app.addEventListener('click',async e=>{const b=e.target.closest('[data-sp]');if(!b)return;try{
+ if(b.dataset.sp==='week'){document.querySelector('#sp-w-'+b.dataset.value)?.scrollIntoView({block:'start',behavior:'smooth'});return}
  if(b.dataset.sp==='term'){subjectPrefs.term=Number(b.dataset.value);rememberSubject();return await loadSubjectPlanner()}
  b.disabled=true;await subjectAction(b.dataset.sp,b.dataset.id);
 }catch(error){notify(error.message)}finally{b.disabled=false}});

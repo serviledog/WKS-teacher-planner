@@ -30,7 +30,7 @@ const link = file => fs.readFileSync(file, 'utf8').match(/http\S+/)[0];
   const go = async hash => { await page.goto(`${base}/#${hash}`); await page.reload(); await page.waitForTimeout(1300); };
   const scroll = async y => page.evaluate(y => (document.querySelector('main, #app')?.closest('[style*=overflow], .workspace') || document.scrollingElement).scrollBy(0, y), y);
 
-  for (const [name, hash] of [['week', 'week'], ['daily', 'daily'], ['weekly', 'weekly'], ['timetable', 'timetable'],
+  for (const [name, hash] of [['today', 'today'], ['week', 'week'], ['daily', 'daily'], ['weekly', 'weekly'], ['timetable', 'timetable'],
       ['subject-planner', 'subject-planner'], ['checklist', 'checklist'], ['atp', 'curriculum'],
       ['assessments', 'assessments'], ['year', 'report-year'], ['learners', 'learners'], ['print-centre', 'reports'],
       ['import-export', 'data'], ['settings', 'settings'], ['libraries', 'settings/libraries'],

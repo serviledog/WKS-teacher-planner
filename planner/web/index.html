@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#123532">
+  <meta name="theme-color" content="#1c2b4b">
   <meta name="description" content="Your local WKS timetable, teaching plans and assessment planner.">
   <title>WKS Staff Planner</title>
   <link rel="stylesheet" href="/app.css">
@@ -23,8 +23,10 @@
   <script src="/educators.js" defer></script>
   <script src="/schoolpack.js" defer></script>
   <script src="/marks.js" defer></script>
+  <script src="/hubs.js" defer></script>
   <link rel="stylesheet" href="/subject.css">
   <link rel="stylesheet" href="/look.css">
+  <link rel="stylesheet" href="/refresh.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -55,6 +57,7 @@
           <button type="button" class="icon-button no-print" id="theme-toggle" aria-label="Switch theme"></button>
         </div>
       </header>
+      <nav id="hub-bar" class="hub-bar no-print" hidden></nav>
       <main id="main" tabindex="-1" aria-busy="true"><section class="panel startup"><h1>Opening Staff Planner</h1><p>Loading your timetable and saved plans.</p></section></main>
     </div>
   </div>

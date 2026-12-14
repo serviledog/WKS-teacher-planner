@@ -393,3 +393,24 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   CAPS starter data when none is saved (`framework_import.records`). Untick: hide, kept in `navigation` record `hidden` and left out of
   `public_state` topics and assessments only (lesson plans and the week views are not hidden). Red cross: delete saved records via
   `data_admin.remove`; the starter data can be added again. Marks records are not deleted by it. Front end: `dataPage` in staff.js (`dmSync`, `dmChanges`).
+
+## Hubs, Today, the new look and Use on your phone (14 December 2026)
+
+- Look (`planner/web/refresh.css`, loaded last): Atkinson Hyperlegible Next is bundled in `planner/web/fonts/` (OFL, `OFL.txt`)
+  and is the "Default" font; the Wartburg palette is navy `#1c2b4b` / green `#2f6b4e`; amber `--now` marks what is happening now
+  (current lesson "Now", this week in the Subject Planner, the step in progress on Today).
+- Hubs (`planner/web/hubs.js`): the sidebar shows Today, My Week, Classes (`subject-planner`), Calendar and the workspace pages;
+  the pages inside a hub are tabs in `#hub-bar` (My Week: Day/Week/Weekly plan/Timetable; Classes: Plan/Lesson library/ATP
+  checklist/ATP/Assessments/Marks; Calendar: Month/Year at a Glance). `planner.HUB_PAGES` are hidden from a new sidebar; a sidebar
+  saved before (no `layout: 2` on the `navigation` record) starts again from the new defaults once. A hub page that is not in the
+  sidebar lights up its hub. `navNames` gives sidebar names that differ from the page title ("Classes").
+- Today (`#today`, `todayPage`): the lesson now (or next) with its steps parsed from the lesson sequence (`lessonSteps`: lines
+  starting "7 min — Name: …"), Mark as taught / Partly taught (`lesson-outcome`), the day's timeline, next lesson, dates, still to plan.
+- The lesson editor opens as a right-hand panel on screens 1100 px and wider (CSS only, `dialog.lesson-editor:has(form[data-collection="plans"])`).
+- Subject Planner: "Term N at a glance" ribbon (`spRibbon`) and one status `<select data-sp-status>` per period instead of buttons.
+- Use on your phone (`planner/phone.py`, `planner/qr.py`; Settings → Use on your phone, `#settings/phone`; GET `/api/phone`,
+  POST `/api/change/phone` {enabled | new_key}): a second `PhoneServer` on `0.0.0.0:8766` (else a free port; saved in
+  `<data folder>/phone.json`, key in `phone.key`) shares the planner's stores. It accepts only an IPv4 Host header, signs a phone in
+  with `/open?key=<phone key>` (shown as a QR code), and answers only `phone.PHONE_GET` / `PHONE_POST` plus the static files: no
+  class lists, exports, history or settings. The front end sees a non-localhost address as `phoneMode`: Today only, plans open
+  read-only (`showPhonePlan`). It is restarted at start if left on, and stopped when the planner closes.

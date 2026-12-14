@@ -14,12 +14,16 @@ from uuid import uuid4
 COLLECTIONS = ('plans', 'assessments', 'events', 'topics', 'moves', 'rotation',
                'daily', 'activities', 'timetables', 'navigation', 'catalogue', 'reference', 'lesson_sequences', 'checklist', 'library_edits', 'swaps',
                'school_timetable', 'educators', 'marks')
-NAVIGATION_TABS = ('subject-planner','library','checklist','week','daily','weekly','timetable','calendar','report-year','curriculum','assessments','marks','start','learners','reports','data','admin','settings')
+NAVIGATION_TABS = ('today','week','daily','weekly','timetable','subject-planner','library','checklist','curriculum','assessments','marks','calendar','report-year','start','learners','reports','data','admin','settings')
 REPORT_TABS = ()
 SCHOOL_LABELS = {'school-timetable': 'Add the school timetable', 'school-setup': 'Set up from the school timetable',
                  'educators': 'Update the educator list', 'fill-educators': "Fill in subjects' educators",
                  'subject-staff': 'Update subject educators and moderators'}
 HIDDEN_TABS = ('start', 'admin')  # Reached from the sidebar's help links; a teacher can add it to the sidebar.
+# Since 14 Dec 2026 the sidebar shows the hubs only (Today, My Week, Classes, Calendar, ...); the pages inside a hub
+# are reached from the hub's tabs at the top of the page. A teacher can still add any of them to the sidebar.
+HUB_PAGES = ('daily', 'weekly', 'timetable', 'library', 'checklist', 'curriculum', 'assessments', 'marks', 'report-year')
+NAVIGATION_LAYOUT = 2
 LESSON_FIELDS = ('objectives', 'activities', 'resources', 'assessment', 'differentiation',
                  'homework', 'reflection', 'exercises')
 WEEKLY_FIELDS = (('weekly_topic', 'Topic', 50), ('weekly_outline', 'Outline', 72),
@@ -820,7 +824,9 @@ class Planner:
         info['school_timetable'] = school_timetable.summary(school_file)
         saved_names = self.data['educators'].get('list', {}).get('names')
         info['educators'] = saved_names if saved_names is not None else [e['name'] for e in (school_file or {}).get('educators', [])]
-        saved_tabs = self.data['navigation'].get('local', {}).get('tabs', [])
+        saved = self.data['navigation'].get('local', {})
+        # A sidebar saved before the hub layout starts again from the new defaults (once, until the teacher saves it).
+        saved_tabs = saved.get('tabs', []) if saved.get('layout') == NAVIGATION_LAYOUT else []
         configured = [tab for tab in saved_tabs if tab['key'] in (*NAVIGATION_TABS, *REPORT_TABS)]
         configured_keys = {tab['key'] for tab in configured}
         # A tab added in a later version goes after the tab before it, not at the end of a saved sidebar.
@@ -831,7 +837,7 @@ class Planner:
                 continue
             placed = [tab['key'] for tab in tabs]
             after = next((k for k in reversed(order[:number]) if k in placed), None)
-            tabs.insert(placed.index(after) + 1 if after else 0, {'key': key, 'visible': key in NAVIGATION_TABS and key not in HIDDEN_TABS})
+            tabs.insert(placed.index(after) + 1 if after else 0, {'key': key, 'visible': key in NAVIGATION_TABS and key not in (*HIDDEN_TABS, *HUB_PAGES)})
         info['navigation'] = tabs
         info['teaching_choices']=self.data['catalogue'].get('local',{'phases':[],'revision':0})
         info['subjects'] = list(self.subjects.values())
@@ -1132,7 +1138,7 @@ class Planner:
                 raise ValueError('Reload Settings and try saving the sidebar tabs again.')
             for key in REPORT_TABS:
                 configured.setdefault(key, False)
-            return {'id': 'local', 'tabs': [{'key': key, 'visible': visible}
+            return {'id': 'local', 'layout': NAVIGATION_LAYOUT, 'tabs': [{'key': key, 'visible': visible}
                                             for key, visible in configured.items()]}, False
 
         def field(name, limit=3000, required=False):
