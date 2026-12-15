@@ -35,7 +35,7 @@ function lessonSteps(text) {
   return steps;
 }
 
-function todayLessonCard(item, clock, live) {
+function todayLessonCard(item, clock, live, chosen = false) {
   const plan = item.plan;
   const left = live ? minutesOf(item.end) - minutesOf(clock) : 0;
   const into = live ? minutesOf(clock) - minutesOf(item.start) : -1;
@@ -58,14 +58,15 @@ function todayLessonCard(item, clock, live) {
        <button type="button" class="button" data-today="Partly taught" data-value="${safe(item.id)}">Partly taught</button>` : taught ? '<span class="tag">Taught</span>' : "";
   return `<section class="today-now panel" aria-label="${live ? "Lesson now" : "Next lesson"}">
     <div class="today-now-head">
-      <p>${live ? `<span class="now-badge">Now, ${left} minute${left === 1 ? "" : "s"} left</span>` : `<span class="now-badge next">Next, at ${safe(item.start)}</span>`}
+      <p>${live ? `<span class="now-badge">Now, ${left} minute${left === 1 ? "" : "s"} left</span>` : `<span class="now-badge next">${chosen ? "Selected" : "Next"}, at ${safe(item.start)}</span>`}
         <span>${safe(subjectLabel(item.code))}, ${safe(item.group)}, ${timeRange(item)}</span></p>
-      <h2>${safe(plan?.title || (plan ? "Untitled plan" : "No plan yet"))}</h2></div>
+      <h2>${safe(plan?.title || (plan ? "Untitled plan" : "No plan yet"))}</h2>
+      <div class="today-now-edit">${button(plan ? "Edit lesson" : "Plan this lesson", "lesson", {value: item.id, kind: plan ? "" : "primary"})}</div></div>
     <div class="today-now-body">
       ${intro.length ? `<p class="today-intro">${safe(intro.join(" "))}</p>` : ""}
       ${list ? `<ol class="today-steps">${list}</ol>` : `<p class="hint">${plan ? "This plan has no lesson sequence yet." : "Plan this lesson, or choose one from the library."}</p>`}
       ${plan?.resources ? `<p class="today-resources"><strong>Preparation and resources.</strong> ${safe(plan.resources)}</p>` : ""}
-      <div class="actions">${actions}${phoneMode ? (plan ? button("Open the full plan", "phone-plan", {value: item.id, kind: "text"}) : "") : button(plan ? "Open the full plan" : "Plan this lesson", "lesson", {value: item.id, kind: plan ? "text" : "primary"})}</div>
+      <div class="actions">${actions}${plan ? button("Show full lesson plan", "lesson-view", {value: item.id, kind: "text"}) : ""}</div>
     </div></section>`;
 }
 
@@ -77,7 +78,7 @@ function todayPage() {
   const head = `<header class="page-title no-print today-title"><div><h1>${heading}</h1><p>${sub}</p></div>
     <div class="actions"><button type="button" class="icon-button" data-today-day="-1" aria-label="Previous school day" title="Previous school day">${icon("left")}</button>
       ${ui.date === today() ? "" : button("Back to today", "today-now")}
-      <button type="button" class="icon-button" data-today-day="1" aria-label="Next school day" title="Next school day">${icon("right")}</button>${phoneMode ? "" : helpLink()}</div></header>`;
+      <button type="button" class="icon-button" data-today-day="1" aria-label="Next school day" title="Next school day">${icon("right")}</button>${helpLink()}</div></header>`;
   if (!day || day.closed || !day.items.some(x => x.kind === "lesson")) {
     return head + `<section class="panel panel-body today-empty"><h2>${safe(day?.closed || "No lessons on this day")}</h2>
       <p>Your week, plans and timetable are on My Week.</p><div class="actions"><a class="button primary" href="#week">Open My Week</a></div></section>`;
@@ -85,7 +86,8 @@ function todayPage() {
   const lessons = day.items.filter(x => x.kind === "lesson");
   const live = lessons.find(x => x.start <= clock && clock < x.end);
   const next = lessons.find(x => x.start > clock);
-  const focus = live || next || lessons.at(-1);
+  const picked = ui.todayPick?.date === ui.date ? lessons.find(x => x.id === ui.todayPick.id) : null;
+  const focus = picked || live || next || lessons.at(-1);
   const timeline = dayTimeline(day).map(item => {
     const done = item.end && item.end <= clock, now = item === live;
     const title = item.kind === "lesson" ? (item.plan?.title || (item.plan ? "Untitled plan" : "Not planned")) : item.kind === "duty" ? dutyLabel(item) : "";
@@ -93,19 +95,19 @@ function todayPage() {
     const inner = `<span class="today-time">${safe(item.start || "")}</span><span class="today-bar tone-${safe(item.code || "none")}"></span>
       <span class="today-what"><strong>${safe(name)}</strong>${title ? `<small>${safe(title)}</small>` : ""}</span>`;
     return `<li class="today-slot${done ? " done" : ""}${now ? " now" : ""}${item.kind === "lesson" ? "" : " fixed"}">${item.kind === "lesson"
-      ? `<button type="button" data-action="${phoneMode ? "phone-plan" : "lesson"}" data-value="${safe(item.id)}">${inner}</button>` : `<div>${inner}</div>`}</li>`;
+      ? `<button type="button" data-action="today-pick" data-value="${safe(item.id)}">${inner}</button>` : `<div>${inner}</div>`}</li>`;
   }).join("");
   const after = lessons.filter(x => x.start > (focus?.start || clock));
   const nextCard = focus === live && after[0] ? `<section class="today-side"><h2>Next, at ${safe(after[0].start)}</h2>
-    <button type="button" class="today-next" data-action="${phoneMode ? "phone-plan" : "lesson"}" data-value="${safe(after[0].id)}"><span class="tone-text tone-${safe(after[0].code)}">${safe(subjectLabel(after[0].code))}, ${safe(after[0].group)}</span>
+    <button type="button" class="today-next" data-action="today-pick" data-value="${safe(after[0].id)}"><span class="tone-text tone-${safe(after[0].code)}">${safe(subjectLabel(after[0].code))}, ${safe(after[0].group)}</span>
     <strong>${safe(after[0].plan?.title || "Not planned")}</strong>${after[0].plan?.resources ? `<small>Bring: ${safe(after[0].plan.resources.split("\n")[0])}</small>` : ""}</button></section>` : "";
   const open = week.days.filter(d => d.date >= ui.date && !d.closed).flatMap(d => d.items.filter(x => x.kind === "lesson" && (!x.plan || x.plan.incomplete)));
-  const toPlan = open.length && !phoneMode ? `<section class="today-side panel panel-body"><h2>Still to plan</h2>
+  const toPlan = open.length ? `<section class="today-side panel panel-body"><h2>Still to plan</h2>
     <p>${open.length} lesson${open.length === 1 ? "" : "s"} this week ${open.length === 1 ? "has" : "have"} no plan yet.</p>
     <div class="actions">${fillButton("week")}<a class="button text" href="#week">Open My Week</a></div></section>` : "";
   return head + `<div class="today-layout">
     <section class="today-day" aria-label="Today's timetable"><ol>${timeline}</ol></section>
-    ${todayLessonCard(focus, clock, focus === live)}
+    ${todayLessonCard(focus, clock, focus === live, focus !== live && focus !== next)}
     <aside class="today-rail">${nextCard}
       <section class="today-side"><h2>Coming up</h2>${upcoming()}</section>${toPlan}</aside></div>`;
 }
@@ -117,25 +119,11 @@ function schoolDayFrom(date, step) {
   return day;
 }
 
-/* On a phone the plan opens to read, not to edit. */
-function showPhonePlan(id) {
-  const item = week.days.flatMap(d => d.items).find(x => x.id === id);
-  if (!item) return;
-  let box = document.querySelector("#phone-plan");
-  if (!box) { box = document.createElement("dialog"); box.id = "phone-plan"; box.setAttribute("aria-labelledby", "phone-plan-title"); document.body.append(box); }
-  box.innerHTML = `<div class="dialog-head"><div><h2 id="phone-plan-title">${safe(item.plan?.title || subjectLabel(item.code))}</h2>
-    <p>${safe(subjectLabel(item.code))}, ${safe(item.group)}, ${dateFormat(item.date, {weekday: "long", day: "numeric", month: "long"})}, ${timeRange(item)}</p></div>
-    <button type="button" class="button" data-phone-close>Close</button></div>
-    <div class="dialog-body">${item.plan ? notesList(lessonFields, item.plan) : '<p class="hint">No plan yet. Plan this lesson on your computer.</p>'}</div>`;
-  box.querySelector("[data-phone-close]").onclick = () => box.close();
-  box.showModal();
-}
-
 app.addEventListener("click", async event => {
   const step = event.target.closest("[data-today-day]");
   if (step) { const day = schoolDayFrom(ui.date, Number(step.dataset.todayDay)); if (isSchoolYear(day)) changeDate(day, "today"); return; }
-  const read = event.target.closest('[data-action="phone-plan"]');
-  if (read) { event.stopPropagation(); showPhonePlan(read.dataset.value); return; }
+  const pick = event.target.closest('[data-action="today-pick"]');
+  if (pick) { ui.todayPick = {date: ui.date, id: pick.dataset.value}; draw(); return; }
   const choice = event.target.closest("[data-today]");
   if (!choice) {
     if (event.target.closest('[data-action="today-now"]')) changeDate(today(), "today");
@@ -149,76 +137,6 @@ app.addEventListener("click", async event => {
   } catch (error) { choice.disabled = false; notify(error.message); }
 });
 setInterval(() => { if (ui.page === "today" && !document.querySelector("dialog[open]")) draw(); }, 60000);
-
-// Settings → Use on your phone: share Today on this computer's Wi-Fi address, with a QR code to sign a phone in.
-let phoneStatus = null;
-function phonePage() {
-  const d = phoneStatus;
-  const intro = title("Use on your phone", "Open Today on your phone while the planner is open on this computer.");
-  if (!d) return intro + '<p class="hint" role="status">Loading…</p>';
-  const rules = `<ul class="phone-rules"><li>The phone sees your timetable and lesson plans, and can mark a lesson taught.</li>
-    <li>It cannot see learner information, change settings, import or print.</li>
-    <li>It works only while the planner is open on this computer, and only on the same Wi-Fi.</li></ul>`;
-  if (!d.enabled) return intro + `<section class="panel panel-body phone-panel"><h2>Sharing is off</h2>${rules}
-    ${d.error ? `<p class="sp-notice">${safe(d.error)}</p>` : ""}
-    <div class="actions"><button type="button" class="button primary" data-phone="on">Share on this Wi-Fi</button></div></section>`;
-  return intro + `<section class="panel panel-body phone-panel"><div class="phone-share">
-    <div class="phone-qr">${d.qr || ""}</div>
-    <div><h2>Scan this with your phone</h2>
-      ${d.error ? `<p class="sp-notice">${safe(d.error)}</p>` : `<ol class="phone-steps">
-        <li>Connect your phone to the same Wi-Fi as this computer.</li>
-        <li>Open the phone's camera, point it at the code and tap the link. The phone stays signed in.</li>
-        <li>In Chrome, tap the menu (three dots), then <strong>Add to Home screen</strong>. The planner then opens like an app.</li></ol>`}
-    </div></div>${rules}
-    <div class="phone-address"><p>If the phone cannot scan the code, copy this link and send it to the phone (for example by e-mail or a message to yourself), then open it there. Typing the address alone does not sign the phone in.</p>
-      <p><button type="button" class="button" data-phone-copy="${safe(d.link)}">Copy link</button> <small class="phone-url">${safe(d.address)}</small></p>
-      ${(d.addresses || []).length > 1 ? `<label>This computer has more than one network address. Pick the one on your phone's Wi-Fi:
-        <select data-phone-address>${d.addresses.map(a => `<option value="${safe(a)}"${a === d.chosen ? " selected" : ""}>${safe(a)}</option>`).join("")}</select></label>` : ""}</div>
-    <details class="phone-help"><summary>The phone says "unreachable" or the page does not load</summary>
-      <ul>
-        <li>The phone and this computer must be on the <strong>same Wi-Fi</strong>. Mobile data on the phone will not work.</li>
-        <li>Some routers keep devices apart ("guest network" or "client isolation"), and school Wi-Fi nearly always does. Try the main home network.</li>
-        <li><strong>Phone hotspot:</strong> connect this computer to the phone's hotspot, then press Stop sharing and Share again so the code is made for the hotspot's address. Pick the matching address above if there are several.</li>
-        <li><strong>Windows:</strong> if Windows asks, tick <strong>Private networks</strong> and choose <strong>Allow</strong> for WKS Staff Planner.</li>
-        <li><strong>Linux:</strong> the computer's firewall may block port ${safe(String(d.port || ""))}. In a terminal, run <code>sudo ufw allow ${safe(String(d.port || ""))}/tcp</code> (Ubuntu and Mint), or <code>sudo firewall-cmd --add-port=${safe(String(d.port || ""))}/tcp</code> (Fedora).</li>
-        <li>The planner must stay open on this computer, and the computer must not be asleep.</li>
-      </ul></details>
-    <div class="actions"><button type="button" class="button" data-phone="off">Stop sharing</button>
-      <button type="button" class="button" data-phone="key" title="Phones that scanned the code before must scan the new one">Sign out all phones</button></div></section>`;
-}
-async function loadPhonePage() {
-  const request = sequence;
-  const data = await api("/api/phone");
-  if (request !== sequence) return;
-  phoneStatus = data;
-  showSettings("phone", phonePage());
-}
-app.addEventListener("change", async event => {
-  const pick = event.target.closest("[data-phone-address]");
-  if (!pick) return;
-  try {
-    phoneStatus = await api("/api/phone?address=" + encodeURIComponent(pick.value));
-    showSettings("phone", phonePage());
-  } catch (error) { notify(error.message); }
-});
-app.addEventListener("click", async event => {
-  const copy = event.target.closest("[data-phone-copy]");
-  if (copy) {
-    try { await navigator.clipboard.writeText(copy.dataset.phoneCopy); notify("Link copied. Send it to your phone and open it there."); }
-    catch { notify("Could not copy. Scan the QR code instead."); }
-    return;
-  }
-  const b = event.target.closest("[data-phone]");
-  if (!b) return;
-  const action = b.dataset.phone;
-  if (action === "key" && !confirm("Sign out every phone? Each phone must scan the new code to use the planner again.")) return;
-  b.disabled = true;
-  try {
-    phoneStatus = await api("/api/change/phone", action === "key" ? {new_key: true} : {enabled: action === "on"});
-    showSettings("phone", phonePage());
-    notify(action === "on" ? (phoneStatus.enabled ? "Sharing on this Wi-Fi." : "Could not share on the network.") : action === "off" ? "Sharing stopped." : "All phones signed out. Scan the new code.");
-  } catch (error) { b.disabled = false; notify(error.message); }
-});
 
 /* Weekly Plan: a lesson opens as a large, read-only plan. Left/right (or the buttons) step through the lessons,
    up/down (or the buttons) go to the same place on the previous or next day. Edit lesson opens the editor. */

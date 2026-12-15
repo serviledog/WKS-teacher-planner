@@ -11,7 +11,6 @@ from pathlib import Path
 import lesson_library, library_browser, library_store, converter, data_admin, lesson_fill, timetable_change, checklist, weeks_change
 import marks, marks_export
 import catalogue, curriculum, school, workspace, secrets, hmac, time, threading, integration, updates, branding, excel_folder, school_pack
-import phone
 from version import VERSION
 from http.cookies import SimpleCookie, CookieError
 import os
@@ -114,8 +113,6 @@ class Handler(BaseHTTPRequestHandler):
     def valid_host(self):
         host = self.headers.get('Host', '').lower()
         port = self.server.server_port
-        if getattr(self.server, 'phone', False):
-            return phone.ip_host(host, port)
         return host in (f'127.0.0.1:{port}', f'localhost:{port}')
 
     def do_GET(self):
@@ -130,15 +127,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header('Set-Cookie','wks_staff_'+str(self.server.server_port)+'='+self.server.token+'; HttpOnly; SameSite=Strict; Path=/')
             self.end_headers();return
         if not self.authenticated():
-            if getattr(self.server, 'phone', False) and url.path in ('/', '/index.html'):
-                page = ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-                        '<title>WKS Staff Planner</title><body>'
-                        '<h1>Connected to the planner</h1>'
-                        '<p>This phone has not been signed in yet. On the computer, open <strong>Settings, Use on your phone</strong> and scan the QR code with this phone\'s camera, or copy the link shown there and open it here.</p></body>')
-                self.reply(200, page.encode('utf-8'), 'text/html; charset=utf-8');return
             self.reply(403,{'error':'Launch WKS Staff Planner from your applications or downloaded file.'});return
-        if getattr(self.server, 'phone', False) and url.path not in STATIC and url.path not in phone.PHONE_GET:
-            self.reply(403, {'error': 'This is not available on a phone. Open it on your computer.'});return
         self.server.active_at=time.monotonic()
         query = parse_qs(url.query)
         try:
@@ -172,8 +161,6 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,lesson_library.overview(self.active_store(),query.get('code',[''])[0],int(query.get('term',['1'])[0])))
             elif url.path == '/api/library-browser':
                 self.reply(200,library_browser.overview(self.active_store(),query.get('id',[''])[0]))
-            elif url.path == '/api/phone':
-                self.reply(200, self.server.phones.status(query.get('address',[''])[0]))
             elif url.path == '/api/updates':
                 self.reply(200, {'current': VERSION, **updates.status()})
             elif url.path == '/api/updates/check':
@@ -294,9 +281,6 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(403, {'error': 'Open the planner in your local browser before saving.'})
             return
         route = urlsplit(self.path).path
-        if getattr(self.server, 'phone', False) and route not in phone.PHONE_POST:
-            self.reply(403, {'error': 'This is not available on a phone. Open it on your computer.'})
-            return
         parts = route.split('/')
         is_import = len(parts) == 5 and parts[1:3] == ['api', 'import'] and parts[3] in DATASETS and parts[4] in ('preview', 'apply')
         import_apply = is_import and parts[4] == 'apply'
@@ -403,8 +387,6 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200,{'ok':True});return
             if route=='/api/change/quit':
                 self.reply(200,{'ok':True});threading.Thread(target=self.server.shutdown,daemon=True).start();return
-            if route=='/api/change/phone':
-                self.reply(200,self.server.phones.change(record));return
             if route=='/api/change/update-install':
                 self.reply(200,updates.start());return
             if route=='/api/change/update-restart':
@@ -560,8 +542,6 @@ def main():
         server.token=keypath.read_text().strip()
         server.excel=excel_folder.Keeper(server)
         server.excel.touch()
-        server.phones=phone.Manager(server, Handler, options.db.parent)
-        server.phones.resume()
         options.db.with_suffix('.port').write_text(str(server.server_port))
         server.active_at=time.monotonic()
         address = f'http://127.0.0.1:{server.server_port}/open/{server.token}'
@@ -572,7 +552,6 @@ def main():
             server.serve_forever()
         except KeyboardInterrupt:
             print('\nTeacher Planner stopped.')
-        server.phones.stop(remember=False)
         workspace.auto_backup(server)
     return 0
 
