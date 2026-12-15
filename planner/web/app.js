@@ -40,7 +40,6 @@ const reportTypes = {
 const calendarAudiences = [["teacher", "Teacher"], ["learner", "Learner"]];
 const eventAudiences = ["Teacher only", "Teacher and learner"];
 const calendarWeekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const phoneMode = !["127.0.0.1", "localhost"].includes(location.hostname);
 const app = document.querySelector("#main");
 const dialog = document.querySelector("#editor");
 const nav = document.querySelector("#nav");
@@ -130,7 +129,7 @@ function notify(message) {
 // Each page's part of the user guide (guide-pages.json is written by docs/user-guide/pages.py with the PDF).
 let guidePages = {};
 const GUIDE_SECTIONS = {
-  today: "Today", "settings/phone": "Using the planner on your phone", week: "My Week", daily: "Daily Planner", weekly: "Weekly Plan", timetable: "Setting up your timetable",
+  today: "Today", week: "My Week", daily: "Daily Planner", weekly: "Weekly Plan", timetable: "Setting up your timetable",
   calendar: "Calendar", "report-year": "Year at a Glance", curriculum: "Annual Teaching Plan (ATP)",
   assessments: "Programme of Assessment", marks: "Programme of Assessment", "subject-planner": "Subject Planner: one class for the whole term",
   library: "The Lesson Library page", checklist: "ATP Checklists: when each section was completed", start: "Quick start",
@@ -1151,7 +1150,7 @@ function currentTabs() {
 }
 
 function homeTab() {
-  return phoneMode ? "today" : "week";
+  return "week";
 }
 
 function updateNavigation(active) {
@@ -2173,7 +2172,6 @@ function route() {
   app.scrollTop = 0;
   if(ui.page!=='learners'&&page==='learners'){editing=null;bulk=false}
   ui.page = Object.hasOwn(pages, page) ? page : "settings";
-  if (phoneMode && ui.page !== "today") { location.replace("#today"); return; }
   if (ui.page === "today" && isSchoolYear(today())) ui.date = today();
   app.dataset.page = ui.page;
   if (ui.page === "reports" && Object.hasOwn(reportTypes, requested)) ui.report = requested;
@@ -2884,14 +2882,12 @@ async function start() {
     schoolInfo=await api("/api/workspace");if(!schoolInfo.teacher){welcome();return}
     try { guidePages = await (await fetch("/guide-pages.json")).json(); } catch { guidePages = {}; }
     state = await api("/api/state");
-    // A phone signed in over the Wi-Fi sees Today only, and never the class lists.
-    if (phoneMode) document.documentElement.classList.add("phone-mode");
-    else classes=Object.assign(Object.create(null),(await api("/api/register")).classes);
+    classes=Object.assign(Object.create(null),(await api("/api/register")).classes);
     ui.date = isSchoolYear(today()) ? today() : state.default_date;
     ui.month = ui.date.slice(0, 7) + "-01";
     window.addEventListener("hashchange", route);
     await route();
-    if (!phoneMode) { if (typeof startupUpdateCheck === "function") startupUpdateCheck(); fillScreenOnce(); }
+    if (typeof startupUpdateCheck === "function") startupUpdateCheck(); fillScreenOnce();
   } catch (error) {
     app.removeAttribute("aria-busy");
     showFailure(error);

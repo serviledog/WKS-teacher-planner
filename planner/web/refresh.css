@@ -166,30 +166,6 @@
   .sp-status-menu { width: 100%; }
 }
 
-/* Settings → Use on your phone. */
-.phone-panel { display: grid; gap: 14px; max-width: 860px; }
-.phone-share { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
-.phone-qr svg { width: 220px; height: 220px; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
-.phone-steps, .phone-rules { margin: 8px 0 0; padding-left: 1.3rem; display: grid; gap: 6px; }
-.phone-share h2 { font-size: 1.15rem; }
-
-/* A phone signed in over the Wi-Fi: Today only. */
-.phone-mode :is(#nav, .sidebar-bottom, .sidebar-resizer, .hub-bar, .topbar .crumb, #quick select, .topbar [data-action="history"], .topbar-settings, #update-bar) { display: none !important; }
-.phone-mode .shell { display: block; }
-.phone-mode .sidebar { position: static; height: auto; padding: 10px 14px; }
-.phone-mode .brand { margin: 0; }
-.phone-mode .topbar { justify-content: flex-end; }
-.phone-mode .today-side [data-action="assessment"] { pointer-events: none; }
-#phone-plan { width: min(640px, calc(100vw - 16px)); }
-#phone-plan .dialog-body { max-height: 75dvh; overflow: auto; }
-
-.phone-address { margin: 12px 0; }
-.phone-url { font-size: 1.15em; word-break: break-all; user-select: all; }
-.phone-address select { margin-left: 6px; }
-.phone-help { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--line, #cfd6dd); border-radius: 8px; }
-.phone-help summary { cursor: pointer; font-weight: 600; }
-.phone-help li { margin: 6px 0; }
-
 /* Weekly Plan: the read-only lesson plan */
 dialog.lesson-view { width: min(60rem, 96vw); max-height: 94vh; padding: 0; border: 1px solid var(--line, #cfd6dd); border-radius: 14px; background: var(--paper, #fff); color: var(--ink, #1f2b3a); overflow: hidden; }
 dialog.lesson-view[open] { display: flex; flex-direction: column; }
@@ -217,3 +193,8 @@ dialog.lesson-view::backdrop { background: rgb(15 30 50 / .45); }
   .lesson-view .view-body { padding: 8px 16px 20px; font-size: 1.1rem; }
 }
 .lesson-view .view-steps li.view-plain { display: block; }
+
+/* Today: Edit lesson in the corner of the lesson card */
+.today-now-head { position: relative; }
+.today-now-edit { position: absolute; top: 14px; right: 16px; }
+@media (max-width: 760px) { .today-now-edit { position: static; margin-top: 8px; } }

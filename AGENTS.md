@@ -408,9 +408,4 @@ Open the printed `/open/<token>` URL. Never point tests at the real data in `~/.
   starting "7 min — Name: …"), Mark as taught / Partly taught (`lesson-outcome`), the day's timeline, next lesson, dates, still to plan.
 - The lesson editor opens as a right-hand panel on screens 1100 px and wider (CSS only, `dialog.lesson-editor:has(form[data-collection="plans"])`).
 - Subject Planner: "Term N at a glance" ribbon (`spRibbon`) and one status `<select data-sp-status>` per period instead of buttons.
-- Use on your phone (`planner/phone.py`, `planner/qr.py`; Settings → Use on your phone, `#settings/phone`; GET `/api/phone`,
-  POST `/api/change/phone` {enabled | new_key}): a second `PhoneServer` on `0.0.0.0:8766` (else a free port; saved in
-  `<data folder>/phone.json`, key in `phone.key`) shares the planner's stores. It accepts only an IPv4 Host header, signs a phone in
-  with `/open?key=<phone key>` (shown as a QR code), and answers only `phone.PHONE_GET` / `PHONE_POST` plus the static files: no
-  class lists, exports, history or settings. The front end sees a non-localhost address as `phoneMode`: Today only, plans open
-  read-only (`showPhonePlan`). It is restarted at start if left on, and stopped when the planner closes.
+- Use on your phone was built (v2026.12.14, `planner/phone.py` + `planner/qr.py`) and REMOVED on 15 Dec 2026 at James's request (slow to connect, no scrolling, needs the computer open); it is in git history (commit 23b5670 and 2026.12.14.3) if it is wanted again. Today lets a lesson in the day list or the Next card be selected (`ui.todayPick`) to show its plan; Edit lesson opens the editor, Show full lesson plan opens the large read-only viewer (`showLessonView`, also used by the Weekly Plan: arrow keys move between lessons and days).

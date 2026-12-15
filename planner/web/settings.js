@@ -6,7 +6,6 @@ const settingsMenu = () => [
     ["weeks", "School weeks", "Week A and Week B for each term", "calendar"],
     ["libraries", "Lesson libraries", "Prepared lessons that fill the Subject Planner", "book"],
     ["convert", "File converter", "Turn PDF and Word files into text for an AI chat", "move"],
-    ["phone", "Use on your phone", "Open Today on your phone over the same Wi-Fi", "clock"],
   ]],
   ["Appearance", [
     ["school", "School name and badge", "Your school's name and badge, shown in the sidebar and on printed pages", "school"],
@@ -72,7 +71,6 @@ async function loadSettings() {
   if (key === "weeks") await loadWeeks();
   if (key === "updates") await loadUpdates();
   if (key === "pack") await loadPackPage();
-  if (key === "phone") await loadPhonePage();
 }
 
 function showSettings(key, html) {
